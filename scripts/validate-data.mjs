@@ -165,6 +165,12 @@ for (const f of files) {
   const back = d.filter((m) => VARIANT_OF.has(m.id));
   if (back.length) E(`寵物頁收了外觀列（不是另一隻寵物）：${back.map((m) => m.id + " " + m.name).join("、")}——見 scripts/lib/companion-variants.mjs`);
   for (const p of PARENTS) if (!d.some((m) => m.id === p && m.itemId)) E(`寵物 ${p} 不見了或沒有道具 id：它是外觀列所屬的那一件，要留著`);
+
+  /* 頁面上看得到的寵物都要有道具 id（2026-12-01）：沒有的話市場頁「補收藏」當它買不到、寵物頁也沒有市場行情連結。
+     釣魚釣上來的 6 隻曾經這樣（舊建置用圖示配道具，魚的圖示配不上）。 */
+  const { NO_ITEM } = await import("./lib/minion-items.mjs");
+  const noId = d.filter((m) => m.name && !(m._noTwName && m.name === m.nameEn) && !m.itemId && !NO_ITEM.has(m.id));
+  if (noId.length) E(`寵物沒有道具 id：${noId.map((m) => m.id + " " + m.name).join("、")}——跑 node scripts/patch-minion-item-ids.mjs --refresh --apply；遊戲裡真的沒有道具才登記到 lib/minion-items.mjs 的 NO_ITEM`);
 }
 
 /* ── 收藏頁取得方式的英文（2026-10-03）──────────────────────────────────────

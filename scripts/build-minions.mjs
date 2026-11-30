@@ -1,16 +1,20 @@
 // 建立 minions.json 寵物資料庫（一鍵完整版）
 //
 // 來源：
-//   data/items.json                      已完成的全物品主表（category === 'Minion'，含繁中名）
-//   XIVAPI v2 Companion sheet            寵物外觀圖示、行為、種族、Order
+//   data/items.json                      已完成的全物品主表（繁中名、可否交易）
+//   XIVAPI v2 Companion sheet            寵物外觀圖示、行為、種族、Order、Model
+//   XIVAPI v2 Item／ItemAction           寵物 → 解鎖道具（lib/minion-items.mjs，道具 ItemAction 的 Data[0]）
 //   Teamcraft item-patch.json            itemId → patchId（整數）
 //   Teamcraft patch-names.json           patchId → version 字串（"2.0"、"3.1"...）
 //   Teamcraft achievements.json          成就 → itemReward（寵物成就來源）
 //
-// 圖示對應邏輯：
-//   items.json 道具 icon：/i/059000/059403.png → icon_num = 59403
-//   Companion 外觀 icon id = 4403           → icon_num - 55000 = 4403
-//   圖片路徑：/assets/minions/004403_hr1.webp（需先跑 download-minions.mjs）
+// 寵物 ↔ 道具：2026-12-01 起走遊戲自己的關聯（道具 ItemAction「召喚寵物」的 Data[0] = Companion row id）。
+//   舊版用「道具圖示 = 外觀圖示 + 55000」配，釣魚釣上來的寵物（道具圖示是魚）配不上。
+//   外觀圖示路徑：/assets/minions/004403_hr1.webp（需先跑 download-minions.mjs）
+//
+// ⚠ 這支產出的是「骨架」：繁中名（patch-collection-names-client）、取得方式（patch-minion-sources 等）、
+//   手冊排序、外觀列排除後的各種補丁都疊在 data/minions.json 上，而且它寫的是 pretty JSON。
+//   重跑前先確認後面那串補丁都要接，並把產出與舊檔 diff 一次（CLAUDE.md「要重跑任何 build-*.mjs 之前」）。
 //
 // 為什麼本機跑：Cowork 沙箱擋外網。需 Node 18+（內建 fetch）。
 //
@@ -21,6 +25,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { VARIANT_OF, PARENTS } from "./lib/companion-variants.mjs";
+import { loadMinionItems } from "./lib/minion-items.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -56,7 +61,7 @@ async function fetchJson(url, label) {
 
 // XIVAPI Companion sheet（分頁）
 async function fetchCompanions() {
-  const companions = new Map(); // iconId → companion
+  const companions = new Map(); // Companion row id → companion（舊版以圖示 id 為鍵，同圖示的兩列會互蓋）
   const modelless = [];         // 有名字、沒有模型的列
   let after = 0;
 
@@ -73,7 +78,7 @@ async function fetchCompanions() {
       if (!(f.Model?.value)) modelless.push(r.row_id);
       // 同一件道具召喚出來的外觀，不是另一隻寵物（lib/companion-variants.mjs）
       if (VARIANT_OF.has(r.row_id)) continue;
-      companions.set(iconId, {
+      companions.set(r.row_id, {
         companionId: r.row_id,
         nameEn: f.Singular,
         iconPath: iconLocalPath(f.Icon?.path_hr1),
@@ -131,17 +136,13 @@ async function main() {
   // 1. 讀 items.json
   console.log("讀取 items.json…");
   const itemsFile = JSON.parse(await readFile(ITEMS_FILE, "utf8"));
-  const minionItems = itemsFile.data.filter((i) => i.category === "Minion");
-  console.log(`  Minion 道具 ${minionItems.length} 筆`);
+  const itemById = new Map(itemsFile.data.map((i) => [i.id, i]));
 
-  // items icon /i/059000/059403.png → 數字 59403 → Map
-  const itemByIconNum = new Map();
-  for (const item of minionItems) {
-    if (!item.icon) continue;
-    const m = item.icon.match(/\/(\d+)\.png$/);
-    if (!m) continue;
-    itemByIconNum.set(parseInt(m[1]), item);
-  }
+  // 寵物 → 解鎖道具：走道具 ItemAction 的 Data[0]（lib/minion-items.mjs，2026-12-01 起）。
+  // 舊版用「道具圖示 = 外觀圖示 + 55000」配：釣魚釣上來的 6 隻（道具圖示是魚）一直配不上；
+  // 而且篩的是 category === "Minion"，items.json 的分類改成繁中「寵物」之後，重跑會一件都配不到。
+  const { companionToItem } = await loadMinionItems({ refresh: true });
+  console.log(`  召喚寵物的道具 ${companionToItem.size} 件`);
 
   // 2. 並行抓遠端資料
   console.log("抓遠端資料（XIVAPI + Teamcraft）…");
@@ -156,9 +157,9 @@ async function main() {
   const data = [];
   let matched = 0, unmatched = 0;
 
-  for (const [iconId, comp] of companions) {
-    const itemIconNum = iconId + 55000;
-    const item = itemByIconNum.get(itemIconNum);
+  for (const comp of companions.values()) {
+    // 道具不在 items.json＝台服還沒開放 → 走下面「無繁中名」那一支
+    const item = itemById.get(companionToItem.get(comp.companionId));
     const itemId = item?.id ?? null;
 
     // patch 版本
