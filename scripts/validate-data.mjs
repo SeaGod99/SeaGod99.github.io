@@ -155,6 +155,18 @@ for (const f of files) {
   }
 }
 
+/* ── 寵物：一件道具、幾種外觀（2026-12-01）────────────────────────────────────
+   光之戰偶 67 與袖珍領袖 71 召喚出來的外觀在 68–70、72–74，那幾列不是另一隻寵物（沒有道具解鎖、
+   永遠打不了勾），先前照樣上了寵物頁。判別與出處在 lib/companion-variants.mjs；建置端會排除，這裡防它長回來。 */
+{
+  const { VARIANT_OF, PARENTS } = await import("./lib/companion-variants.mjs");
+  const d = JSON.parse(readFileSync(join(DATA, "minions.json"), "utf8")).data;
+  console.log("寵物外觀列");
+  const back = d.filter((m) => VARIANT_OF.has(m.id));
+  if (back.length) E(`寵物頁收了外觀列（不是另一隻寵物）：${back.map((m) => m.id + " " + m.name).join("、")}——見 scripts/lib/companion-variants.mjs`);
+  for (const p of PARENTS) if (!d.some((m) => m.id === p && m.itemId)) E(`寵物 ${p} 不見了或沒有道具 id：它是外觀列所屬的那一件，要留著`);
+}
+
 /* ── 收藏頁取得方式的英文（2026-10-03）──────────────────────────────────────
    上面那道守門只擋日文假名，**不擋英文**：「製作：Craftable」「Unknown Shop」「Gil x120000, at 南薩納蘭」
    這類字串在樂譜頁可見條目裡有 124 首，一直沒被抓到。規則與白名單只有一份，在

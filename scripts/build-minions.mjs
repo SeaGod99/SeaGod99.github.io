@@ -20,6 +20,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { VARIANT_OF, PARENTS } from "./lib/companion-variants.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -27,7 +28,8 @@ const ITEMS_FILE = join(DATA, "items.json");
 const OUT = join(DATA, "minions.json");
 
 const COMPANION_API = "https://v2.xivapi.com/api/sheet/Companion";
-const COMPANION_FIELDS = ["Singular", "Icon", "Order", "Behavior", "MinionRace"].join(",");
+// Model：用來認出「一件道具、幾種外觀」的道具解鎖列（沒有模型），見 lib/companion-variants.mjs
+const COMPANION_FIELDS = ["Singular", "Icon", "Order", "Behavior", "MinionRace", "Model"].join(",");
 
 const TC_BASE = "https://raw.githubusercontent.com/ffxiv-teamcraft/ffxiv-teamcraft/master/libs/data/src/lib/json";
 
@@ -55,6 +57,7 @@ async function fetchJson(url, label) {
 // XIVAPI Companion sheet（分頁）
 async function fetchCompanions() {
   const companions = new Map(); // iconId → companion
+  const modelless = [];         // 有名字、沒有模型的列
   let after = 0;
 
   while (true) {
@@ -67,6 +70,9 @@ async function fetchCompanions() {
       const f = r.fields || {};
       const iconId = f.Icon?.id;
       if (!iconId || !f.Singular) continue;
+      if (!(f.Model?.value)) modelless.push(r.row_id);
+      // 同一件道具召喚出來的外觀，不是另一隻寵物（lib/companion-variants.mjs）
+      if (VARIANT_OF.has(r.row_id)) continue;
       companions.set(iconId, {
         companionId: r.row_id,
         nameEn: f.Singular,
@@ -83,6 +89,11 @@ async function fetchCompanions() {
     if (rows.length < 500) break;
   }
   process.stdout.write("\n");
+  // 「沒有模型的列」必須恰好是登記過的道具解鎖列——多一列就是客戶端又出了一件「一件道具、幾種外觀」，
+  // 它的外觀列會被當成獨立寵物上頁面（2026-12-01 以前的光之戰偶 ×4），要人看過再登記
+  const want = [...PARENTS].sort((a, b) => a - b).join(",");
+  const got = modelless.sort((a, b) => a - b).join(",");
+  if (got !== want) throw new Error(`Companion 沒有模型的列是 [${got}]，登記的是 [${want}]——先查清楚再改 lib/companion-variants.mjs`);
   return companions;
 }
 
