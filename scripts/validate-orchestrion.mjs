@@ -36,13 +36,28 @@ const enOf = (id) => { const v = en[id] ?? en[String(id)]; return typeof v === "
     bad.length ? bad.slice(0, 4).map((e) => `No.${e.number} ${e.name}：${e.nameEn}／道具 ${enOf(e.itemId)}`).join("；") : `${D.length} 首`);
 }
 
+// ⓪ 每一筆都是真的樂曲（2026-11-30）
+{
+  /* 「陳舊的樂譜：…」是副本掉的**素材**（拿去做真的樂譜），不是一首曲子：客戶端 Orchestrion 表沒有那一列、
+     道具的 AdditionalData 是 0。舊資料收了 4 件（No.1220 白帝竹林、1245 月下芳華、1383 究極武器（蠻荒神影）、
+     1563 高貝扎四天王之戰），樂譜頁因此多了 4 格永遠收不到的曲子——而它們做出來的 4 首真樂譜本來就有收。
+     ②原本把它們列成「客戶端沒有說明」的例外，那其實就是它們不是樂曲的徵兆。用 items.json 驗（CI 也跑得到）。 */
+  const it = JSON.parse(read("data/items.json"));
+  const nameOf = new Map((it.data || it).map((x) => [x.id, x.name]));
+  const bad = D.filter((e) => !String(nameOf.get(e.itemId) || "").startsWith("管弦樂琴樂譜："));
+  push("⓪ 每一首的道具都是「管弦樂琴樂譜：」（「陳舊的樂譜」是素材，不是曲子）", D.length > 700 && bad.length === 0,
+    bad.length ? bad.slice(0, 5).map((e) => `No.${e.number} ${e.name}／道具 ${nameOf.get(e.itemId) || "查無"}`).join("、") : `${D.length} 首`);
+  const faded = [22492, 23336, 30268, 38658].filter((id) => D.some((e) => e.itemId === id));
+  push("案例：4 件陳舊的樂譜不在樂譜頁（22492／23336／30268／38658）", faded.length === 0, faded.join("、"));
+}
+
 // ② 只有類型的條目只准是例外清單
 {
-  // 例外：客戶端沒有說明（4 首）、說明遮名而類型推得出（製作，細節留空）、說明遮名而推不出類型（No.746）
-  const NO_DESC = new Set([1220, 1245, 1383, 1563]);
+  // 例外：說明遮名而類型推得出（製作，細節留空）、說明遮名而推不出類型（No.746）。
+  // 以前還有「客戶端沒有說明」4 首——那 4 首其實是陳舊的樂譜（素材），11-30 拿掉了，見 ⓪。
   const typeOnly = D.filter((e) => (e.sources || []).length && e.sources.every((s) => s.detail == null));
-  const bad = typeOnly.filter((e) => !NO_DESC.has(e.number) && !(e.sources.length === 1 && e.sources[0].type === "製作") && e.number !== 746);
-  push("② 只有類型、沒有細節的取得方式只剩例外（無官方說明、或說明被遮名）", bad.length === 0,
+  const bad = typeOnly.filter((e) => !(e.sources.length === 1 && e.sources[0].type === "製作") && e.number !== 746);
+  push("② 只有類型、沒有細節的取得方式只剩例外（說明被遮名）", bad.length === 0,
     bad.length ? bad.slice(0, 5).map((e) => `No.${e.number} ${e.name}〔${e.sources.map((s) => s.type).join("+")}〕`).join("、") : `例外 ${typeOnly.length} 首`);
 }
 

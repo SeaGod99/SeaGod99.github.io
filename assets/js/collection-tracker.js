@@ -933,8 +933,25 @@
         esc(x[1]) + (x[2] ? '（' + esc(x[2]) + '）' : '') + '</a>';
     }).join('、') + '</div>';
   }
+  /* 製作來源補上配方（patch-collection-recipe-links.mjs 補的 recipe：[[配方 id, 道具 id, 職業, 等級, 星數], …]；2026-11-30）。
+     「取得方式：製作」只說了一半——要做的人第一個問題是哪個職業、幾級，第二個是要湊什麼。
+     卡片上的「💰 市場行情」也是到市場頁同一件，但那個字面講的是行情；這裡把「材料與成本」說出來。 */
+  function sourceRecipe(s) {
+    if (!s || !s.recipe || !s.recipe.length) return '';
+    return '<div class="ct-where">&#x1F528; 製作配方：' + s.recipe.map(function (r) {
+      var lv = esc(r[2]) + ' Lv' + esc(r[3]);
+      // 星數畫成 ★，報讀時唸成「N 星」（「黑色星星」唸三次沒有意義）
+      var shown = lv + (r[4] ? ' <span aria-hidden="true">' + new Array(r[4] + 1).join('★') + '</span>' : '');
+      var spoken = lv + (r[4] ? '（' + r[4] + ' 星）' : '');
+      // 兩個動作另起一列：夾在字中間的話，手機上 44px 高的鈕會把那一行撐開、而且一個在行尾一個掉到下一行
+      return shown + '<span class="ct-acts">' +
+        '<a class="ct-act" href="' + SITE_ROOT + 'tools/market/#item=' + esc(r[1]) + '" aria-label="到市場頁看' + spoken +
+        '配方的材料與成本">材料與成本</a><a class="ct-act" href="' + SITE_ROOT + 'tools/crafting-sim/#r=' + esc(r[0]) +
+        '" aria-label="用製作模擬器試做' + spoken + '配方">試做</a></span>';
+    }).join('') + '</div>';
+  }
   function sourceWhere(s) {
-    var duty = sourceDuty(s) + sourceAchievement(s) + sourceShop(s);
+    var duty = sourceDuty(s) + sourceAchievement(s) + sourceShop(s) + sourceRecipe(s);
     if (!s || !s.issuer || !s.issuer.name) return duty;
     var at = s.at;
     /* 動詞可由資料指定。任務來源是「接取」（預設），NPC 商店是「販售」——

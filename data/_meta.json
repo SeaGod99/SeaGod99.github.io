@@ -2,7 +2,7 @@
   "project": "水神的工具箱 統一資料庫",
   "schemaDoc": "/data/SCHEMA.md",
   "gamePatch": "7.3",
-  "updated": "2026-11-27",
+  "updated": "2026-11-30",
   "idConventions": {
     "mapId": "遊戲 Map sheet row id（XIVAPI v2 /sheet/Map 的 row_id），全站統一；2026-06-11 起 maps.json 主鍵即此 id",
     "territoryId": "TerritoryType row id，僅輔助欄位（fishing-spots、gathering.coords.zoneId），顯示/連結一律用 mapId"
@@ -423,8 +423,8 @@
       "name": "樂譜",
       "source": "xivapi+tw-items",
       "status": "used",
-      "updated": "2026-11-23",
-      "count": 776
+      "updated": "2026-11-30",
+      "count": 772
     },
     {
       "name": "時尚配飾",
@@ -474,8 +474,8 @@
       "name": "全站搜尋索引（命令面板用）",
       "source": "各收藏／工具資料檔；key 為該頁 keyOf",
       "status": "used",
-      "count": 14826,
-      "updated": "2026-11-24"
+      "count": 14822,
+      "updated": "2026-11-30"
     },
     {
       "schema": "squadron",

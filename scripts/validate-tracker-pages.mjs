@@ -49,7 +49,7 @@ const TRACKER_PAGES = [
   'tools/gathering-log/index.html', 'tools/fishing/index.html',
 ].filter((p) => existsSync(join(ROOT, p)));
 
-async function boot(page, extraScripts = [], seed = null) {
+async function boot(page, extraScripts = [], seed = null, query = '') {
   const html = readFileSync(join(ROOT, page), 'utf8');
   const vc = new VirtualConsole();
   const errors = [];
@@ -65,7 +65,7 @@ async function boot(page, extraScripts = [], seed = null) {
   const base = '../'.repeat(depth) || './';
   const dom = new JSDOM(stripped, {
     runScripts: 'dangerously',
-    url: 'https://seagod99.github.io/' + page.replace(/index\.html$/, ''),
+    url: 'https://seagod99.github.io/' + page.replace(/index\.html$/, '') + query,
     virtualConsole: vc,
     beforeParse(window) {
       window.fetch = async (url) => {
@@ -177,6 +177,63 @@ if (skipped.length) console.log(`  ⓘ 跳過（整頁走 ES module，此 harnes
   push('有接取點資料的收藏頁都畫得出「接取：NPC」', missing.length === 0, missing.join('、') || '全部有');
   push('  座標鈕都是合法的 /coord 指令', badFlag.length === 0, badFlag.slice(0, 2).join(' | ') || '全部合法');
   push('  接取 NPC 名都是繁中', badName.length === 0, badName.slice(0, 3).join(' | ') || '全部繁中');
+}
+
+// 製作來源的配方（2026-11-30，第六輪 ①）：資料在 sources[].recipe，由 patch-collection-recipe-links.mjs 補。
+// 兩層：資料層（每個配方都真的存在、連結的目的地收得到）＋畫面層（有資料就畫得出、連結參數對）。
+{
+  const R = JSON.parse(readFileSync(join(ROOT, 'data/recipes.json'), 'utf8'));
+  const recipeById = new Map((R.data || R).map((r) => [r.id, r]));
+  const hasRecipe = new Set((R.data || R).map((r) => r.itemId));
+  const CR = JSON.parse(readFileSync(join(ROOT, 'data/craft-recipes.json'), 'utf8'));
+  const simIds = new Set(CR.data.map((x) => x[CR.columns.indexOf('id')]));
+  const IM = JSON.parse(readFileSync(join(ROOT, 'data/items-market.json'), 'utf8'));
+  const market = new Set(IM.data.map((x) => (Array.isArray(x) ? x[0] : x.id)));
+  const FILES = ['minions', 'mounts', 'barding', 'orchestrion', 'emotes', 'ornaments', 'hairstyles', 'facewear'];
+  let n = 0;
+  const bad = [], notCraft = [], uncovered = [];
+  const pick = {};
+  for (const f of FILES) {
+    for (const e of JSON.parse(readFileSync(join(ROOT, 'data', f + '.json'), 'utf8')).data) {
+      for (const s of e.sources || []) {
+        if (s.recipe && s.type !== '製作') notCraft.push(`${f}｜${e.name}〔${s.type}〕`);
+        if (s.type === '製作' && !s.recipe && hasRecipe.has(e.itemId) && market.has(e.itemId)) uncovered.push(`${f}｜${e.name}`);
+        for (const r of s.recipe || []) {
+          n++;
+          const src = recipeById.get(r[0]);
+          if (!src || src.itemId !== e.itemId || r[1] !== e.itemId || src.job !== r[2] || src.level !== r[3] || (src.stars || 0) !== r[4]) bad.push(`${f}｜${e.name}：${JSON.stringify(r)}`);
+          else if (!simIds.has(r[0]) || !market.has(r[1])) bad.push(`${f}｜${e.name}：連結目的地收不到（模擬器 ${simIds.has(r[0])}／市場 ${market.has(r[1])}）`);
+          if (!pick[f] && e.name !== e.nameEn) pick[f] = e;
+        }
+      }
+    }
+  }
+  push(`製作配方：資料裡的 ${n} 個配方都對得上 recipes.json，且模擬器與市場頁都收得到`, n >= 150 && bad.length === 0, bad.slice(0, 3).join(' | ') || `${n} 個`);
+  push('  配方只掛在「製作」來源上', notCraft.length === 0, notCraft.slice(0, 3).join('、') || '全部是製作');
+  push('  有配方、市場頁也搜得到的製作來源都接上了（重建收藏資料後漏跑補丁會紅）', uncovered.length === 0, uncovered.slice(0, 4).join('、') || '全部接上');
+
+  const PAGES = { mounts: 'collections/mounts/index.html', barding: 'collections/barding/index.html', orchestrion: 'collections/orchestrion/index.html', minions: 'minions/index.html' };
+  const miss = [], badHref = [];
+  for (const [f, page] of Object.entries(PAGES)) {
+    const e = pick[f];
+    if (!e) { miss.push(f + '（資料裡沒有配方）'); continue; }
+    const { doc, window } = await boot(page, [], null, '?q=' + encodeURIComponent(e.name));
+    if (f === 'minions') {
+      const card = [...doc.querySelectorAll('.minion-name')].find((x) => x.textContent === e.name)?.closest('.ct-card, .col-card');
+      if (card) card.dispatchEvent(new window.MouseEvent('mouseenter', { bubbles: false }));
+    }
+    const line = [...doc.querySelectorAll('.ct-where')].find((w) => w.textContent.includes('製作配方：'));
+    if (!line) { miss.push(`${f}｜${e.name}`); continue; }
+    const r = e.sources.find((s) => s.recipe).recipe[0];
+    const hrefs = [...line.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    const okM = hrefs.some((h) => h.endsWith('tools/market/#item=' + r[1]));
+    const okS = hrefs.some((h) => h.endsWith('tools/crafting-sim/#r=' + r[0]));
+    const okT = line.textContent.includes(`${r[2]} Lv${r[3]}`);
+    const okA = [...line.querySelectorAll('a')].every((a) => (a.getAttribute('aria-label') || '').includes(`${r[2]} Lv${r[3]}`));
+    if (!okM || !okS || !okT || !okA) badHref.push(`${f}｜${e.name}：${line.textContent}／${hrefs.join(' ')}`);
+  }
+  push('  四頁（坐騎／寵物／鳥鞍／樂譜）都畫得出「🔨 製作配方：職業 Lv」', miss.length === 0, miss.join('、') || '全部有');
+  push('  連結＝市場頁 #item=道具 id、模擬器 #r=配方 id，aria-label 帶職業與等級', badHref.length === 0, badHref.slice(0, 2).join(' | ') || '全部正確');
 }
 
 // 關鍵行為：按「清除進度」→ 出現確認框 → 按取消，進度必須原封不動

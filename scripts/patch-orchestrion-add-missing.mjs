@@ -152,7 +152,7 @@ async function main() {
     return tw && isTranslated(tw) ? { id, name: tw.trim() } : null;
   }
 
-  // 新曲的流水號從既有主序列（不含 AdditionalData＝0 的 4 筆特例）的最大值往後接
+  // 新曲的流水號從既有主序列（number < 1000；11-30 前另有 4 筆陳舊的樂譜混在 1000 以上，已拿掉）的最大值往後接
   const mainMax = Math.max(...rows.filter((x) => x.number < 1000).map((x) => x.number));
   let next = mainMax + 1;
 
