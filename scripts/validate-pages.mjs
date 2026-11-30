@@ -171,9 +171,12 @@ const PROBE = `(() => {
       const lr = lab.getBoundingClientRect();
       if (lr.width >= 44 && lr.height >= 44) continue;
     }
+    // ⚠ 這段在 template literal 裡：正規式的反斜線要寫兩個（\\s），寫一個會變成 /s+/、class 名在字母 s 處被切斷。
+    // 沒有 id／class 時帶上前幾個字（11-30：金碟頁只報「a 27×38」，認不出是哪一條連結）
     const label = (() => {
-      const cls = (el.className && typeof el.className === 'string') ? '.' + el.className.trim().split(/s+/)[0] : '';
-      return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + cls + ' ' +
+      const cls = (el.className && typeof el.className === 'string' && el.className.trim()) ? '.' + el.className.trim().split(/\\s+/)[0] : '';
+      const txt = (!el.id && !cls) ? (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 8) : '';
+      return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + cls + (txt ? '「' + txt + '」' : '') + ' ' +
         Math.round(r.width) + '×' + Math.round(r.height);
     })();
     const isSelf = (h) => h && (h === el || el.contains(h) || h.contains(el));

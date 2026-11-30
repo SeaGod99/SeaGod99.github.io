@@ -101,7 +101,10 @@
       /* 預算格的連結一格挨著一格，**不能用透明擴張層**——44px 高的 ::after 會蓋到鄰居，
          探點探到的是隔壁那條。這裡用真實 padding 把自己的盒子撐到 44px，排版跟著變高但不重疊。 */
       .b-row { line-height: 1; }
-      .b-row a { display: inline-block; padding: 0.7rem 0; }
+      /* 高度：min-height 真的撐到 44px（列與列之間有 0.5rem＝8px 間距，撐高不會疊到鄰居）。
+         寬度：「坐騎」「表情」兩個字只有 27px 寬——左右各補 9px padding、再用等量負 margin 抵銷，
+         命中區到 45px、字的位置不動。左邊是格子的間距（0.9rem）或外框 padding，9px 伸不到隔壁（11-30）。 */
+      .b-row a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 9px; margin: 0 -9px; }
     }
     @media (max-width: 560px) { .where { display: none; } }
   </style>
