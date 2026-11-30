@@ -267,6 +267,14 @@ const press = (key, target) => {
     push('  部隊工房成品連到 ?id=<itemId>（轉輪台II）', fw && fw.href === 'tools/fc-workshop/?id=9462', fw && fw.href);
     const kn = (await hrefs('騎士')).filter((r) => r.sub);
     push('  原本的類別照舊走 ?id=（職業行會「騎士」）', kn.some((r) => /職業行會/.test(r.sub) && /\?id=job:/.test(r.href)), kn.slice(0, 2).map((r) => r.href).join('、'));
+
+    /* 第六輪 ②（2026-11-30）：技能 → 技能辭典 ?q=，只有 PvP 版的另帶 pvp=pvp；天氣地區 → 天氣頁 ?zone=<mapId> */
+    const sk = (await hrefs('戰嚎')).find((r) => /技能/.test(r.sub));
+    push('命令面板：技能連到技能辭典 ?q=<名稱>（戰嚎）', sk && sk.href === 'tools/action-codex/?q=戰嚎', sk && sk.href);
+    const pv = (await hrefs('防禦')).find((r) => /技能/.test(r.sub) && r.nm === '防禦');
+    push('  只有 PvP 版的技能另帶 pvp=pvp（防禦；辭典預設只看 PvE，不帶會是 0 筆）', pv && pv.href === 'tools/action-codex/?q=防禦&pvp=pvp', pv && pv.href);
+    const wz = (await hrefs('中拉諾西亞')).find((r) => /天氣/.test(r.sub));
+    push('  天氣地區連到天氣頁 ?zone=<mapId>（中拉諾西亞）', wz && wz.href === 'tools/weather/?zone=15', wz && wz.href);
   } else push('命令面板輸入框存在', false, '(找不到 #sgt-nav-input)');
 }
 
@@ -290,6 +298,32 @@ const press = (key, target) => {
   push('  每筆商店 NPC 的 ?m=&q= 在目錄那張圖真的有這位 NPC、顯示名＝NPC 名（地圖）', rowsOf('商店 NPC').length >= 400 && badNpc.length === 0,
     badNpc.slice(0, 3).map((r) => r[0]).join('、') || rowsOf('商店 NPC').length + ' 筆');
   push('  大類別區（成就、任務）仍排在這四類之後', ['貨幣', '部族', '部隊工房', '商店 NPC'].every((l) => tIdx(l) < tIdx('成就')));
+
+  /* 技能：?q= 就是那一列的名稱，只有 PvP 版的名字帶 pvp=pvp、其餘不帶任何別的參數 */
+  const ACT = JSON.parse(readFileSync(join(ROOT, 'data/action-codex/actions.json'), 'utf8')).data;
+  const hasPve = new Set(ACT.filter((a) => !a.pvp).map((a) => a.name)), allAct = new Set(ACT.map((a) => a.name));
+  const badSk = rowsOf('技能').filter((r) => {
+    const p = P(r[2]), keys = [...p.keys()].sort().join(',');
+    return p.get('q') !== r[0] || !allAct.has(r[0]) || (hasPve.has(r[0]) ? keys !== 'q' : keys !== 'pvp,q' || p.get('pvp') !== 'pvp');
+  });
+  push('索引：技能與天氣兩類帶 qs', SI.types[tIdx('技能')]?.qs === true && SI.types[tIdx('天氣')]?.qs === true);
+  push('  每筆技能的 ?q= 都是辭典裡的技能名，只有 PvP 版的才帶 pvp=pvp', rowsOf('技能').length >= 900 && badSk.length === 0,
+    badSk.slice(0, 3).map((r) => r[0] + '→' + r[2]).join('、') || `${rowsOf('技能').length} 筆，其中 PvP 限定 ${rowsOf('技能').filter((r) => /pvp=/.test(r[2])).length}`);
+  push('  技能名不重複（同名的不同職業／PvE 與 PvP 併成一筆）', new Set(rowsOf('技能').map((r) => r[0])).size === rowsOf('技能').length, '');
+  /* 天氣：把天氣頁原始碼的 GROUPS 區塊**整段拿來執行**（不用建置腳本那條正規式，兩邊各自獨立），
+     每筆 ?zone= 都要在裡面、數量相同、顯示名＝maps.json 的官方地名 */
+  const wHtml = readFileSync(join(ROOT, 'tools/weather/index.html'), 'utf8');
+  const g0 = wHtml.indexOf('const GROUPS = {');
+  let GROUPS = {};
+  try { GROUPS = new Function('expLabel', wHtml.slice(g0, wHtml.indexOf('\n};', g0) + 3) + '\nreturn GROUPS;')((m) => m + '.x'); } catch (e) { push('天氣頁的 GROUPS 區塊執行得起來', false, e.message); }
+  const pageZones = new Map(Object.values(GROUPS).flatMap((g) => g.zones.map((z) => [z.mapId, z.name])));
+  const mapName = new Map(JSON.parse(readFileSync(join(ROOT, 'data/maps.json'), 'utf8')).data.map((m) => [m.id, m.name]));
+  const badWz = rowsOf('天氣').filter((r) => { const z = +P(r[2]).get('zone'); return !pageZones.has(z) || r[0] !== mapName.get(z) || [...P(r[2]).keys()].join() !== 'zone'; });
+  push('  每筆天氣的 ?zone= 都在天氣頁的 GROUPS 裡、名稱是官方地名，天氣頁的每張圖都收了', pageZones.size >= 60 && badWz.length === 0 && rowsOf('天氣').length === pageZones.size,
+    badWz.slice(0, 3).map((r) => r[0] + '→' + r[2]).join('、') || `${rowsOf('天氣').length}／${pageZones.size} 張`);
+  push('  天氣頁開頁時用 GROUPS 找 ?zone= 屬於哪一組（不在裡面的圖會被忽略，所以索引只能收 GROUPS 的）',
+    /GROUPS\[k\]\.zones\.some\(z => z\.mapId === zone\)/.test(wHtml), '');
+  push('  技能、天氣也排在大類別區之前', ['技能', '天氣'].every((l) => tIdx(l) >= 0 && tIdx(l) < tIdx('成就')));
 }
 
 push('全程無 console error', errors.length === 0, errors.slice(0, 1).join('') || '乾淨');

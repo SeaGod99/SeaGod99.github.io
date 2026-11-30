@@ -54,14 +54,14 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 校正既有資料（patch 系列） | `node scripts/patch-<名稱>.mjs`（多數 dry-run 預設，`--apply` 才寫入） |
 | 資料驗收（改完資料必跑） | `node scripts/validate-data.mjs`（會順便報 `_meta.json` 不同步） |
 | ↑ 那支同時掃「日文原文有沒有漏到前端資料」 | 走 `scripts/lib/tw-text.mjs` 的守門掃整個 `data/`（含分片目錄）；白名單在 `validate-data.mjs` 裡，每條都要寫得出為什麼。守門本身跑 `node scripts/lib/tw-text.mjs`（21 項自我測試）|
-| 重建全站搜尋索引（改完任一收藏／工具資料後；**含 `currency-shop`／`beast-tribes`／`fc-workshop`／`npc-shops/`**） | `node scripts/build-site-index.mjs`（dry-run 預設／`--apply`；gzip 超過 200KB 會中止，11-24 是 168.5KB）。深連結不是 `?id=` 的類別（貨幣 `?c=`、部族 `?tribe=`、商店 NPC `?m=&q=`）帶 `qs: true`、key 存**未編碼**的查詢字串，面板（`nav.js` 的 `entryToRow`）用 URLSearchParams 編碼——值裡出現 `& = + % #` 建置會中止 |
+| 重建全站搜尋索引（改完任一收藏／工具資料後；**含 `currency-shop`／`beast-tribes`／`fc-workshop`／`npc-shops/`／`action-codex/`，以及天氣頁 `tools/weather/index.html` 的 `GROUPS`**） | `node scripts/build-site-index.mjs`（dry-run 預設／`--apply`；gzip 超過 200KB 會中止，11-30 是 179.2KB）。深連結不是 `?id=` 的類別（貨幣 `?c=`、部族 `?tribe=`、商店 NPC `?m=&q=`、技能 `?q=`、天氣 `?zone=`）帶 `qs: true`、key 存**未編碼**的查詢字串，面板（`nav.js` 的 `entryToRow`）用 URLSearchParams 編碼——值裡出現 `& = + % #` 建置會中止 |
 | 重建軍需品調達＋專家交納 | `node scripts/build-gc-supply.mjs`（dry-run 預設／`--apply`／`--offline`） |
 | 補成就的達成條件與官方名 | `node scripts/patch-achievement-sources.mjs`（dry-run 預設／`--apply`／`--offline`） |
 | 重建討伐筆記 | `node scripts/build-hunting-log.mjs`（dry-run 預設／`--apply`／`--offline`） |
 | 重建雇員探險 | `node scripts/build-ventures.mjs`（dry-run 預設／`--apply`；吃 obtainable-methods，不連網） |
 | 重建季節活動商店 | `node scripts/build-seasonal-shop.mjs`（dry-run 預設／`--apply`；吃 out_data/cache/tc-shops.json） |
 | 追蹤頁回歸（**改完 `collection-tracker.js` 或 `toast.js` 必跑**） | `node scripts/validate-tracker-pages.mjs`（jsdom，需先 `npm i jsdom --no-save`；驗 12 頁控制面＋「按清除→取消，進度不能動」＋製作配方連結的資料與畫面） |
-| 頁內快捷鍵與命令面板回歸（**改完 `nav.js` 的快捷鍵區或命令面板、`collection-tracker.js` 的 `wireShortcuts`、或 `build-site-index.mjs` 必跑**） | `node scripts/validate-shortcuts.mjs`（jsdom，53 項；命令面板的排序與四類 qs 深連結也在這支：登記佇列、s／o／`[`／`]`、`?` 浮層、焦點不外逃、輸入框與 `<dialog open>` 時不攔）|
+| 頁內快捷鍵與命令面板回歸（**改完 `nav.js` 的快捷鍵區或命令面板、`collection-tracker.js` 的 `wireShortcuts`、或 `build-site-index.mjs` 必跑**） | `node scripts/validate-shortcuts.mjs`（jsdom，62 項；命令面板的排序與六類 qs 深連結也在這支——只有 PvP 版的技能要帶 `pvp=pvp`、天氣只收天氣頁 `GROUPS` 的圖：登記佇列、s／o／`[`／`]`、`?` 浮層、焦點不外逃、輸入框與 `<dialog open>` 時不攔）|
 | 刷新 Teamcraft 台服語系檔（成就／FATE／理符／怪物／探險／商店／幻卡規則…） | `node scripts/fetch-tw-locales.mjs`（dry-run 預設／`--apply`／`--list` 看內容）→ `out_data/tw-locales.msgpack`，讀取走 `scripts/lib/tw-locales.mjs` |
 | 多幣種變現排行重建（49 種貨幣） | `node scripts/build-currency-shop.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/currency-shop.json`（每種另帶圖示、兌換 NPC 與地點、所屬部族，以及 `collect[]`＝換得到的收藏圖鑑品；**吃 `npc-shops/`、`beast-tribes.json` 與各收藏庫，那些重建後要重跑這支**）|
 | ↑ 那頁的回歸（**改完 `tools/gc-exchange/`、上面那支、`currency-shop.json` 或 `scripts/lib/collection-owners.mjs` 必跑**） | `node scripts/validate-currency-shop.mjs`（jsdom，53 項：打「無人島」要搜得到謝爾達萊青船幣／綠島幣、圖示與 items.json 一致、NPC 商店目錄連結只給目錄裡真的收這種貨幣的 NPC、部族連結對位、鍵盤操作、表頭不可蓋住第 1 名；**收藏缺口**：共用對照表的 storageKey／keyOf 要與各收藏頁原始碼逐字一致（金碟頁資料也驗）、標了一件就少一件、寵物的純數字鍵認得、切貨幣保留展開）|
@@ -127,7 +127,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 重建潛水艇資料（改版時才跑） | `node scripts/build-submarine.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/submarine.json`（部件 40／航點 123／階級 145；`airship` 區塊：部件 28／航點 24／等級 50。航點名用「Sea of Clouds NN ↔ 雲海NN」驗 row id 對齊，對不上就中止）|
 | 潛水艇回歸（**改完 `tools/submarine/` 或 `data/submarine.json` 必跑**） | `node scripts/validate-submarine.mjs`（61 項，含飛空艇分頁 17 項；最重要的是「部位名不可從 Slot 編號推」「不提供多點航程試算」「四艘存檔切艇前要先存、存 itemId 不存索引、網址參數優先」）|
 | 重建技能辭典（換台服版本後） | `node scripts/build-action-codex.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/action-codex/`（技能 1,326／特性 668／狀態 4,169；**名字客戶端優先**，說明仍走 Teamcraft）|
-| 技能辭典回歸（**改完 `tools/action-codex/`、該目錄資料或 `tools/macro-translator/` 必跑**） | `node scripts/validate-action-codex.mjs`（45 項：UI 標記洗乾淨、條件式收斂、PvP／PvE 分得開、連擊樹不畫半截也不混 PvP、解鎖時程沒選職業時不畫；巨集轉譯換出來的名字連到辭典且點過去搜得到）|
+| 技能辭典回歸（**改完 `tools/action-codex/`、該目錄資料或 `tools/macro-translator/` 必跑**） | `node scripts/validate-action-codex.mjs`（48 項：UI 標記洗乾淨、條件式收斂、PvP／PvE 分得開、連擊樹不畫半截也不混 PvP、解鎖時程沒選職業時不畫；巨集轉譯換出來的名字連到辭典且點過去搜得到；命令面板帶 `?q=` 進來時同名的排第一）|
 | 貼清單匯入回歸（**改完 `market.js` 的 `parsePasteLines`／`importPasted` 必跑**） | `node scripts/validate-paste-import.mjs`（35 項：數量解析的 11 種貼法、查不到的要逐行列出、不解析外站連結這個決定）|
 | 綁定備份檔回歸（**改完首頁的進度備份區必跑**） | `node scripts/validate-backup-file.mjs`（32 項：不支援的瀏覽器不長鈕、`requestPermission` 只能在使用者手勢裡要、handle 只能放 IndexedDB、被拒時不可靜默失敗）|
 | 多角色設定檔回歸（**改完 `assets/js/profiles.js` 必跑**） | `node scripts/validate-profiles.mjs`（41 項：白名單反轉、只覆蓋不刪、存不進去就不切、**匯入備份時名單取聯集且目前進度歸給備份當時作用中的角色**）|

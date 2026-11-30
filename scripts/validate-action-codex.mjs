@@ -248,6 +248,27 @@ async function bootAt(path, query, extra = []) {
   push('  巨集轉譯頁無 console error', m.errs.length === 0, m.errs.slice(0, 1).join('') || '乾淨');
 }
 
+// ── 命令面板 → 技能辭典（2026-11-30，第六輪 ②）────────────────
+/* 面板的「技能」類別帶 ?q=<名稱>（只有 PvP 版的另帶 pvp=pvp，build-site-index.mjs）。搜尋也比對說明，
+   「連擊」會帶出 63 筆——**那一招本身要排第一**，不然點過去還得自己找。 */
+{
+  const SI = JSON.parse(readFileSync(join(ROOT, 'data/site-index.json'), 'utf8'));
+  const ti = SI.types.findIndex((t) => t.label === '技能');
+  const skillRows = SI.data.filter((r) => r[1] === ti);
+  const pick = (name) => skillRows.find((r) => r[0] === name);
+  const pvpOnly = skillRows.find((r) => /pvp=pvp/.test(r[2]));
+  for (const r of [pick('連擊'), pvpOnly]) {
+    if (!r) { push('命令面板的技能列找得到（連擊／只有 PvP 版的一招）', false, ''); continue; }
+    const c = await bootAt('tools/action-codex/index.html', '?' + new URLSearchParams(r[2]).toString());
+    const nms = [...c.doc.querySelectorAll('#rows .row .nm')].map((x) => x.textContent);
+    const hits = nms.filter((n) => n === r[0]).length;
+    push(`命令面板「${r[0]}」點進來，同名的排在最前面`, nms.length > 0 && hits > 0 && nms.slice(0, hits).every((n) => n === r[0]),
+      `共 ${nms.length} 筆，前 ${Math.min(3, nms.length)}：${nms.slice(0, 3).join('、')}`);
+  }
+  push('  「連擊」真的會帶出說明含這兩個字的其他技能（排序才有意義）', pick('連擊') &&
+    ACT.filter((x) => !x.pvp && (x.name + ' ' + (x.desc || '')).includes('連擊')).length > 20, '');
+}
+
 let fail = 0;
 for (const [n, ok, d] of results) { console.log(`${ok ? '✓' : '✗'} ${n}  ${d ?? ''}`); if (!ok) fail++; }
 console.log(fail ? `\n${fail} 項失敗（共 ${results.length}）` : `\n全部通過（${results.length} 項）`);

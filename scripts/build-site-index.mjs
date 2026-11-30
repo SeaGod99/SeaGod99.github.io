@@ -181,6 +181,36 @@ async function main() {
       }
     }
     report.push(`商店 NPC ${seenNpc.size}`);
+
+    /* 技能（2026-11-30，第六輪 ②）：打「戰嚎」「以太變異」原本只搜得到工具名。技能辭典吃 ?q=（比對名稱與說明），
+       同名技能（不同職業、PvE／PvP 兩版）併成一筆，點過去 ?q= 篩出來的就是它們全部；該頁會把名稱完全相同的排最前面。
+       **只有 PvP 版的名字要帶 pvp=pvp**——辭典預設只看 PvE，不帶的話點過去是 0 筆（59 個名字）。 */
+    const acts = JSON.parse(await readFile(join(DATA, "action-codex", "actions.json"), "utf8")).data;
+    const actPvp = new Map();   // 名稱 → { pve, pvp }
+    for (const a of acts) {
+      if (!isTranslated(a.name)) continue;
+      const v = actPvp.get(a.name) || actPvp.set(a.name, { pve: false, pvp: false }).get(a.name);
+      v[a.pvp ? "pvp" : "pve"] = true;
+    }
+    ti = types.length;
+    types.push({ label: "技能", path: "tools/action-codex/", qs: true });
+    for (const [name, v] of actPvp) rows.push([name, ti, v.pve ? qs({ q: name }) : qs({ q: name, pvp: "pvp" })]);
+    report.push(`技能 ${actPvp.size}（只有 PvP 版 ${[...actPvp.values()].filter((v) => !v.pve).length}）`);
+
+    /* 天氣地區：天氣頁 ?zone=<mapId>。mapId 取自**天氣頁原始碼的 GROUPS**（那頁只認得那份清單，不在裡面的圖會被忽略），
+       名稱取 maps.json 的官方地名，兩邊逐筆比對，不一致就中止——別讓面板顯示一個名字、點過去是另一張圖。 */
+    const wHtml = await readFile(join(ROOT, "tools", "weather", "index.html"), "utf8");
+    const gStart = wHtml.indexOf("const GROUPS = {");
+    const gBody = gStart < 0 ? "" : wHtml.slice(gStart, wHtml.indexOf("\n};", gStart));
+    const zones = [...gBody.matchAll(/\{\s*mapId:\s*(\d+),\s*name:\s*'([^']+)'/g)].map((m) => [+m[1], m[2]]);
+    if (zones.length < 60) { console.error(`✗ 天氣頁的 GROUPS 只解析出 ${zones.length} 張圖，寫法可能變了`); process.exit(1); }
+    const maps = new Map(JSON.parse(await readFile(join(DATA, "maps.json"), "utf8")).data.map((m) => [m.id, m.name]));
+    const badZone = zones.filter(([id, n]) => maps.get(id) !== n);
+    if (badZone.length) { console.error(`✗ 天氣頁的地名與 maps.json 不一致：${badZone.map(([id, n]) => `${id} ${n}≠${maps.get(id)}`).join("、")}`); process.exit(1); }
+    ti = types.length;
+    types.push({ label: "天氣", path: "tools/weather/", qs: true });
+    for (const [id, name] of zones) rows.push([name, ti, qs({ zone: id })]);
+    report.push(`天氣地區 ${zones.length}`);
   }
 
   for (const s of TAIL_SOURCES) await addSource(s);

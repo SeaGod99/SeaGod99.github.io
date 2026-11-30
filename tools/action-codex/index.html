@@ -228,6 +228,18 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     });
   }
 
+  /* 有搜尋字時，名稱相符的排前面：完全相同 → 開頭相同 → 名稱包含 → 只有說明含這個字；同一級維持原順序。
+     搜尋同時比對說明，「連擊」會帶出 63 筆、「雷電」20 筆——命令面板點「技能：連擊」進來（?q=連擊），
+     那一招本來可能排在第 30 筆（2026-11-30，第六輪 ②）。連擊樹與解鎖時程有自己的排法，不走這裡。 */
+  function rankByName(rows) {
+    var q = sgtFold($('q').value.trim());
+    if (!q) return rows;
+    return rows.map(function (x, i) {
+      var nm = sgtFold(x.name), p = nm.indexOf(q);
+      return [nm === q ? 0 : p === 0 ? 1 : p > 0 ? 2 : 3, i, x];
+    }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (t) { return t[2]; });
+  }
+
   function iconUrl(p) {
     if (!p) return null;
     // Action.Icon.path 形如 "ui/icon/000000/000101.tex" → 去掉前綴與副檔名後補回 CDN
@@ -335,7 +347,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     load(kind).then(function (list) {
       if (kind === 'combo') { renderCombo(filtered(list)); syncURL(); return; }
       if (kind === 'path') { renderPath(filtered(list)); syncURL(); return; }
-      var rows = filtered(list);
+      var rows = rankByName(filtered(list));
       $('status').innerHTML = '共 <b>' + rows.length + '</b> 筆' +
         (rows.length > shown ? '（顯示前 ' + Math.min(shown, rows.length) + '）' : '');
       $('rows').innerHTML = rows.slice(0, shown).map(function (x) {
