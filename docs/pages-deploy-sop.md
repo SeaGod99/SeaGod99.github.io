@@ -1,11 +1,11 @@
 # 網站部署改用 GitHub Actions（SOP）
 
-> 第二輪路線圖 `pages-deploy-via-actions`（§7-2）。2026-10-03 建好，**啟用要站主在 GitHub 設定頁按兩下**——
-> 那是 repo 的管理設定，工作流程本身的權限改不到。沒啟用之前一切照舊（從 main 分支整包發佈）。
+> 第二輪路線圖 `pages-deploy-via-actions`（§7-2）。2026-10-03 建好，**2026-12-01 站主啟用**（設定頁的兩步都按了）。
+> 啟用要站主在 GitHub 設定頁按兩下——那是 repo 的管理設定，工作流程本身的權限改不到。
 
 ## 為什麼要換
 
-| | 現在（從 main 分支發佈） | 改用 Actions 部署 |
+| | 舊方式（從 main 分支發佈） | Actions 部署（12-01 起） |
 |---|---|---|
 | 發佈範圍 | git 追蹤的**全部**檔（約 795MB） | `scripts/build-pages-artifact.mjs` 挑出來的（約 706MB） |
 | 1GB 上限的餘裕 | 約 230MB | 約 320MB（省下 89MB） |
@@ -27,6 +27,9 @@
 做完之後：
 
 - 到 **Actions → 部署網站（GitHub Pages）→ Run workflow** 手動跑一次，看三個 job（build／deploy／verify）都綠。
+  **按了之後 Actions 頁沒出現新的一筆**（12-01 第一次啟用時按了兩次都這樣，原因不明）→ 推一個 commit 到 main
+  也會觸發，效果相同。注意左側清單要選「部署網站（GitHub Pages）」，不是名字很像的「pages build and deployment」
+  （那是舊方式的部署）。
 - verify 會印「✓ 線上 build.json 已是 <sha>」。打開 `https://seagod99.github.io/build.json` 也看得到。
 - 之後每次推到 main 都會自動部署；時尚品鑑週更推送後會自己叫這支。
 
