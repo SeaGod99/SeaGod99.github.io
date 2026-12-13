@@ -368,3 +368,30 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 - **做「會一邊操作一邊看」的清單** → **排序鍵不可以是會變的值**。市場頁的製作計畫原本依金額排，重新查價／改數量／按一次「✓ 已有」就整份洗牌，剛在看的那列跑掉了；改成依**物品 ID 遞增**（順序永遠一樣，且 FFXIV 的 id 大致依資料片遞增、同階材料自然聚在一起）。**不要為此開排序選單**，但要用表頭 `title` 說明依據；欄位不可點就**不要掛 `aria-sort`**（知識庫 §3.19）。
 - **要量版面／水平溢出／console error** → 用 headless **Edge** ＋ CDP（本機 Chromium 起不來，Node 24 有原生 WebSocket 故不必裝 puppeteer）。**`setDeviceMetricsOverride` 要 `mobile:false`**，傳路徑參數要 `MSYS_NO_PATHCONV=1`（知識庫 §3.5）。jsdom 只驗得了 DOM 結構，量不了版面。
 - **升台服版本**（2026-10-10 升 7.25 實跑定案；**2026-11-17 升 7.3 時客戶端解包比 Teamcraft 晚出，另一條路寫在知識庫 §4.5「客戶端解包落後、Teamcraft 先出時」與「客戶端解包追上之後」**，**完整步驟在知識庫 §4.5**，這裡只列骨架）→ **先確認台服真的在哪一版**：看官方[更新筆記索引](https://www.ffxiv.com.tw/web/special/patchnote_log/)＋台服客戶端解包 `thewakingsands/ffxiv-datamining-tc` 的最新 commit（訊息即客戶端版本）。⚠ **不要再拿 Teamcraft `tw/tw-items.json` 對 `patch-content` 反推**——Teamcraft 落後時它不報錯、只給舊答案（停在 7.2，站上因此落後 7.25 三週）。骨架：`build-tw-items-msgpack.mjs`（**預設 `--source=client`**，先 dry-run）→ `build-items.mjs` → `patch-backfill-all.mjs --apply` → 在 `scripts/lib/tw-releases.mjs` 登記新版的兩個客戶端 sha → `patch-tw-release.mjs --build` → `--apply`（**把全球標成下一版的台服新東西重標回台服版**——Teamcraft 全球版本表常沒有台服的小版號）→ **`check-gate-release.mjs --to <版>` 必須 exit 0** → `patch-backfill` 三支＋`backfill-sources`（gamePatch 由它寫；**TW_PATCH 10-11 起自動取台服版本清單最後一筆，不必再改**）＋改 `assets/js/patch-gate.js` 的 `FALLBACK_PATCH`（前端唯一寫死的版本號，`validate-data` 會擋不一致）→ 名稱三支（`patch-tw-names`／`patch-names-follow-items`／`patch-collection-names-client`）→ 收藏（**樂譜與髮型沒有建置腳本**，走兩支 `add-missing`；幻卡、時尚配飾、成就、新條目取得方式 `patch-collection-client-shops`、部族）→ 衍生檔（**別漏 `build-obtainable.mjs`**，它從 06-08 到 10-10 都沒人跑，1,390 件物品的取得管道因此缺了兩個月）＋`build-dyes.mjs` → `check-stale-names.mjs` 掃舊名 → `minify-data`／`sync-meta` → 全部回歸＋`validate-pages` → 動過 `assets/` 再 `bump-sw-version.mjs` → commit。**版本號改了但沒刷新繁中名快照＝把英文名放行到前端**。
+
+---
+
+## Skill routing
+
+當使用者的請求對得上某個可用技能時，以 Skill 工具叫用它。**只路由到本 session 的 available-skills 清單裡的技能**；快速問答或小範圍改動就直接做，不要繞技能。
+
+本段是 gstack 的通用路由表；**本專案的細部對應（哪一頁改完要跑哪支回歸、什麼情況用 `/browse`）在上面的「gstack 使用情境」與「本站常見工作流建議」，那兩段優先**。三條專案層的覆寫：
+
+- **碰到「畫面」的任何任務**（版面、間距、配色、字體排印、無障礙、動效、圖表）→ **一律先叫 `ui-ux-pro-max` 取得設計依據再動手**，之後才用 `/design-review` 驗收。
+- **`/code-review ultra`（即 ultrareview）由使用者觸發且計費，Claude 不能自行啟動**，不要嘗試用 Bash 或其他方式叫起來。
+- **`/ship`、`/steward` 只有使用者親自輸入那一行才算數**，Claude 不主動叫用；要用請提示使用者自己打。
+
+Key routing rules:
+- Product ideas/brainstorming → invoke /office-hours
+- Strategy/scope → invoke /plan-ceo-review
+- Architecture → invoke /plan-eng-review
+- Design system/plan review → invoke /design-consultation or /plan-design-review
+- Full review pipeline → invoke /autoplan
+- Bugs/errors → invoke /investigate
+- QA/testing site behavior → invoke /qa or /qa-only
+- Code review/diff check → invoke /review
+- Visual polish → invoke /design-review
+- Ship/deploy/PR → invoke /ship or /land-and-deploy
+- Save progress → invoke /context-save
+- Resume context → invoke /context-restore
+- Author a backlog-ready spec/issue → invoke /spec
