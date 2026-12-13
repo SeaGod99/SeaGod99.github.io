@@ -173,6 +173,19 @@ for (const f of files) {
   if (noId.length) E(`寵物沒有道具 id：${noId.map((m) => m.id + " " + m.name).join("、")}——跑 node scripts/patch-minion-item-ids.mjs --refresh --apply；遊戲裡真的沒有道具才登記到 lib/minion-items.mjs 的 NO_ITEM`);
 }
 
+/* ── 無人島動物名（2026-12-13）──────────────────────────────────────────────
+   名稱改走台服客戶端 BNpcName 之前，43 隻有 22 隻用的是社群站俗名（綿羊→迷途羔羊、古菩猩猩→古卜…），
+   詞幹都對得上所以一直沒人發現（知識庫 §4.3c）。build-island.mjs 拿不到 Teamcraft 對位時會中止，
+   這裡再防一層：頁面上看得到的動物，名稱都要來自客戶端；舊名只能出現在 aliases。 */
+{
+  const d = JSON.parse(readFileSync(join(DATA, "island-animals.json"), "utf8")).data;
+  console.log("無人島動物名");
+  const notClient = d.filter((a) => a.name && a.nameSource !== "tw-client");
+  if (notClient.length) E(`無人島動物名不是台服客戶端名：${notClient.map((a) => a.id + " " + a.name + "（" + a.nameSource + "）").join("、")}——跑 node scripts/build-island.mjs（不帶 --offline 會抓 Teamcraft 對位）`);
+  const selfAlias = d.filter((a) => (a.aliases || []).includes(a.name));
+  if (selfAlias.length) E(`無人島動物的 aliases 收了自己的正式名：${selfAlias.map((a) => a.id + " " + a.name).join("、")}`);
+}
+
 /* ── 收藏頁取得方式的英文（2026-10-03）──────────────────────────────────────
    上面那道守門只擋日文假名，**不擋英文**：「製作：Craftable」「Unknown Shop」「Gil x120000, at 南薩納蘭」
    這類字串在樂譜頁可見條目裡有 124 首，一直沒被抓到。規則與白名單只有一份，在

@@ -793,7 +793,7 @@ function availableAt(a, ms) {
   return true;
 }
 // 往後找狀態翻轉的時間點。上限不能拍腦袋定：最稀有的組合是 3 小時時窗 × 5% 天氣，
-// 每個 ET 日只有一次 5% 的機會，十年取樣實測最長空窗 2805 ET 小時（金刺草球，現實 5.7 天）。
+// 每個 ET 日只有一次 5% 的機會，十年取樣實測最長空窗 2805 ET 小時（閃爍毛球，現實 5.7 天）。
 // 這裡取 400 ET 天（9600 小時），機率上再長的空窗約 1e-9，實務上不會遇到。
 const FLIP_SCAN_HOURS = 24 * 400;
 function nextFlip(a, from) {
@@ -870,7 +870,9 @@ function anFiltered() {
     if (anSizeFilter && a.size !== anSizeFilter) return false;
     if (anDropFilter && !a.rewards.some((r) => r.name === anDropFilter)) return false;
     if (!q) return true;
-    return sgtFold(a.name).includes(q) || a.rewards.some((r) => sgtFold(r.name).includes(q));
+    // aliases＝改用台服官方名之前的社群站名（12-13；綿羊→迷途羔羊…），舊名照樣搜得到
+    return sgtFold(a.name).includes(q) || (a.aliases || []).some((n) => sgtFold(n).includes(q)) ||
+      a.rewards.some((r) => sgtFold(r.name).includes(q));
   });
 }
 

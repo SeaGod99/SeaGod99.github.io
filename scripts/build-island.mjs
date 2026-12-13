@@ -16,10 +16,15 @@
 // ⚠️ 這個口子**只開給非物品字串**。凡是拿得到 itemId 的一律走 items.json 的台服官方名——
 // 簡轉繁對專有名詞會錯得很像真的：社群資料寫「开拓用鹤嘴锄」，官方是「開拓用十字鎬」；
 // 寫「高级捕兽用催眠球」，官方是「高級捕獸用睡眠球」。兩個都不是換字能得到的。
-// 動物名更麻煩：MJIAnimals 只給 BNpcBase，實測 BNpcBase→BNpcName 這條鏈在
+// 動物名：MJIAnimals 只給 BNpcBase，BNpcBase→BNpcName 這條鏈不在客戶端表裡。
 // Teamcraft monsters.json（只收有狩獵座標的 2333 隻）是 0/43，我們的 monsters.json
-// 用 baseId 硬對會撞號撈到錯的東西（「緊張的聲音」之類）。故動物名不可自動推導，
-// 只能由 island-names-tw.json 人工提供；來源與對位方法記在該檔的 _animalSource。
+// 用 baseId 硬對會撞號撈到錯的東西（「緊張的聲音」之類）——07 月因此改走人工表。
+// **2026-12-13 起改走台服客戶端 BNpcName**：Teamcraft 另有一份 island-animals.json，
+// 每隻動物帶 bnpcName／bnpcBase（它的動物時鐘用的就是這份）。逐列斷言它的 bnpcBase
+// 等於我們 MJIAnimals 的 BNpcBase，對不上就中止；名字一律取台服客戶端該列的 Singular。
+// 人工表（island-names-tw.json 的 animals，社群站名）只在客戶端沒有時當後備，
+// 與客戶端不同時收進 aliases（舊名搜得到）。改之前 43 隻有 22 隻不是官方名，
+// 有的不只少前綴、而是整個認錯（綿羊→迷途羔羊、犰狳→小雕齒獸、古菩猩猩→古卜）。
 //
 // 動物的出現時段／天氣／座標同樣不在 datamine，但那是**觀測數值不是譯名**，不受
 // 台服譯名鐵則限制，任何可靠來源皆可；一樣寫在 island-names-tw.json（animalSpawns）。
@@ -197,6 +202,28 @@ const CLIENT_MJI = {
   areas: await clientMji("MJIName", "Singular"),
   buildings: await clientMji("MJIText", "Text"),
 };
+
+/* 動物名的對位（MJIAnimals row → BNpcName row）：Teamcraft island-animals.json。
+   檔頭有來龍去脈。快取在 out_data/cache/，--offline 沒有快取時**中止**——退回人工表等於
+   安靜地把 22 個官方名換回社群名，比停下來更糟。 */
+const TC_ANIMALS_URL = "https://raw.githubusercontent.com/ffxiv-teamcraft/ffxiv-teamcraft/staging/libs/data/src/lib/json/island-animals.json";
+const TC_ANIMALS_CACHE = join(ROOT, "out_data", "cache", "tc-island-animals.json");
+async function loadTcAnimals() {
+  if (!REFRESH && existsSync(TC_ANIMALS_CACHE)) return JSON.parse(readFileSync(TC_ANIMALS_CACHE, "utf8"));
+  if (OFFLINE) throw new Error("--offline 但沒有 out_data/cache/tc-island-animals.json（先跑一次不帶 --offline）");
+  const res = await fetch(TC_ANIMALS_URL);
+  if (!res.ok) throw new Error(`Teamcraft island-animals.json HTTP ${res.status}`);
+  const j = await res.json();
+  mkdirSync(dirname(TC_ANIMALS_CACHE), { recursive: true });
+  writeFileSync(TC_ANIMALS_CACHE, JSON.stringify(j));
+  return j;
+}
+const TC_ANIMALS = await loadTcAnimals();
+const BNPC_NAME = new Map();
+for (const r of await loadTcSheet("BNpcName", { offline: OFFLINE })) {
+  const n = cleanName(r.Singular);
+  if (usable(n)) BNPC_NAME.set(r.id, n);
+}
 /** [名稱, nameSource]：客戶端 → 人工表 → null */
 const mjiName = (section, id) => {
   const c = CLIENT_MJI[section].get(Number(id));
@@ -403,6 +430,7 @@ const report = [];
   const CAPTURE_TOOL = { 1: 37615, 2: 37616, 3: 37617 };
   // 島上只會出現這 6 種天氣，拿它當 animalSpawns.weather 的白名單，打錯字直接炸掉
   const ISLAND_WEATHERS = new Set((ISLAND_MAP.weatherRates || []).map((w) => w.weather));
+  const renamed = [], manualOnly = [];
   const rows = S.MJIAnimals
     .filter((r) => mainKey(r._key) > 0 && num(r.BNpcBase))
     .map((r) => {
@@ -410,7 +438,18 @@ const report = [];
       const rewards = [num(r["Reward[0]"]), num(r["Reward[1]"])]
         .filter(Boolean)
         .map((itemId) => ({ itemId, name: twName(itemId), icon: twIcon(itemId) }));
-      const name = OV.animals[id] || null;
+      // 名稱：台服客戶端 BNpcName（經 Teamcraft 的對位）→ 人工表。對位以 BNpcBase 驗：
+      // Teamcraft 那一列的 bnpcBase 必須等於這一列的 BNpcBase，否則整支中止（照 id 接錯會得到
+      // 一排看起來很正常但全錯的名字，§4.10）。
+      const tc = TC_ANIMALS[id];
+      if (tc && num(tc.bnpcBase) !== num(r.BNpcBase)) {
+        throw new Error(`MJIAnimals ${id}：Teamcraft 的 bnpcBase ${tc.bnpcBase} ≠ 客戶端 BNpcBase ${num(r.BNpcBase)}，對位不可信`);
+      }
+      const clientNm = tc ? BNPC_NAME.get(num(tc.bnpcName)) || null : null;
+      const manualNm = OV.animals[id] || null;
+      const name = clientNm || manualNm;
+      if (!clientNm && manualNm) manualOnly.push(`${id} ${manualNm}`);
+      if (clientNm && manualNm && clientNm !== manualNm) renamed.push(`${id} ${manualNm}→${clientNm}`);
       const ob = OV.animalSpawns[id] || null;
       if (ob) {
         for (const w of ob.weather || []) {
@@ -438,7 +477,9 @@ const report = [];
       }
       return {
         id,
-        name, nameMissing: !name, nameSource: nameSrc("animals", name),
+        name, nameMissing: !name, nameSource: clientNm ? "tw-client" : nameSrc("animals", name),
+        // 社群站的舊名（與官方不同時）：頁面搜尋也比對它，打「綿羊」找得到「迷途羔羊」
+        ...(clientNm && manualNm && manualNm !== clientNm ? { aliases: [manualNm] } : {}),
         bnpcBaseId: num(r.BNpcBase),
         size: num(r.Size), sizeName: SIZE[num(r.Size)] || null,
         capture: (() => {
@@ -457,8 +498,12 @@ const report = [];
         obsMissing: !ob,
       };
     });
+  console.log(`  動物名：台服客戶端 ${rows.filter((r) => r.nameSource === "tw-client").length}/${rows.length}` +
+    (manualOnly.length ? `，退回人工表 ${manualOnly.length}（${manualOnly.join("、")}）` : ""));
+  if (renamed.length) console.log(`  社群名 ≠ 官方名（舊名收進 aliases）${renamed.length}：${renamed.join("、")}`);
   report.push(["island-animals", write("island-animals.json", "island-animals", rows,
-    { animalSource: OV._animalSource || null }),
+    { animalSource: OV._animalSource || null,
+      animalNameSource: "台服客戶端 BNpcName；MJIAnimals→BNpcName 的對位取自 Teamcraft island-animals.json（bnpcBase 逐列驗過）" }),
     rows.filter((r) => r.name).length]);
 }
 
