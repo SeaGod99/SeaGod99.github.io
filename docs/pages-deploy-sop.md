@@ -1,20 +1,34 @@
 # 網站部署改用 GitHub Actions（SOP）
 
-> 第二輪路線圖 `pages-deploy-via-actions`（§7-2）。2026-10-03 建好。**2026-12-13 實測：還沒生效，網站仍是舊方式（從 main 分支發佈）**——證據見下面「現況」。
+> 第二輪路線圖 `pages-deploy-via-actions`（§7-2）。2026-10-03 建好，**2026-12-13 起已生效**（10-03 之後試過兩輪都沒生效，原因見下面「現況」）。
 > 啟用要站主在 GitHub 設定頁按兩下——那是 repo 的管理設定，工作流程本身的權限改不到。
 
-## 現況（2026-12-13 實測）
+## 現況（2026-12-13 起：已生效）
 
-**還沒生效。網站仍走舊方式（從 main 分支發佈）。** 12-13 推 glamour 那一輪後確認部署時查到的，三個互相獨立的證據：
+**已生效。網站由 `pages.yml` 發佈，不再是整包從 main 分支發佈。** 第一次成功的 Actions 部署是
+`4e96e36a`（2026-12-13 02:38Z）：build／deploy／verify 三個 job 全綠，同一次推送**沒有**再出現
+`pages build and deployment`。上線驗證——`build.json` 的 `sha` 等於該 commit；`docs/PROGRESS.md`
+與 `scripts/build-pages-artifact.mjs` 回 **404**（兩者都在 `EXCLUDE` 裡）；`data/_meta.json` 與
+`data/item-sources/_index.json` 回 **200**（底線開頭的檔拿得到）。
 
-| 查什麼 | 結果 | 代表 |
-|---|---|---|
-| `pages.yml` 的執行紀錄（公開 API `actions/workflows/373808502/runs`） | 40 筆**全部 `skipped`**（含 12-13 `df644660`、12-01 `7708fc95`／`80b294aa`） | `if: vars.PAGES_VIA_ACTIONS == 'true'` 沒過 → **下面第 2 步的 repo 變數沒設成 `true`** |
-| 內建的 `dynamic/pages/pages-build-deployment`（id 224693288） | 仍 active，每次推送都 **success** | **下面第 1 步的 Pages Source 還是「Deploy from a branch」**——切成 GitHub Actions 後這支就不會再跑 |
-| 線上抓 `docs/`、`scripts/`、`build.json` | 前兩個回 **200**（它們都在 `EXCLUDE` 裡）、`build.json` 回 **404** | 線上是整包 main，不是 artifact |
+> **`.nojekyll` 線上回 404 是正常的，不要去「修」它。** Actions 模式不跑 Jekyll，這個檔只有切回舊方式時
+> 才需要；它仍在 repo 裡、也仍在發佈清單的必備檔閘門裡，只是 Pages 不對外供應這個路徑。要確認 Jekyll
+> 沒在吃檔（§4.94），看的是上面那兩個**底線開頭的檔有沒有 200**，不是看 `.nojekyll`。
 
-所以 12-01 記的「設定頁的兩步都按了」**兩步都沒生效**。`pages.yml` 本身沒問題：YAML 合法、`on` 有 `push` 與
-`workflow_dispatch`、GitHub 已把它註冊成 active。**要生效就把下面「啟用」的兩步重做一次，兩步都要。**
+**前兩次啟用為什麼沒生效**（10-03 建好後試了兩輪都卡住，徵狀一模一樣，留著免得第三次再踩）：
+`pages.yml` 每次推送都有跑、但結論都是 `skipped`，而內建的 `pages-build-deployment` 照常 success。
+兩個原因各自獨立，**兩個都要對**：
+
+- **變數沒被 `vars.` 讀到**——`vars.PAGES_VIA_ACTIONS` 只認 **Variables 分頁**的 **Repository variables**
+  區塊。建成 secret（隔壁分頁）、或建在 **Environment variables**（這個 repo 有 `github-pages`
+  environment）都會讓 `build` job 讀到空字串（它沒有宣告 environment），閘門永遠不過。
+- **Source 沒真的切成 GitHub Actions**——判別方式：切成功之後，Settings → Pages 底下那組
+  **Branch（`main` ／ `/ (root)`）選單會整個消失**；還看得到那組選單就是還沒切。
+
+診斷手法（repo 是公開的，不必認證）：`https://api.github.com/repos/<owner>/<repo>/actions/workflows`
+列出已註冊的 workflow，再用 `.../actions/runs?per_page=N` 看每一筆的 `conclusion`。
+⚠ **`GET /repos/<owner>/<repo>/pages` 讀不到**（要管理權限，未認證回 404），所以不要指望用 API 讀設定
+本身——**要看行為，不是看設定**。
 
 ## 怎麼確認真的生效了
 
@@ -26,10 +40,10 @@
 
 ## 為什麼要換
 
-| | 舊方式（從 main 分支發佈）← **現在是這個** | Actions 部署（**尚未生效**） |
+| | 舊方式（從 main 分支發佈） | Actions 部署 ← **現在是這個**（12-13 起） |
 |---|---|---|
 | 發佈範圍 | git 追蹤的**全部**檔（32,106 檔／844.8MiB） | `scripts/build-pages-artifact.mjs` 挑出來的（31,763 檔／751.9MiB） |
-| 1GB 上限的餘裕 | **約 109MiB**（用掉 88.6%） | 約 202MiB（用掉 78.8%，**省 92.9MiB**） |
+| 1GB 上限的餘裕 | 約 109MiB（用掉 88.6%） | **約 202MiB**（用掉 78.8%，**省 92.9MiB**）← 實際算額度的是這一欄 |
 | 機器人推送會不會部署 | 不一定（`GITHUB_TOKEN` 推送不保證觸發，週更才要補打 `pages/builds`） | 週更推送後主動 dispatch，**一定會跑** |
 | 部署後確認 | 只有時尚品鑑週更會到線上看 | **每次**部署都比對線上 `build.json` 的 commit sha，對不上就開 issue |
 | Jekyll | 會跑（所以需要 `.nojekyll`） | 不跑（`.nojekyll` 照樣留著，無害；切回來時還用得到） |
