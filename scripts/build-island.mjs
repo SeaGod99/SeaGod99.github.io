@@ -29,6 +29,11 @@
 // 動物的出現時段／天氣／座標同樣不在 datamine，但那是**觀測數值不是譯名**，不受
 // 台服譯名鐵則限制，任何可靠來源皆可；一樣寫在 island-names-tw.json（animalSpawns）。
 // 天氣名會在此驗證必須出現在 maps.json id 772 的 weatherRates 內，寫錯即 throw。
+// **2026-12-13 起逐隻對 Teamcraft 的 animals-spawn-data.ts**（它的動物時鐘用的那份）：
+// 座標、時段、天氣任何一項不同就中止。人工表原本有 3 隻座標錯 2～7 格——社群來源把
+// 同一組普通種／稀有種的座標套到兩隻身上（礦爬蟲、島嶼公山羊、黃金背魔鳥），
+// consolegames wiki 與 Thonky 兩個獨立來源都站 Teamcraft 那邊。那份是 TypeScript 原始碼，
+// **只當文字解析（正規式抽數字），不執行**。
 //
 // ── 人工補台服名 ──
 // 把台服遊戲內抄到的名字寫進 data/island-names-tw.json（本腳本會自動產生空白樣板），
@@ -45,6 +50,7 @@ import { dirname, join } from "node:path";
 import { loadTwLocales, twName as twLocName } from "./lib/tw-locales.mjs";
 import { clientNameMap, cleanName, usable } from "./lib/client-names.mjs";
 import { loadTcSheet } from "./lib/tc-datamining.mjs";
+import { TERMS } from "./lib/official-terms.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -219,6 +225,34 @@ async function loadTcAnimals() {
   return j;
 }
 const TC_ANIMALS = await loadTcAnimals();
+
+/* 動物出現條件的核對來源：Teamcraft animals-spawn-data.ts（key＝MJIAnimals row id；
+   x／y、spawn＝起始 ET 整點、duration＝小時、weather＝Weather row id）。檔頭有來龍去脈。
+   下載來的是程式碼，這裡只用正規式抽數字，不 eval、不 import。 */
+const TC_SPAWN_URL = "https://raw.githubusercontent.com/ffxiv-teamcraft/ffxiv-teamcraft/staging/apps/client/src/app/pages/island-animals/animals-spawn-data.ts";
+const TC_SPAWN_CACHE = join(ROOT, "out_data", "cache", "tc-island-animal-spawns.ts.txt");
+async function loadTcSpawns() {
+  let text;
+  if (!REFRESH && existsSync(TC_SPAWN_CACHE)) text = readFileSync(TC_SPAWN_CACHE, "utf8");
+  else {
+    if (OFFLINE) throw new Error("--offline 但沒有 out_data/cache/tc-island-animal-spawns.ts.txt（先跑一次不帶 --offline）");
+    const res = await fetch(TC_SPAWN_URL);
+    if (!res.ok) throw new Error(`Teamcraft animals-spawn-data.ts HTTP ${res.status}`);
+    text = await res.text();
+    mkdirSync(dirname(TC_SPAWN_CACHE), { recursive: true });
+    writeFileSync(TC_SPAWN_CACHE, text);
+  }
+  const out = {};
+  for (const m of text.matchAll(/(?:^|\n)\s*(\d+)\s*:\s*\{([^{}]*)\}/g)) {
+    const o = {};
+    for (const f of m[2].matchAll(/(\w+)\s*:\s*(-?\d+(?:\.\d+)?)/g)) o[f[1]] = Number(f[2]);
+    out[m[1]] = o;
+  }
+  if (Object.keys(out).length < 40) throw new Error(`animals-spawn-data.ts 只解析出 ${Object.keys(out).length} 隻，格式可能變了`);
+  return out;
+}
+const TC_SPAWNS = await loadTcSpawns();
+const WEATHER_BY_ID = new Map(Object.values(TERMS.weather).map((w) => [w.id, w.name]));
 const BNPC_NAME = new Map();
 for (const r of await loadTcSheet("BNpcName", { offline: OFFLINE })) {
   const n = cleanName(r.Singular);
@@ -430,7 +464,7 @@ const report = [];
   const CAPTURE_TOOL = { 1: 37615, 2: 37616, 3: 37617 };
   // 島上只會出現這 6 種天氣，拿它當 animalSpawns.weather 的白名單，打錯字直接炸掉
   const ISLAND_WEATHERS = new Set((ISLAND_MAP.weatherRates || []).map((w) => w.weather));
-  const renamed = [], manualOnly = [];
+  const renamed = [], manualOnly = [], spawnDiff = [];
   const rows = S.MJIAnimals
     .filter((r) => mainKey(r._key) > 0 && num(r.BNpcBase))
     .map((r) => {
@@ -475,6 +509,23 @@ const report = [];
           throw new Error(`animalSpawns[${id}] 的 start 與 end 相同（${ob.start}），時窗長度為 0`);
         }
       }
+      // 與 Teamcraft 的出現條件逐項核對（檔頭）。座標要逐字相同（它有小數就照抄小數）。
+      {
+        const t = TC_SPAWNS[id];
+        const p = [];
+        if (!t) p.push("Teamcraft 沒有這隻");
+        else if (!ob) p.push("人工表沒有這隻");
+        else {
+          if (ob.x !== t.x || ob.y !== t.y) p.push(`座標 (${ob.x},${ob.y}) ≠ (${t.x},${t.y})`);
+          const tw = t.weather != null ? WEATHER_BY_ID.get(t.weather) || `Weather#${t.weather}` : "";
+          if ((ob.weather || []).join("、") !== tw) p.push(`天氣「${(ob.weather || []).join("、")}」≠「${tw}」`);
+          const dur = ob.start != null ? ((ob.end - ob.start + 24) % 24) || 24 : null;
+          if ((ob.start ?? null) !== (t.spawn ?? null) || dur !== (t.duration ?? null)) {
+            p.push(`時段 ${ob.start ?? "—"}起${dur ?? "—"}h ≠ ${t.spawn ?? "—"}起${t.duration ?? "—"}h`);
+          }
+        }
+        if (p.length) spawnDiff.push(`${id} ${name || "?"}：${p.join("；")}`);
+      }
       return {
         id,
         name, nameMissing: !name, nameSource: clientNm ? "tw-client" : nameSrc("animals", name),
@@ -501,6 +552,10 @@ const report = [];
   console.log(`  動物名：台服客戶端 ${rows.filter((r) => r.nameSource === "tw-client").length}/${rows.length}` +
     (manualOnly.length ? `，退回人工表 ${manualOnly.length}（${manualOnly.join("、")}）` : ""));
   if (renamed.length) console.log(`  社群名 ≠ 官方名（舊名收進 aliases）${renamed.length}：${renamed.join("、")}`);
+  if (spawnDiff.length) {
+    throw new Error(`animalSpawns 與 Teamcraft animals-spawn-data.ts 對不上 ${spawnDiff.length} 隻（先找第三個來源判定誰對，再改 island-names-tw.json）：\n  ` + spawnDiff.join("\n  "));
+  }
+  console.log(`  出現條件：與 Teamcraft animals-spawn-data.ts 逐隻核對 ${rows.length}/${rows.length} 相同`);
   report.push(["island-animals", write("island-animals.json", "island-animals", rows,
     { animalSource: OV._animalSource || null,
       animalNameSource: "台服客戶端 BNpcName；MJIAnimals→BNpcName 的對位取自 Teamcraft island-animals.json（bnpcBase 逐列驗過）" }),
