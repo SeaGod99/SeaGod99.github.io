@@ -261,6 +261,7 @@ hairstyles.json 已建立（06-16）：39 筆台服已開放髮型，來源 Team
   - **額度的算法跟著變**：1GB 上限現在算的是**發佈的 artifact**＝**751.9MiB（用掉 78.8%、餘裕 202MiB）**，不是 git 追蹤的 844.8MiB。以每輪 glamour 約 +20MiB 估，餘裕從約 5 輪變成約 10 輪。
   - **連帶可以放心的事**：`GITHUB_TOKEN` 推送（時尚品鑑週更）不觸發其他 workflow 這個老問題，由 `fashion-report.yml` 自己 dispatch `pages.yml` 解掉；每次部署都會比對線上 `build.json`，對不上就開 `pages-deploy-bot` issue，不會再發生「網站停在舊版而沒人發現」。
   - 本輪一共推了兩個空 commit 觸發驗證（`601e8672` 設定還沒生效時、`4e96e36a` 生效）。
+  - **連續三次部署成功**，確認進入穩態：`4e96e36a`（空 commit 觸發）→ `b040ff5d`（docs，有實際檔案改動）→ `e804d620`（`CLAUDE.md`，有實際檔案改動）。最後一次的時間戳：build 03:17:46Z／deploy 03:18:15Z／verify 03:18:21Z，**推送到 verify 通過約 80 秒**。三次都是：`report` job 被略過（它的條件是 `if: failure()`，略過＝沒開 `pages-deploy-bot` issue）、同批**沒有**再出現 `pages build and deployment`、線上 `build.json` 的 `sha` 等於該 commit。
 
 - **2026-12-13b（Pages 的 Actions 部署實測沒生效＋發佈額度數字修正）**：只動文件（本檔、`CLAUDE.md`、`docs/pages-deploy-sop.md`、`docs/專案慣例與記憶.md`、`docs/功能發想與路線圖-第二輪.md`），程式與資料都沒動。
   - **起因**：12-13 推完 glamour 那一輪後確認部署，發現線上 `https://seagod99.github.io/build.json` 回 **404**，而 `docs/`、`scripts/`（兩者都在 `build-pages-artifact.mjs` 的 `EXCLUDE` 裡）卻都回 **200**。
