@@ -2448,12 +2448,6 @@
     }
     return usesCache[s].then(function (d) { return d ? (d[id] || {}) : null; });
   }
-  // 某本收藏圖鑑的進度（只讀）。存檔鍵與格式由資料的 own.sk／own.k 決定（collection-owners.mjs），這裡不自己拼
-  function useOwnedSet(sk) {
-    var s = new Set();
-    try { JSON.parse(localStorage.getItem(sk) || '[]').forEach(function (k) { s.add(String(k)); }); } catch (e) {}
-    return s;
-  }
   function useItemName(id) {
     if (id === 1) return '金幣';                  // items.json 裡金幣的名字是 "Gil"（CLAUDE.md）
     var it = itemById.get(id);
@@ -2509,7 +2503,8 @@
          同一件收藏品有好幾種價錢時取最便宜的；缺的那幾件獨立列一排（不受下面「最多 30 筆」限制）。 */
       var gapHtml = '', ownSets = {};
       var hasOwn = function (o) {
-        if (!ownSets[o.sk]) ownSets[o.sk] = useOwnedSet(o.sk);
+        // 存檔鍵與格式由資料的 own.sk／own.k 決定（collection-owners.mjs），讀法在 assets/js/collection-owned.js
+        if (!ownSets[o.sk]) ownSets[o.sk] = CollectionOwned.read(o.sk);
         return ownSets[o.sk].has(String(o.k));
       };
       var best = new Map();
@@ -3144,23 +3139,21 @@
      引擎預設的 key 是 `'id:' + e.id`，但寵物頁沿用舊存檔格式、存的是純數字。
      搞錯的後果是「整份收藏都顯示成未取得」，而畫面上看起來很正常。
 
-     髮型頁不在這裡：`hairstyles.json` 的 39 筆**全部沒有 itemId**，查不了價。 */
+     髮型的解鎖道具 id 不叫 itemId：`hairstyles.json` 的 `id` 就是樣式書的道具 id（44/44，名稱逐字相同）。
+     2026-12-13 前這裡寫「髮型全部沒有 itemId、查不了價」而沒收，那是看錯欄位（共用對照表 scripts/lib/collection-owners.mjs 同一個錯）。 */
   var CG_SOURCES = [
     { key: 'mounts', name: '坐騎', file: '../../data/mounts.json', ls: 'ffxiv_mounts_owned', numeric: false },
     { key: 'minions', name: '寵物', file: '../../data/minions.json', ls: 'ffxiv_minions_owned', numeric: true },
     { key: 'orchestrion', name: '樂譜', file: '../../data/orchestrion.json', ls: 'ffxiv_orchestrion_owned', numeric: false },
     { key: 'barding', name: '鳥鞍', file: '../../data/barding.json', ls: 'ffxiv_barding_owned', numeric: false },
-    { key: 'emotes', name: '表情', file: '../../data/emotes.json', ls: 'ffxiv_emotes_owned', numeric: false }
+    { key: 'emotes', name: '表情', file: '../../data/emotes.json', ls: 'ffxiv_emotes_owned', numeric: false },
+    { key: 'hairstyles', name: '髮型', file: '../../data/hairstyles.json', ls: 'ffxiv_hairstyles_owned', numeric: false, itemOf: function (e) { return e.id; } }
   ];
   var cgPicked = new Set(CG_SOURCES.map(function (s) { return s.key; }));
   var cgCache = {};        // key -> 該收藏的完整 data（只載一次）
   var cgRows = null;       // 上次算出的結果
   var cgBusy = false;
 
-  function cgOwnedSet(src) {
-    try { return new Set(JSON.parse(localStorage.getItem(src.ls) || '[]')); }
-    catch (e) { return new Set(); }
-  }
   function cgKeyOf(src, e) {
     // 與各收藏頁的 keyOf 對齊（見上方註解）
     if (src.numeric) return e.id;
@@ -3187,12 +3180,13 @@
       for (var i = 0; i < picked.length; i++) {
         var src = picked[i];
         var list = await cgLoad(src);
-        var owned = cgOwnedSet(src);
+        var owned = CollectionOwned.read(src.ls);          // 鍵一律是字串（assets/js/collection-owned.js）
         for (var j2 = 0; j2 < list.length; j2++) {
           var e = list[j2];
-          if (owned.has(cgKeyOf(src, e))) continue;         // 已取得
-          if (!e.itemId) continue;                           // 沒有對應道具＝買不到
-          var it = itemById.get(e.itemId);
+          if (owned.has(String(cgKeyOf(src, e)))) continue; // 已取得
+          var iid = src.itemOf ? src.itemOf(e) : e.itemId;
+          if (!iid) continue;                                // 沒有對應道具＝買不到
+          var it = itemById.get(iid);
           if (!it || !it.marketable) continue;               // 不可交易
           if (!PatchGate.released(it.patch, gamePatch)) continue;
           missing.push({ src: src, entry: e, item: it });

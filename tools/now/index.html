@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FF14 現在能做什麼 — 每日／每週重置倒數（台服官網時間）與自訂例行清單，加上你標記的目標魚、追蹤節點與未完成的限時探索筆記，依開窗中／快開了／稍後排序">
+  <meta name="description" content="FF14 現在能做什麼 — 每日／每週重置倒數（台服官網時間）與自訂例行清單，加上你標記的目標魚、追蹤節點、無人島珍稀動物與未完成的限時探索筆記，依開窗中／快開了／稍後排序">
   <title>現在能做什麼 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
@@ -134,9 +134,9 @@
   <div id="resetBox"></div>
 
   <p class="note">
-    只列<b>你自己標記過</b>的東西：釣魚頁的 ⭐ 目標魚、限時採集頁的追蹤節點，
+    只列<b>你自己標記過</b>的東西：釣魚頁的 ⭐ 目標魚、限時採集頁的追蹤節點、無人島頁 ⭐ 的動物，
     外加<b>未完成且限時</b>的探索筆記。沒有時間窗的（全天開放的魚、隨時可做的探索筆記）不會出現在這裡。
-    <b>不是鬧鐘</b>——這頁只在你打開它的時候算；要響鈴請在釣魚／採集頁開鬧鐘。
+    <b>不是鬧鐘</b>——這頁只在你打開它的時候算；要響鈴請在釣魚／採集／無人島頁開鬧鐘。
   </p>
   <div id="body"><p class="note">載入中…</p></div>
 </div>
@@ -162,7 +162,7 @@
 import { nextWindows, statusOf, EORZEA_MULT } from '../../assets/js/window-calc.js';
 /* 天氣窗要算得出來，必須先載地圖的天氣表；`weatherKeys()` 把 `fishes.json` 的
    `[{name:'Fog'}]` 轉成本站用的 key（那張對照表是共用的，不要在這裡再抄一份）。 */
-import { initWeatherTables, weatherKeys, WEATHER_INFO, getMapsData } from '../../assets/js/eorzea-weather.js';
+import { initWeatherTables, weatherKeys, weatherKeyOfName, WEATHER_INFO, getMapsData } from '../../assets/js/eorzea-weather.js';
 import { mountEtBar } from '../../assets/js/et-bar.js';
 import { mountRoutine } from './reset-clock.js';
 
@@ -179,6 +179,7 @@ const KEYS = {
   node: 'ffxiv_gathering_tracked',
   explog: 'ffxiv_exploration_log_done',
   weather: 'ffxiv_weather_watch',
+  island: 'ffxiv_island_animals_tracked',
 };
 
 function esc(s) {
@@ -207,12 +208,13 @@ let ITEMS = [];   // { kind, name, at, cond, spec, href }
 async function load() {
   const wantFish = readSet(KEYS.fish);
   const wantNode = readSet(KEYS.node);
+  const wantIsland = new Set([...readSet(KEYS.island)].map(Number));
   const doneLog = readObj(KEYS.explog);
 
   /* 沒標目標魚就不載魚與釣場（約 800KB）、沒追蹤節點就不載採集表（約 200KB）。
      探索筆記**一律要載**：那一類列的是「還沒完成」的，什麼都沒勾的人反而最多。 */
   const none = Promise.resolve({ data: [] });
-  const [fishes, spots, nodes, explog, meta] = await Promise.all([
+  const [fishes, spots, nodes, explog, meta, animals] = await Promise.all([
     // ⚠ 天氣表沒先載的話，所有看天氣的魚都會落到「算不出時間窗」
     initWeatherTables('../../data/maps.json').then(() => null),
     wantFish.size ? fetch('../../data/fishes.json').then((r) => r.json()) : none,
@@ -220,6 +222,7 @@ async function load() {
     wantNode.size ? fetch('../../data/gathering.json').then((r) => r.json()) : none,
     fetch('../../data/exploration-log.json').then((r) => r.json()),
     fetch('../../data/_meta.json').then((r) => r.json()),
+    wantIsland.size ? fetch('../../data/island-animals.json').then((r) => r.json()) : none,   // 沒追蹤動物就不載
   ]).then((a) => a.slice(1));
   const gp = meta.gamePatch;
   const spotById = new Map((spots.data || []).map((s) => [s.id, s]));
@@ -261,6 +264,31 @@ async function load() {
         ((n.duration || 0) / 60) + ' 小時',
       spec: { spawns: n.spawns, duration: n.duration },
       href: '../../tools/gathering/',
+    });
+  }
+
+  // ── 追蹤的無人島動物（2026-12-13）──────────────────
+  /* 無人島頁的 ⭐。spec 的組法要與 tools/island/index.html 的 specOf() 一致：
+     時段的 endHour 0＝到午夜（要傳 24）、天氣名轉鍵（weatherKeyOfName，舊名新名都認得）、地圖固定無名島 772。
+     天氣名有任何一個對不到鍵就不列——當成「只看時段」會算出錯的時間。 */
+  for (const a of animals.data || []) {
+    if (!wantIsland.has(a.id) || !a.name || a.obsMissing) continue;
+    if (!a.spawn && !a.weather) continue;                    // 常駐：不必等
+    const keys = (a.weather || []).map(weatherKeyOfName);
+    if (keys.some((k) => !k)) continue;
+    const wxName = (k) => (WEATHER_INFO[k] ? WEATHER_INFO[k].name : k);
+    const pad = (h) => String(h).padStart(2, '0');
+    const cond = [];
+    if (a.spawn) cond.push('ET ' + pad(a.spawn.startHour) + ':00–' + pad(a.spawn.endHour) + ':00');
+    if (keys.length) cond.push('天氣 ' + keys.map(wxName).join('／'));
+    ITEMS.push({
+      kind: '🐾 無人島動物', name: a.name,
+      at: '無名島 X:' + a.coords.x + ' Y:' + a.coords.y,
+      cond: cond.join('　'),
+      spec: { startHour: a.spawn ? a.spawn.startHour : 0, endHour: a.spawn ? (a.spawn.endHour || 24) : 24,
+        weather: { mapId: 772, keys, prevKeys: [] } },
+      horizon: 1200,     // 最稀有的空窗 5.7 天（tools/island 的 AN_HORIZON 同值）
+      href: '../../tools/island/?t=an&an=' + encodeURIComponent(a.name),
     });
   }
 
@@ -339,6 +367,7 @@ function render() {
         '<li><a href="../../tools/fishing/">釣魚紀錄追蹤</a>：在魚的卡片上按 ⭐ 設為目標魚</li>' +
         '<li><a href="../../tools/gathering/">限時採集節點查詢</a>：在節點上按追蹤</li>' +
         '<li><a href="../../tools/weather/">天氣查詢</a>：選好地圖與天氣後按 ⭐ 加入提醒</li>' +
+        '<li><a href="../../tools/island/?t=an">無人島素材／工坊查詢</a>的動物時鐘：在動物卡片上按 ☆ 追蹤</li>' +
         '<li><a href="../../collections/exploration-log/">探索筆記追蹤器</a>：未完成且限時的會自動出現</li>' +
       '</ul>' +
       '全天開放的魚與隨時可做的探索筆記不會出現在這裡——它們不需要等。</div>';
@@ -347,7 +376,7 @@ function render() {
 
   const now = Date.now();
   const rows = ITEMS.map((it) => {
-    const wins = nextWindows(it.spec, now, { max: 1 });
+    const wins = nextWindows(it.spec, now, { max: 1, horizon: it.horizon || 700 });
     const st = statusOf(wins, now, SOON_SECS);
     return { it, st };
   });

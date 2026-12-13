@@ -18,6 +18,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isTranslated } from "./lib/tw-text.mjs";
+import { COLLECTIONS, TRIAD } from "./lib/collection-owners.mjs";
 
 let JSDOM, VirtualConsole;
 try { ({ JSDOM, VirtualConsole } = await import("jsdom")); }
@@ -119,17 +120,20 @@ const anon = all.filter(([, , s]) => !s.n);
 }
 
 // ── 頁面（jsdom）─────────────────────────────────────────
-async function boot(query = "") {
+async function boot(query = "", ls = {}) {
   const vc = new VirtualConsole();
   const errs = [];
   vc.on("jsdomError", (e) => errs.push(e.message));
   const dom = new JSDOM(HTML, { runScripts: "outside-only", url: "https://seagod99.github.io/tools/npc-shops/" + query, virtualConsole: vc, pretendToBeVisual: true });
   const { window } = dom;
+  window.localStorage.clear();
+  for (const [k, v] of Object.entries(ls)) window.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
   window.fetch = async (u) => {
     const rel = String(u).replace(/^.*?(data|assets)\//, "$1/");
     if (!existsSync(join(ROOT, rel))) return { ok: false, status: 404, json: async () => ({}) };
     return { ok: true, status: 200, json: async () => JSON.parse(read(rel)) };
   };
+  window.eval(read("assets/js/collection-owned.js"));
   for (const sc of window.document.querySelectorAll("script:not([src])")) window.eval(sc.textContent);
   await new Promise((r) => setTimeout(r, 400));
   return { window, doc: window.document, errs };
@@ -183,6 +187,87 @@ const cardOf = (doc, name) => [...doc.querySelectorAll(".npc-card")].find((c) =>
   const { doc } = await boot("?m=" + mapIdOf("田園郡") + "&q=" + encodeURIComponent("庫洛"));
   const hs = [...(cardOf(doc, "庫洛・阿里亞珀")?.querySelectorAll(".shop-h.anon") || [])].map((x) => x.textContent.replace(/ \d+ 項$/, ""));
   push("② 頁面：庫洛・阿里亞珀三間無名店的標題各不相同", hs.length === 3 && new Set(hs).size === 3, hs.join("／"));
+}
+
+// ── ⑥ 收藏品標示（2026-12-13，第七輪 ④）──────────────────────
+/* 每張圖的檔帶 own＝{ itemId: [收藏頁路徑, 那一格的鍵] }、sk、lb（scripts/build-npc-shops.mjs，走共用的 collection-owners.mjs）。
+   安靜的錯有三種：連到收藏頁沒有的格、存檔鍵拼錯（已有的永遠算缺）、寵物頁存數字（字串比永遠對不到）。 */
+{
+  const META = rj("data/_meta.json");
+  const pnum = (p) => { const m = String(p ?? "").match(/^(\d+)\.(\d+)/); return m ? parseFloat(m[1] + "." + m[2].padEnd(2, "0")) : null; };
+  const released = (e) => pnum(e.patch) == null || pnum(e.patch) <= pnum(META.gamePatch);
+  const keysAt = new Map(), skAt = new Map(), lbAt = new Map(), byItem = new Map();
+  for (const c of [...COLLECTIONS, TRIAD]) {
+    const s = keysAt.get(c.path) || new Set();
+    for (const e of rj(`data/${c.file}.json`).data) {
+      if (!released(e)) continue;
+      s.add(String(c.keyOf(e)));
+      const iid = c === TRIAD ? null : (c.itemOf ? c.itemOf(e) : e.itemId);
+      if (iid) byItem.set(iid, c);
+    }
+    keysAt.set(c.path, s); skAt.set(c.path, c.storageKey); lbAt.set(c.path, c.label);
+  }
+  let total = 0; const dead = [], badSk = [], notSold = [], missed = [];
+  for (const sh of SHARDS) {
+    const sold = new Set();
+    sh.npcs.forEach((n) => n.s.forEach((s) => s.tr.forEach((t) => t.g.forEach(([i]) => sold.add(i)))));
+    for (const [iid, [p, k]] of Object.entries(sh.own || {})) {
+      total++;
+      if (!keysAt.get(p)?.has(String(k))) dead.push(`${sh.map}:${iid}→${p}?id=${k}`);
+      if (!sold.has(+iid)) notSold.push(`${sh.map}:${iid}`);
+    }
+    for (const [p, sk] of Object.entries(sh.sk || {})) if (skAt.get(p) !== sk || lbAt.get(p) !== sh.lb?.[p]) badSk.push(`${sh.map}:${p}`);
+    // 反向：這張圖賣的東西是收藏品（幻卡以外；幻卡的對照要客戶端快取）卻沒標
+    for (const i of sold) if (byItem.has(i) && !(sh.own && sh.own[i])) missed.push(`${sh.map}:${i}`);
+  }
+  push("⑥ 收藏品標示：每一件都連得到收藏頁真的有、台服已開放的那一格", total >= 700 && dead.length === 0, dead.slice(0, 3).join("、") || `${total} 筆（各圖重複算）`);
+  push("  存檔鍵與圖鑑名＝共用對照表；own 只收這張圖真的賣的", badSk.length === 0 && notSold.length === 0, [...badSk, ...notSold].slice(0, 3).join("、"));
+  push("  這張圖賣的收藏品都有標（幻卡以外逐件核對）", missed.length === 0, missed.slice(0, 3).join("、"));
+  push("  頁面讀進度走共用的 collection-owned.js，不自己讀 localStorage", /assets\/js\/collection-owned\.js/.test(HTML) &&
+    !/localStorage\.getItem/.test(HTML.replace(/\/\*[\s\S]*?\*\//g, "")));
+
+  const GS = mapIdOf("金碟遊樂園");
+  const gsShard = SHARDS.find((s) => s.mapId === GS);
+  const gsOwn = Object.entries(gsShard.own);
+  const a = await boot("?m=" + GS);
+  const st = () => a.doc.getElementById("statusLine").textContent;
+  push("⑥ 頁面：沒有進度時，狀態列「收藏品 N 件，你還缺 N 件」、交易列標「缺」", new RegExp(`收藏品 ${gsOwn.length} 件，你還缺 ${gsOwn.length} 件`).test(st()) &&
+    a.doc.querySelectorAll(".coll-tag").length > 0 && !a.doc.querySelector(".coll-tag.have"), st());
+  // 寵物頁存的是數字：拿一隻在這張圖賣的寵物
+  const [mid, [mp, mk]] = gsOwn.find(([, [p]]) => p === "minions/");
+  const b = await boot("?m=" + GS, { ffxiv_minions_owned: [Number(mk)] });
+  const tag = [...b.doc.querySelectorAll(".coll-tag.have")];
+  push("  在寵物頁標了一隻（存數字）→ 那一件標「✓ 寵物・已有」、品名降對比、狀態列少一件", tag.length >= 1 && tag.every((x) => x.textContent === "✓ 寵物・已有") &&
+    tag[0].getAttribute("href") === `../../${mp}?id=${encodeURIComponent(mk)}` && !!b.doc.querySelector(`.tr-get a.own[href="../market/?item=${mid}"]`) &&
+    new RegExp(`你還缺 ${gsOwn.length - 1} 件`).test(b.doc.getElementById("statusLine").textContent), tag[0]?.getAttribute("href"));
+  const gapOf = (doc) => [...doc.querySelectorAll(".npc-gap")].map((x) => x.textContent).join("|");
+  push("  NPC 卡片「收藏品 N・還缺 M」跟著少一件", gapOf(a.doc) !== gapOf(b.doc) && /還缺/.test(gapOf(a.doc)), gapOf(b.doc).slice(0, 60));
+
+  // 篩選
+  const h = await boot("?m=" + GS + "&c=has");
+  const rows = [...h.doc.querySelectorAll(".tr-row")];
+  push("⑥ 篩選「只看賣收藏品的店」：每一列都是收藏品、店標題寫「N／總數 項」", rows.length > 0 && rows.every((r) => r.querySelector(".coll-tag")) &&
+    [...h.doc.querySelectorAll(".shop-h .cnt")].every((x) => /^\d+／\d+ 項$/.test(x.textContent)), `${rows.length} 列`);
+  const n0 = await boot("?m=" + GS + "&c=need");
+  push("  「只看賣我還沒收的收藏」沒有進度時講明「沒有讀到任何收藏進度」", !n0.doc.getElementById("ownNote").hidden);
+  const allOwn = {};
+  for (const [, [p, k]] of gsOwn) (allOwn[gsShard.sk[p]] = allOwn[gsShard.sk[p]] || []).push(k);
+  const n1 = await boot("?m=" + GS + "&c=need", allOwn);
+  push("  全部都有 →「這張地圖賣的收藏品你都有了 ✓」、提示收起來", n1.doc.querySelectorAll(".npc-card").length === 0 &&
+    /你都有了/.test(n1.doc.getElementById("bodyWrap").textContent) && n1.doc.getElementById("ownNote").hidden);
+  // 另一個分頁勾了：storage 事件 → 重畫
+  for (const [k, v] of Object.entries(allOwn)) n0.window.localStorage.setItem(k, JSON.stringify(v));
+  n0.window.dispatchEvent(new n0.window.StorageEvent("storage", { key: Object.keys(allOwn)[0] }));
+  await new Promise((r) => setTimeout(r, 50));
+  push("  另一個分頁勾了收藏（storage 事件）→ 這頁跟著重算", n0.doc.querySelectorAll(".npc-card").length === 0, `${n0.doc.querySelectorAll(".npc-card").length} 張`);
+  const sel = h.doc.getElementById("collSel");
+  sel.value = "need"; sel.dispatchEvent(new h.window.Event("change"));
+  await new Promise((r) => setTimeout(r, 50));
+  push("  選單改了寫回網址 ?c=、網址帶 c= 進來選單也對", /[?&]c=need/.test(h.window.location.search) && n0.doc.getElementById("collSel").value === "need", h.window.location.search);
+  const plain = SHARDS.find((s) => !s.own);
+  const p = await boot("?m=" + plain.mapId + "&c=has");
+  push("  沒賣收藏品的地圖選「只看賣收藏品」→ 講明這張圖沒有", /沒有賣收藏品/.test(p.doc.getElementById("bodyWrap").textContent), plain.map);
+  push("  這幾條路徑都沒有 console error", [a, b, h, n0, n1, p].every((x) => x.errs.length === 0), [a, b, h, n0, n1, p].flatMap((x) => x.errs)[0] || "");
 }
 
 // ── 報告 ──

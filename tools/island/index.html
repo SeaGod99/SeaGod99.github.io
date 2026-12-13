@@ -195,6 +195,30 @@
     .an-drop { display: flex; flex-wrap: wrap; gap: 6px; }
     .tag.size { background: var(--purple-dim); color: var(--purple); border-color: rgba(167,139,250,0.25); }
     .tag.rare { background: rgba(244,114,182,0.1); color: #f472b6; border-color: rgba(244,114,182,0.3); }
+    /* ⭐ 追蹤（2026-12-13）：與限時採集頁的追蹤鈕同一套樣子；32px 見方（WCAG 2.5.8 的 24px 以上） */
+    .an-star {
+      font: inherit; font-size: 15px; line-height: 1; width: 32px; height: 32px; flex: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted);
+      transition: var(--transition);
+    }
+    .an-star:hover { border-color: var(--border-hover); color: var(--text-primary); }
+    .an-star[aria-pressed="true"] { color: var(--gold-light); border-color: rgba(200,169,110,0.4); background: var(--gold-dim); }
+    .an-track {
+      display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap;
+      background: var(--bg-card); border: 1px solid rgba(200,169,110,0.35); border-radius: var(--radius-md);
+      padding: 10px 14px; margin-bottom: 12px; font-size: 13.5px; color: var(--text-secondary);
+    }
+    .an-track .t-head { font-weight: 700; color: var(--gold-light); }
+    .an-track .t-next { color: var(--text-secondary); }
+    .an-track .t-next b { color: var(--text-primary); font-weight: 600; }
+    .an-track .t-ctl { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .an-track .t-ctl button, .an-track .t-ctl select {
+      font: inherit; font-size: 13px; min-height: 32px; padding: 4px 10px; cursor: pointer;
+      background: var(--raise); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary);
+    }
+    .an-track .t-ctl button[aria-pressed="true"] { color: var(--gold-light); border-color: rgba(200,169,110,0.4); background: var(--gold-dim); }
+    .an-track .t-hint { flex-basis: 100%; font-size: 12.5px; color: var(--text-muted); }
 
     /* ── 圖示 ── */
     .ico { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; image-rendering: auto; }
@@ -259,6 +283,8 @@
   </style>
   <script src="../../assets/js/theme.js"></script>
 <script src="../../assets/js/unlock-banner.js"></script>
+  <!-- 鬧鐘引擎（classic script，掛 window.ETAlarm）。下面的 type="module" 是延後執行的，順序天然成立。 -->
+  <script src="../../assets/js/et-alarm.js"></script>
 </head>
 <body>
 
@@ -374,6 +400,23 @@
       <div class="filter-label">產出素材</div>
       <div class="filter-tags" id="anDrop"></div>
     </div>
+    <div class="an-track" id="anTrack" hidden>
+      <span class="t-head" id="anTrackHead"></span>
+      <span class="t-next" id="anTrackNext"></span>
+      <span class="t-ctl">
+        <button type="button" id="anAlarmToggle" aria-pressed="false" title="追蹤的動物出現前提醒">🔔 出現提醒</button>
+        <select id="anAlarmLead" aria-label="提前多久提醒（現實時間）" title="提前多久提醒（現實時間）">
+          <option value="0">出現時提醒</option>
+          <option value="60">提前 1 分鐘</option>
+          <option value="180">提前 3 分鐘</option>
+          <option value="300">提前 5 分鐘</option>
+          <option value="600">提前 10 分鐘</option>
+        </select>
+        <button type="button" id="anAlarmSound" aria-pressed="false" title="提醒音效">🔊 音效</button>
+        <button type="button" id="anAlarmTest" title="試聽提醒效果">試響</button>
+      </span>
+      <span class="t-hint" id="anAlarmHint" hidden></span>
+    </div>
     <div class="result-meta" id="anMeta"></div>
     <div class="an-grid" id="anGrid"></div>
     <div class="empty-state" id="anEmpty" style="display:none">找不到符合條件的動物</div>
@@ -410,8 +453,9 @@
 <script type="module">
 function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 import { initMapModal, openMapModal } from '../../assets/js/map-modal.js';
-import { initWeatherTables, getWeatherAt, wi, weatherKeyOfName, fmtET, fmtRT, fmtCountdown, etHourAt, ET_HOUR_MS }
+import { initWeatherTables, getWeatherAt, wi, weatherKeyOfName, fmtET, fmtRT, fmtCountdown }
   from '../../assets/js/eorzea-weather.js';
+import { nextWindows, statusOf } from '../../assets/js/window-calc.js';
 
 const ISLAND_MAP_ID = 772;
 const $ = (id) => document.getElementById(id);
@@ -524,7 +568,8 @@ function syncURL() {
     if (cwSort !== 'value-desc') p.set('sort', cwSort);
   }
   if (tab === 'an') {
-    if (anOnlyNow) p.set('now', '1');
+    if (anStateFilter === 'now') p.set('now', '1');
+    if (anStateFilter === 'star') p.set('star', '1');
     if (anSizeFilter) p.set('size', String(anSizeFilter));
     if (anDropFilter) p.set('drop', anDropFilter);
     if (anSort !== 'time') p.set('asort', anSort);
@@ -753,13 +798,19 @@ $('matDetail').addEventListener('click', (e) => {
   const cp = e.target.closest('[data-flag]');
   if (cp) { copyText(cp.dataset.flag); return; }
   const an = e.target.closest('[data-anid]');
-  if (an) { $('anSearch').value = an.dataset.anid; anOnlyNow = false; setTab('an'); return; }
+  if (an) { $('anSearch').value = an.dataset.anid; anStateFilter = null; setTab('an'); return; }
   const go = e.target.closest('[data-goto]');
   if (go) selectMat(Number(go.dataset.goto));
 });
 
+// 頁內唯一的飄浮提示（#toast）：文字每次都要給，否則會沿用上一次的
+function toast(msg, ms = 1200) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), ms);
+}
 function copyText(t) {
-  const done = () => { const el = $('toast'); el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1200); };
+  const done = () => toast('已複製');
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done).catch(fallback);
   else fallback();
   function fallback() {
@@ -776,46 +827,131 @@ function copyText(t) {
    來源與對位方法記在該檔 _animalSource。天氣本身則是純計算：無名島（map 772）的機率表
    已與 SaintCoinach 演算法交叉驗證過（22000 個時段 0 差異），故時鐘不需要任何外部 API。
    沒有台服名或沒有出現條件的動物一律不顯示，與全站規則一致。                        */
-let anOnlyNow = false, anSizeFilter = null, anDropFilter = null, anSort = 'time';
+let anStateFilter = null, anSizeFilter = null, anDropFilter = null, anSort = 'time';   // anStateFilter：'now'｜'star'｜null
 
 const ANIMALS = animals.data.filter((a) => a.name && !a.obsMissing);
 const ANIMALS_PENDING = animals.data.length - ANIMALS.length;
 
-// 條件皆對齊 ET 整點：時窗是整點半開區間，天氣段是 8 ET 小時，故只需在整點取樣即可精確
-function availableAt(a, ms) {
-  if (a.spawn) {
-    const h = etHourAt(ms), s = a.spawn.startHour, e = a.spawn.endHour;
-    if (!(s < e ? h >= s && h < e : h >= s || h < e)) return false;
+/* 視窗計算走共用的 assets/js/window-calc.js（2026-12-13 起；與釣魚、限時採集、「現在能做什麼」同一份）。
+   之前這頁自己寫了一份（逐 ET 小時往後掃 9,600 小時找狀態翻轉），換掉前差分驗過：
+   29 隻 × 3 個起點 × 每次 5 個窗，87/87 逐窗相同。
+   · 時段的 endHour 0 代表「到午夜」，window-calc 要的是 24（傳 0 的話 21→0 會被拆成零長度的一段＋21–24，結果一樣但語意不對）。
+   · 天氣用鍵比、不用顯示名比：animalSpawns 存的是中文名，10-11 天氣名改官方（陰天→陰雲）時，
+     只換一邊的話動物「永遠不會出現」而且不報錯。weatherKeyOfName 舊名新名都認得。
+   · horizon：最稀有的組合是 3 小時時窗 × 5% 天氣，十年取樣實測最長空窗 2,805 ET 小時（閃爍毛球，現實 5.7 天）。
+     window-calc 的 horizon 以天氣週期計（1 個＝8 ET 小時），取 1,200 個＝9,600 ET 小時，與舊版的上限相同。 */
+const AN_HORIZON = 1200;
+const anSpecCache = new Map();
+function specOf(a) {
+  if (anSpecCache.has(a.id)) return anSpecCache.get(a.id);
+  let spec = null;                                  // null＝常駐
+  if (a.spawn || a.weather) {
+    const keys = (a.weather || []).map(weatherKeyOfName);
+    spec = keys.some((k) => !k)
+      ? { bad: true }                               // 天氣名對不到鍵：寧可顯示「查不到」也不要當成常駐
+      : {
+        startHour: a.spawn ? a.spawn.startHour : 0,
+        endHour: a.spawn ? (a.spawn.endHour || 24) : 24,
+        ...(keys.length ? { weather: { mapId: ISLAND_MAP_ID, keys, prevKeys: [] } } : {}),
+      };
   }
-  /* 用鍵比，不用顯示名比：animalSpawns 存的是中文名，10-11 天氣名改官方（陰天→陰雲）時，
-     只換一邊的話這裡永遠不成立、動物「不會出現」而且不報錯。weatherKeyOfName 舊名新名都認得。 */
-  if (a.weather && !a.weather.some((w) => weatherKeyOfName(w) === getWeatherAt(ISLAND_MAP_ID, ms))) return false;
-  return true;
+  anSpecCache.set(a.id, spec);
+  return spec;
 }
-// 往後找狀態翻轉的時間點。上限不能拍腦袋定：最稀有的組合是 3 小時時窗 × 5% 天氣，
-// 每個 ET 日只有一次 5% 的機會，十年取樣實測最長空窗 2805 ET 小時（閃爍毛球，現實 5.7 天）。
-// 這裡取 400 ET 天（9600 小時），機率上再長的空窗約 1e-9，實務上不會遇到。
-const FLIP_SCAN_HOURS = 24 * 400;
-function nextFlip(a, from) {
-  if (!a.spawn && !a.weather) return null;         // 常駐
-  const cur = availableAt(a, from);
-  let t = Math.floor(from / ET_HOUR_MS) * ET_HOUR_MS + ET_HOUR_MS;
-  for (let i = 0; i < FLIP_SCAN_HOURS; i++, t += ET_HOUR_MS) {
-    if (availableAt(a, t) !== cur) return t;
-  }
-  return null;
-}
-// 狀態算一次就好，撐到 flip 之前都有效；每秒的 ticker 只更新倒數文字
+// 狀態算一次就好，撐到下一次翻轉之前都有效；每秒的 ticker 只更新倒數文字
+// { on, until＝下一次翻轉（開著＝這一窗的結束、關著＝下一窗的開始；常駐或查不到＝Infinity）, openTs＝這一窗／下一窗的起點, none }
 const anState = new Map();
 function stateOf(a, now) {
   const c = anState.get(a.id);
   if (c && now < c.until) return c;
-  const on = availableAt(a, now);
-  const flip = nextFlip(a, now);
-  const st = { on, until: flip == null ? Infinity : flip };
+  const spec = specOf(a);
+  let st;
+  if (!spec) st = { on: true, until: Infinity, openTs: null };
+  else {
+    const s = spec.bad ? { state: 'none' } : statusOf(nextWindows(spec, now, { max: 1, horizon: AN_HORIZON }), now);
+    st = s.state === 'none' ? { on: false, until: Infinity, openTs: null, none: true }
+      : { on: s.state === 'open', until: s.state === 'open' ? s.window.we : s.window.ws, openTs: s.window.ws };
+  }
   anState.set(a.id, st);
   return st;
 }
+
+/* ⭐ 追蹤＋出現提醒（2026-12-13）。存的是動物 id（MJIAnimals 的 row id），key 一律 ffxiv_ 開頭（首頁全站備份才掃得到、
+   多角色設定檔預設跟著角色走）。「現在能做什麼」也讀這份。常駐的動物不給追蹤——沒有「出現」可言。 */
+const AN_TRACK_KEY = 'ffxiv_island_animals_tracked';
+let anTracked = new Set();
+try { const raw = JSON.parse(localStorage.getItem(AN_TRACK_KEY) || '[]'); if (Array.isArray(raw)) anTracked = new Set(raw.map(Number)); } catch (e) {}
+function saveAnTracked() {
+  try { localStorage.setItem(AN_TRACK_KEY, JSON.stringify([...anTracked])); }
+  catch (e) { toast('存不進去（瀏覽器的儲存空間滿了或被停用），這次的追蹤不會被記住', 4000); }
+}
+const anCond = (a) => {
+  const c = [];
+  if (a.spawn) c.push(`ET ${String(a.spawn.startHour).padStart(2, '0')}:00–${String(a.spawn.endHour).padStart(2, '0')}:00`);
+  if (a.weather) c.push(a.weather.map((w) => { const k = weatherKeyOfName(w); return k ? wi(k).name : w; }).join('／'));
+  return c.join(' ＋ ');
+};
+/* 鬧鐘引擎在 assets/js/et-alarm.js（與釣魚、限時採集、天氣三頁共用）——這裡只負責「哪些動物要算」與「通知寫什麼」。
+   設定存 ffxiv_alarm 的 island 欄。**openTs 一定要給**（這一窗的真實起點），只給 secsUntilOpen 的話已開的窗會每 2 分鐘重響。 */
+const anAlarm = window.ETAlarm.create({
+  scope: 'island',
+  baseTitle: document.title,
+  onFire: (a, untilOpen) => ({
+    title: `🐾 ${a.name} ` + (untilOpen <= 5 ? '出現了！' : `約 ${Math.ceil(untilOpen / 60)} 分鐘後出現`),
+    body: `無名島 X:${a.coords.x} Y:${a.coords.y}・${anCond(a)}`,
+    tag: 'island-an-' + a.id,
+  }),
+});
+function checkAnAlarms(now, primeOnly) {
+  if (!anTracked.size) return;
+  const list = [];
+  for (const a of ANIMALS) {
+    if (!anTracked.has(a.id)) continue;
+    const st = stateOf(a, now);
+    if (st.openTs == null) continue;                  // 常駐或查不到：沒有「出現」可提醒
+    list.push({ key: a.id, item: a, openTs: st.openTs, secsUntilOpen: st.on ? 0 : Math.max(0, Math.round((st.until - now) / 1000)) });
+  }
+  anAlarm.check(now, list, primeOnly);
+}
+function syncAnTrack(now = Date.now()) {
+  const box = $('anTrack');
+  const tracked = ANIMALS.filter((a) => anTracked.has(a.id));
+  box.hidden = !tracked.length;
+  if (!tracked.length) return;
+  $('anTrackHead').textContent = `⭐ 追蹤 ${tracked.length} 隻`;
+  const onNow = tracked.filter((a) => stateOf(a, now).on);
+  const next = tracked.filter((a) => !stateOf(a, now).on && isFinite(stateOf(a, now).until))
+    .sort((x, y) => stateOf(x, now).until - stateOf(y, now).until)[0];
+  $('anTrackNext').innerHTML = (onNow.length ? `現在出現：<b>${onNow.map((a) => esc(a.name)).join('、')}</b>` : '') +
+    (onNow.length && next ? '　' : '') +
+    (next ? `下一隻 <b>${esc(next.name)}</b> ${fmtCountdown(stateOf(next, now).until - now)}` : '');
+  const cfg = anAlarm.cfg;
+  $('anAlarmToggle').setAttribute('aria-pressed', cfg.on ? 'true' : 'false');
+  $('anAlarmSound').setAttribute('aria-pressed', cfg.sound ? 'true' : 'false');
+  if ($('anAlarmLead').value !== String(cfg.lead)) $('anAlarmLead').value = String(cfg.lead);
+  const hint = $('anAlarmHint');
+  hint.hidden = !cfg.on;
+  if (cfg.on) {
+    const noNotif = !('Notification' in window) || Notification.permission !== 'granted';
+    hint.textContent = '🔔 提醒運作中——需保持此分頁開啟' + (noNotif ? '；瀏覽器通知未允許，僅以音效與分頁標題提醒' : '，將以系統通知＋音效提醒');
+  }
+}
+$('anAlarmToggle').addEventListener('click', () => {
+  anAlarm.cfg.on = !anAlarm.cfg.on; anAlarm.save();
+  if (anAlarm.cfg.on) {
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().finally(() => syncAnTrack());
+    checkAnAlarms(Date.now(), true);                 // 先登記已在門檻內的窗，避免一開啟就響
+  }
+  syncAnTrack();
+});
+$('anAlarmSound').addEventListener('click', () => { anAlarm.cfg.sound = !anAlarm.cfg.sound; anAlarm.save(); syncAnTrack(); });
+$('anAlarmLead').addEventListener('change', (e) => { anAlarm.cfg.lead = Number(e.target.value) || 0; anAlarm.save(); checkAnAlarms(Date.now(), true); });
+$('anAlarmTest').addEventListener('click', () => {
+  anAlarm.chime();                                    // 引擎的 chime() 不看 sound 設定，試響一定出聲
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('🔔 測試提醒', { body: '提醒功能運作正常。', tag: 'island-test' }); } catch (e) {}
+  }
+});
 
 const DROP_KINDS = [...new Set(ANIMALS.flatMap((a) => a.rewards.map((r) => r.name)))]
   .sort((x, y) => x.localeCompare(y, 'zh-Hant'));
@@ -828,8 +964,8 @@ $('anNote').innerHTML = `
   下方倒數是<b>即時計算</b>的——天氣是遊戲內的純數學公式，不需要連任何伺服器。
   ${ANIMALS_PENDING ? `<br><span style="color:var(--text-muted)">另有 ${ANIMALS_PENDING} 種動物（後續版本追加）尚無可靠的台服名與出現條件，暫不列出。</span>` : ''}`;
 
-buildChips('anState', ['now'], () => (anOnlyNow ? 'now' : null),
-  (v) => (anOnlyNow = v === 'now'), () => '現在可捕獲', () => renderAn());
+buildChips('anState', ['now', 'star'], () => anStateFilter,
+  (v) => (anStateFilter = v), (v) => (v === 'now' ? '現在可捕獲' : '⭐ 只看追蹤'), () => renderAn());
 // 體型：值＝size 數字，label 顯示「小型／中型／大型」
 buildChips('anSize', [1, 2, 3], () => anSizeFilter, (v) => (anSizeFilter = v),
   (v) => ({ 1: '小', 2: '中', 3: '大' }[v]) + '型', () => renderAn());
@@ -866,7 +1002,8 @@ function anFiltered() {
   const q = sgtFold($('anSearch').value.trim());
   const now = Date.now();
   return ANIMALS.filter((a) => {
-    if (anOnlyNow && !stateOf(a, now).on) return false;
+    if (anStateFilter === 'now' && !stateOf(a, now).on) return false;
+    if (anStateFilter === 'star' && !anTracked.has(a.id)) return false;
     if (anSizeFilter && a.size !== anSizeFilter) return false;
     if (anDropFilter && !a.rewards.some((r) => r.name === anDropFilter)) return false;
     if (!q) return true;
@@ -889,6 +1026,7 @@ function renderAn() {
   });
 
   $('anMeta').innerHTML = `顯示 <em>${list.length}</em> / ${ANIMALS.length} 種動物`;
+  syncAnTrack(now);
   $('anEmpty').style.display = list.length ? 'none' : '';
   $('anGrid').style.display = list.length ? '' : 'none';
   $('anGrid').innerHTML = list.map((a) => {
@@ -903,7 +1041,9 @@ function renderAn() {
         <span class="an-name">${esc(a.name)}</span>
         <span class="tag size" title="${esc(a.sizeName)}型動物，用${a.capture ? esc(a.capture.name) : '對應道具'}捕捉">${esc(a.sizeName)}型</span>
         ${a.rarity === 3 ? '<span class="tag rare">稀有</span>' : ''}
-        <span class="an-badge ${st.on ? 'on' : 'off'}" data-until="${st.until}" data-on="${st.on ? 1 : 0}"></span>
+        <span class="an-badge ${st.on ? 'on' : 'off'}" data-until="${st.until}" data-on="${st.on ? 1 : 0}" data-none="${st.none ? 1 : 0}"></span>
+        ${specOf(a) ? `<button type="button" class="an-star" data-star="${a.id}" aria-pressed="${anTracked.has(a.id)}"
+          aria-label="追蹤${esc(a.name)}（出現前提醒）" title="${anTracked.has(a.id) ? '取消追蹤' : '追蹤（出現前可提醒）'}">${anTracked.has(a.id) ? '★' : '☆'}</button>` : ''}
       </div>
       <div class="an-cond">
         <span class="k">出現</span>${cond.length ? esc(cond.join(' ＋ ')) : '常駐（隨時可捕獲）'}
@@ -928,7 +1068,10 @@ function tickAn() {
     const until = Number(el.dataset.until);
     if (now >= until) { dirty = true; return; }
     const on = el.dataset.on === '1';
-    if (!isFinite(until)) { el.textContent = '常駐'; el.title = '無時段／天氣限制，隨時可捕獲'; return; }
+    if (!isFinite(until)) {
+      if (el.dataset.none === '1') { el.textContent = '查不到'; el.title = '往後 9,600 ET 小時內都算不出出現時間'; return; }
+      el.textContent = '常駐'; el.title = '無時段／天氣限制，隨時可捕獲'; return;
+    }
     // 稀有組合的空窗可長達數天，那時倒數（「136時24分後」）反而難讀，改標實際時刻
     el.textContent = on ? `剩 ${fmtCountdown(until - now).replace('後', '')}`
       : until - now > 6 * 3600000 ? fmtRT(until)
@@ -937,11 +1080,26 @@ function tickAn() {
   });
   if (dirty) { anState.clear(); renderAn(); }        // 有動物剛翻轉狀態 → 重排
 }
-setInterval(() => { if (tab === 'an') { renderAnNow(); tickAn(); } }, 1000);
+setInterval(() => {
+  const now = Date.now();
+  if (tab === 'an') { renderAnNow(); tickAn(); syncAnTrack(now); }
+  if (anAlarm.cfg.on) checkAnAlarms(now);             // 鬧鐘不管在哪個分頁都要跑
+}, 1000);
+if (anAlarm.cfg.on) checkAnAlarms(Date.now(), true);   // 開頁先登記當前窗，只對之後的新窗響鈴
 
 $('anSearch').addEventListener('input', renderAn);
 $('anSort').addEventListener('change', (e) => { anSort = e.target.value; syncURL(); renderAn(); });
 $('anGrid').addEventListener('click', (e) => {
+  const sb = e.target.closest('[data-star]');
+  if (sb) {
+    const id = Number(sb.dataset.star);
+    if (anTracked.has(id)) anTracked.delete(id);
+    else { anTracked.add(id); }
+    saveAnTracked();
+    if (anTracked.has(id)) checkAnAlarms(Date.now(), true);   // 新追蹤先登記當前窗，不立即響
+    renderAn();
+    return;
+  }
   const mb = e.target.closest('[data-anx]');
   if (mb) {
     openMapModal({
@@ -1165,7 +1323,9 @@ function applyURL() {
     if (mm && mm.gathering) selArea = mm.gathering.areaId;   // 讓地圖跟著標示
   }
 
-  anOnlyNow = p.get('now') === '1';
+  anStateFilter = p.get('now') === '1' ? 'now' : p.get('star') === '1' ? 'star' : null;
+  // ?an=<動物名>（「現在能做什麼」連過來）：只填進搜尋框，不寫回網址
+  if (p.get('an')) $('anSearch').value = p.get('an');
   const sz = Number(p.get('size'));
   anSizeFilter = [1, 2, 3].includes(sz) ? sz : null;
   const dr = p.get('drop');
@@ -1173,7 +1333,7 @@ function applyURL() {
   const as = p.get('asort');
   if (['time', 'size', 'name'].includes(as)) anSort = as;
   $('anSort').value = anSort;
-  $('anState').querySelectorAll('.filter-tag').forEach((x) => x.classList.toggle('active', anOnlyNow));
+  $('anState').querySelectorAll('.filter-tag').forEach((x) => x.classList.toggle('active', x.dataset.v === anStateFilter));
   $('anSize').querySelectorAll('.filter-tag').forEach((x) => x.classList.toggle('active', x.dataset.v === String(anSizeFilter)));
   $('anDrop').querySelectorAll('.filter-tag').forEach((x) => x.classList.toggle('active', x.dataset.v === anDropFilter));
 

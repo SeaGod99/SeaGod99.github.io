@@ -216,7 +216,7 @@ async function boot(hash, { failUses = false, ls = {} } = {}) {
     clearCache() {}, fetchListings: async () => ({ items: {} }), fetchHistory: async () => ({ items: {} }),
     fetchAggregated: async () => ({ items: {}, fetched: Date.now() }), fillQuote: () => null,
   };
-  for (const f of ["assets/js/patch-gate.js", "assets/js/toast.js", "assets/js/item-sources.js"]) {
+  for (const f of ["assets/js/patch-gate.js", "assets/js/toast.js", "assets/js/item-sources.js", "assets/js/collection-owned.js"]) {
     try { window.eval(read(f)); } catch { /* 非必要 */ }
   }
   window.eval(JS);

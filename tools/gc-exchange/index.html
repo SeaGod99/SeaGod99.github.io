@@ -254,6 +254,7 @@
 </footer>
 
 <script src="../../assets/js/universalis.js"></script>
+<script src="../../assets/js/collection-owned.js"></script>
 <script>
 (function () {
   var CURRENCIES = [];      // [{id, name, items:[{id,name,category,patch,cost,count,rank?}], event?}]
@@ -627,12 +628,7 @@
      資料的 collect[].own = { c, label, path, sk, k }：sk 是那本圖鑑存進度的 localStorage key、k 是那一格的鍵。
      兩者各頁格式不同（寵物是純數字、臉部配件是 glasses:<id>），一律照資料用、不在這裡自己拼——
      來源是 scripts/lib/collection-owners.mjs，與金碟頁同一份。這裡只讀不寫。 */
-  var GAP_ORDER = ['坐騎', '寵物', '樂譜', '表情', '鳥鞍', '時尚配飾', '幻卡'];   // 固定順序，不隨缺口多寡跳動（§3.19）
-  function ownedSet(sk) {
-    var s = new Set();
-    try { JSON.parse(localStorage.getItem(sk) || '[]').forEach(function (k) { s.add(String(k)); }); } catch (e) {}
-    return s;
-  }
+  var GAP_ORDER = ['坐騎', '寵物', '樂譜', '表情', '髮型', '鳥鞍', '時尚配飾', '幻卡'];   // 固定順序，不隨缺口多寡跳動（§3.19）
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function gapRow(x) {
     var o = x.own;
@@ -652,7 +648,7 @@
     var sets = {}, byLabel = {};
     list.forEach(function (x) {
       var o = x.own;
-      if (!sets[o.sk]) sets[o.sk] = ownedSet(o.sk);
+      if (!sets[o.sk]) sets[o.sk] = CollectionOwned.read(o.sk);   // assets/js/collection-owned.js
       var g = byLabel[o.label] || (byLabel[o.label] = { label: o.label, path: o.path, sk: o.sk, total: 0, need: [], cost: 0 });
       g.total++;
       if (!sets[o.sk].has(String(o.k))) { g.need.push(x); g.cost += x.cost; }

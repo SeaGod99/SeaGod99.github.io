@@ -89,7 +89,9 @@
 | 貨幣變現 `/tools/gc-exchange/` | `c`＝貨幣 id、`scope` | |
 | 雇員探險 `/tools/ventures/` | `c`＝職業分類 id、`lv`、`s`＝識別力／裝等、`scope` | ⚠ 這裡的 `c` 與貨幣變現的 `c` 不同義 |
 | 季節活動商店 `/tools/seasonal-shop/` | `t`＝分頁（`salvager`／`currency`）、`g`＝分組名、`q` | |
-| 無人島 `/tools/island/` | `t` `h` `theme` `sort` `now` `size` `drop` `asort` `m` `layer` `tool` `q` | 四個分頁各有自己的狀態 |
+| 無人島 `/tools/island/` | `t` `h` `theme` `sort` `now` `star` `size` `drop` `asort` `m` `layer` `tool` `q`；只讀：`an`＝動物名 | 四個分頁各有自己的狀態。動物分頁 `now=1` 只看現在出現、`star=1` 只看 ⭐ 追蹤（12-13）。`?t=an&an=<動物名>` 是「現在能做什麼」連過來用的：填進搜尋框，之後就是一般的 `q` |
+| 副本圖鑑 `/tools/duty-codex/` | `q`、`t`＝類型、`e`＝資料片、`lv`、`c`＝收藏（`has` 有收藏品掉落／`need` 還有我沒收的）、`id`＝`duty:<副本 id>` | `?id=` 只列那一個副本，會清掉其他篩選 |
+| NPC 商店目錄 `/tools/npc-shops/` | `m`＝地圖 mapId、`q`、`c`＝收藏（`has`／`need`，同副本圖鑑） | 命令面板的「商店 NPC」帶 `?m=&q=`（§2 的 qs 類別） |
 | 製作模擬器 `/tools/crafting-sim/` | `#r=<recipeId>` | 市場頁的「🔨 試做」連這裡 |
 | 園藝配種 `/tools/gardening/` | hash 帶目標作物 | |
 | 系統解鎖索引 `/tools/unlock-index/` | `t`＝分頁（`sys`／`job`）、`f`＝篩選、`q`、`id`＝`sys:`／`job:`（見 §2.1）| `?id=` 自己說得出屬於哪個分頁，不必再帶 `t=` |

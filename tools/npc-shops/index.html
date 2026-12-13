@@ -69,6 +69,20 @@
     .tr-get a { color: inherit; text-decoration: none; }
     .tr-get a:hover { color: var(--gold); text-decoration: underline; }
     .tr-rank { font-size: 0.68rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; }
+    /* 收藏品標示（2026-12-13，第七輪 ④）：每件都帶一個「圖鑑名・缺／✓ 已有」的文字標籤（不只靠顏色），
+       連到那本收藏圖鑑的那一格；已有的品名降到 --text-muted（tokens 已校過 4.5:1）。缺件不是錯誤，不用紅色。 */
+    .coll-tag {
+      display: inline-flex; align-items: center; min-height: 24px; padding: 0 0.4rem; border-radius: 4px;
+      font-size: 0.68rem; text-decoration: none; white-space: nowrap;
+      color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+    }
+    .coll-tag.have { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, transparent); }
+    .coll-tag:hover { text-decoration: underline; }
+    .tr-get a.own { color: var(--text-muted); }
+    .npc-gap { font-size: 0.74rem; color: var(--text-muted); }
+    .npc-gap b { color: var(--gold); font-weight: 600; }
+    .npc-gap.done { color: var(--green); }
+    .own-note { max-width: var(--w-content); margin: 0 auto; padding: 0 1.5rem 0.5rem; font-size: 0.74rem; color: var(--text-muted); line-height: 1.7; }
     .more-btn {
       font: inherit; font-size: 0.74rem; margin-top: 0.3rem; padding: 0.2rem 0.5rem;
       border: 1px solid var(--border); border-radius: 5px; background: var(--bg-surface);
@@ -90,10 +104,12 @@
          （同金碟頁的預算格，知識庫 §4.59）。改用真實行高把每列撐到 44px。 */
       .tr-row { min-height: 44px; align-items: center; }
       .tr-get a { display: inline-block; padding: 0.55rem 0; }
+      .tr-get a.coll-tag { display: inline-flex; padding: 0 0.5rem; min-height: 44px; }
     }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/collection-owned.js"></script>
 </head>
 <body>
 <div class="tool-header">
@@ -105,7 +121,13 @@
 <div class="controls">
   <select class="sel" id="mapSel"></select>
   <input class="search" id="searchInput" type="search" placeholder="搜尋 NPC、店名或商品…" autocomplete="off">
+  <select class="sel" id="collSel" aria-label="依收藏品篩選">
+    <option value="">收藏品：不限</option>
+    <option value="has">只看賣收藏品的店</option>
+    <option value="need">只看賣我還沒收的收藏</option>
+  </select>
 </div>
+<p class="own-note" id="ownNote" hidden>⚠ 本站沒有讀到任何收藏進度，「缺」是<b>全部當成還沒有</b>算的。先到各收藏頁把已有的勾起來，這裡才會是你真正還缺的。</p>
 
 <div class="status" id="statusLine"></div>
 <div class="body-wrap" id="bodyWrap"><div class="loading">載入資料中…</div></div>
@@ -114,6 +136,8 @@
   店名與 NPC 名皆為台服官方名，座標取自本站的 NPC 資料庫。只收「NPC 有繁中名與座標」的商店——查不到的不列，<b>不代表遊戲裡沒有</b>。<br>
   有些店在台服客戶端裡<b>沒有店名</b>（多半是對 NPC 說話後從對話選單開的兌換，或一講話就直接開的店），標成灰字「無店名・付 ○○」——那不是店名，是用它收的代價標示，讓同一位 NPC 的幾間店分得開。<br>
   <b>季節活動期間才出現的 NPC</b> 標「季節活動期間限定」、排在常駐 NPC 後面（依台服官方頭銜「季節商店」與店名判別）；這類 NPC 的店若沒有店名就不列（多半是往年活動的攤位）。活動商品請看<a href="../seasonal-shop/">季節活動商店</a>。<br>
+  坐騎、寵物、樂譜、幻卡等<b>收藏品</b>旁邊標「缺」或「✓ 已有」，照你在本站各收藏頁勾的進度算（點標籤到那本圖鑑的那一格）。
+  篩選「只看賣我還沒收的收藏」時，每間店只列出收藏品那幾筆。<br>
   每張地圖的資料<b>分開存放，選了才下載</b>（多數不到 10KB），不是整份載入。<br>
   價目為遊戲內固定價，不含市場板。要比較「NPC 買 vs 市場買」哪個划算，市場查價頁的製作計畫已經會自動取兩者較低者並標出 NPC 來源。<br>
   <b>刻意不做「NPC 套利掃描」</b>（哪間店的東西拿去市場板轉賣有利可圖）：那會鼓勵洗版式掛單，而且價差幾乎都被交易稅吃掉。
@@ -134,6 +158,9 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var curMap = null;
   var q = '';
   var expanded = {};           // "npcId:shopId" → true
+  var cf = '';                 // 收藏品篩選：'' ／ 'has'（賣收藏品的）／ 'need'（賣我還沒收的）
+  var OWN = null;              // 收藏進度快照（assets/js/collection-owned.js；每次 render 重讀）
+  var DATA = null;             // 目前這張圖（收藏對應 own／sk 在它身上）
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -167,13 +194,32 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     }).catch(function () { NAMES = {}; return NAMES; });
   }
 
+  /* 收藏品：這張圖的檔帶 own＝{ itemId: [收藏頁路徑, 那一格的鍵] }、sk＝{ 路徑: 存進度的 localStorage key }、lb＝{ 路徑: 圖鑑名 }，
+     由 scripts/build-npc-shops.mjs 從共用的 scripts/lib/collection-owners.mjs 寫出來——這裡不自己拼鍵、也不另寫圖鑑名。 */
+  function collOf(iid) { var o = DATA && DATA.own && DATA.own[iid]; return o && DATA.sk && DATA.sk[o[0]] ? o : null; }
+  function hasColl(o) { return OWN.has(DATA.sk[o[0]], o[1]); }
+  function tradeColl(t) {   // 這筆交易換得到的收藏品：[{o, have}]
+    var r = [];
+    t.g.forEach(function (p) { var o = collOf(p[0]); if (o) r.push({ o: o, have: hasColl(o) }); });
+    return r;
+  }
+  function tradePick(t) {
+    if (!cf) return true;
+    var cs = tradeColl(t);
+    return cf === 'has' ? cs.length > 0 : cs.some(function (c) { return !c.have; });
+  }
+
   function tradeHtml(t) {
     var cost = t.c.map(function (p) { return num(p[1]) + ' ' + esc(nameOf(p[0])); }).join(' ＋ ');
     var get = t.g.map(function (p) {
       var nm = esc(nameOf(p[0]));
       var qty = p[1] > 1 ? ' ×' + p[1] : '';
+      var o = collOf(p[0]), have = o && hasColl(o);
       // 物品名連到市場查價：看到「這間店賣這個」之後最常問的就是「市場上多少」
-      return '<a href="../market/?item=' + p[0] + '">' + nm + '</a>' + qty;
+      return '<a' + (have ? ' class="own"' : '') + ' href="../market/?item=' + p[0] + '">' + nm + '</a>' + qty +
+        (o ? ' <a class="coll-tag' + (have ? ' have' : '') + '" href="../../' + esc(o[0]) + '?id=' + encodeURIComponent(o[1]) + '"' +
+          ' title="到收藏頁看這一格' + (have ? '（你在本站勾過已有）' : '') + '">' +
+          (have ? '✓ ' : '') + esc((DATA.lb && DATA.lb[o[0]]) || '收藏') + '・' + (have ? '已有' : '缺') + '</a>' : '');
     }).join(' ＋ ');
     return '<div class="tr-row"><span class="tr-cost">' + cost + '</span>' +
       '<span class="tr-arrow">→</span><span class="tr-get">' + get + '</span>' +
@@ -203,12 +249,26 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var wrap = document.getElementById('bodyWrap');
     var status = document.getElementById('statusLine');
     if (!data) { wrap.innerHTML = '<div class="loading err">這張地圖的資料載入失敗</div>'; return; }
+    DATA = data;
+    OWN = window.CollectionOwned.snapshot();
+    // 一本圖鑑都沒勾過的人，「缺」等於全部——用了收藏品篩選時講出來（同副本圖鑑、金碟頁）
+    var anyProgress = data.sk && Object.keys(data.sk).some(function (p) { return OWN.set(data.sk[p]).size > 0; });
+    document.getElementById('ownNote').hidden = !(cf && data.own && !anyProgress);
 
     var html = [];
-    var nShown = 0, nShops = 0, nEv = 0;
+    var nShown = 0, nShops = 0, nEv = 0, mapColl = {}, mapNeed = {};
     data.npcs.forEach(function (npc) {
-      var shops = npc.s.filter(function (sh) { return matches(npc, sh, sh.tr); });
+      // 收藏品篩選開著時，每間店只留收藏品那幾筆（否則缺的那件常常在「顯示全部」後面）
+      var shops = npc.s.map(function (sh) {
+        return cf ? { sh: sh, tr: sh.tr.filter(tradePick) } : { sh: sh, tr: sh.tr };
+      }).filter(function (x) { return x.tr.length && matches(npc, x.sh, x.tr); });
       if (!shops.length) return;
+      // 這位 NPC 換得到的收藏品（整位 NPC 算，不受搜尋影響；同一件只算一次）
+      var coll = {}, need = {};
+      npc.s.forEach(function (sh) { sh.tr.forEach(function (t) {
+        t.g.forEach(function (p) { var o = collOf(p[0]); if (!o) return; coll[p[0]] = mapColl[p[0]] = 1; if (!hasColl(o)) need[p[0]] = mapNeed[p[0]] = 1; });
+      }); });
+      var nColl = Object.keys(coll).length, nNeed = Object.keys(need).length;
       nShown++; nShops += shops.length;
       if (npc.ev) nEv++;
       var flag = '/coord ' + npc.x.toFixed(1) + ' ' + npc.y.toFixed(1) + ' ' + data.map;
@@ -218,26 +278,33 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
           '<span class="npc-at">' + esc(data.map) + ' (' + npc.x + ', ' + npc.y + ')</span>' +
           '<button class="coord-btn" data-flag="' + esc(flag) + '" aria-label="複製座標指令">&#x1F4CB;</button>' +
           (npc.ev ? '<a class="ev-tag" href="../seasonal-shop/" title="這位 NPC 只在季節活動期間出現；活動商品可到季節活動商店查">季節活動期間限定</a>' : '') +
+          (nColl ? (nNeed
+            ? '<span class="npc-gap">收藏品 ' + nColl + '・還缺 <b>' + nNeed + '</b></span>'
+            : '<span class="npc-gap done">收藏品 ' + nColl + ' ✓ 全有</span>') : '') +
           '<span class="npc-count">' + shops.length + ' 間店</span>' +
         '</div>' +
-        '<div class="npc-body">' + shops.map(function (sh) {
+        '<div class="npc-body">' + shops.map(function (x) {
+          var sh = x.sh, tr = x.tr;
           var key = npc.id + ':' + sh.id;
           var all = expanded[key];
-          var list = all ? sh.tr : sh.tr.slice(0, PER_SHOP);
+          var list = all ? tr : tr.slice(0, PER_SHOP);
           return shopTitle(sh) +
-              ' <span class="cnt">' + sh.tr.length + ' 項</span></div>' +
+              ' <span class="cnt">' + (cf ? tr.length + '／' + sh.tr.length : sh.tr.length) + ' 項</span></div>' +
             list.map(tradeHtml).join('') +
-            (sh.tr.length > PER_SHOP
+            (tr.length > PER_SHOP
               ? '<button class="more-btn" data-more="' + esc(key) + '">' +
-                (all ? '收合' : '顯示全部 ' + sh.tr.length + ' 項') + '</button>'
+                (all ? '收合' : '顯示全部 ' + tr.length + ' 項') + '</button>'
               : '');
         }).join('') + '</div>' +
       '</div>');
     });
 
+    var nMapColl = Object.keys(mapColl).length, nMapNeed = Object.keys(mapNeed).length;
     status.textContent = nShown + ' 個店家 NPC、' + nShops + ' 間店' + (q ? '（符合「' + q + '」）' : '') +
+      (nMapColl ? '；收藏品 ' + nMapColl + ' 件，你還缺 ' + nMapNeed + ' 件' : '') +
       (nEv ? '；其中 ' + nEv + ' 個只在季節活動期間出現（排在後面）' : '');
-    wrap.innerHTML = html.length ? html.join('') : '<div class="loading">這張地圖沒有符合的店家</div>';
+    wrap.innerHTML = html.length ? html.join('') : '<div class="loading">' +
+      (cf === 'need' && data.own ? '這張地圖賣的收藏品你都有了 ✓' : cf && !data.own ? '這張地圖的店沒有賣收藏品' : '這張地圖沒有符合的店家') + '</div>';
   }
 
   function show(mid) {
@@ -251,10 +318,22 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var p = new URLSearchParams();
     if (curMap != null) p.set('m', String(curMap));
     if (q) p.set('q', q);
+    if (cf) p.set('c', cf);
     var s = p.toString();
     try { history.replaceState(null, '', s ? '?' + s : location.pathname); } catch (e) {}
   }
 
+  document.getElementById('collSel').addEventListener('change', function () {
+    cf = this.value; expanded = {};
+    if (curMap != null) loadMap(curMap).then(render).then(syncURL);
+  });
+  /* 收藏進度在別頁改：另一個分頁勾了（storage 事件），或從收藏頁按上一頁回來（bfcache 還原）——重畫一次 */
+  function rerender() { if (curMap != null) loadMap(curMap).then(render); }
+  window.addEventListener('storage', function (e) {
+    if (!DATA || !DATA.sk) return;
+    if (e.key == null || Object.keys(DATA.sk).some(function (p) { return DATA.sk[p] === e.key; })) rerender();
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) rerender(); });
   document.getElementById('mapSel').addEventListener('change', function () {
     expanded = {};
     show(Number(this.value));
@@ -299,6 +378,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
         return '<option value="' + m.mapId + '">' + esc(m.map) + '（' + m.npcCount + ' 人／' + m.shopCount + ' 店）</option>';
       }).join('');
       q = sgtFold((P.get('q') || '').trim());
+      cf = P.get('c') === 'has' || P.get('c') === 'need' ? P.get('c') : '';
+      document.getElementById('collSel').value = cf;
       document.getElementById('searchInput').value = P.get('q') || '';
       var want = Number(P.get('m'));
       var pick = IDX.maps.some(function (m) { return m.mapId === want; }) ? want : IDX.maps[0].mapId;

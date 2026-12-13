@@ -110,7 +110,7 @@ window.fetch = async (url) => {
 };
 window.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
 
-for (const f of ['assets/js/patch-gate.js', 'assets/js/official-terms.js']) window.eval(readFileSync(join(ROOT, f), 'utf8'));
+for (const f of ['assets/js/patch-gate.js', 'assets/js/official-terms.js', 'assets/js/collection-owned.js']) window.eval(readFileSync(join(ROOT, f), 'utf8'));
 window.eval([...doc.querySelectorAll('script:not([src])')].map((s) => s.textContent).join(';\n'));
 await new Promise((r) => setTimeout(r, 900));
 
@@ -208,6 +208,7 @@ push('登記了頁內快捷鍵', Array.isArray(window.SGT_SHORTCUTS_PENDING) &&
   w2.fetch = window.fetch;
   w2.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
   w2.eval(readFileSync(join(ROOT, 'assets/js/patch-gate.js'), 'utf8'));
+  w2.eval(readFileSync(join(ROOT, 'assets/js/collection-owned.js'), 'utf8'));
   w2.eval([...dc2.querySelectorAll('script:not([src])')].map((s) => s.textContent).join(';\n'));
   await new Promise((r) => setTimeout(r, 900));
 
@@ -235,14 +236,17 @@ push('登記了頁內快捷鍵', Array.isArray(window.SGT_SHORTCUTS_PENDING) &&
 }
 
 // ── 2026-10-03：?id=duty:<id> 精確定位＋「資料列為此副本的產出」──────────────
-async function openWith(query) {
+async function openWith(query, ls = {}) {
   const vc3 = new VirtualConsole(); const err3 = [];
   vc3.on('jsdomError', (e) => err3.push(e.message));
   const d3 = new JSDOM(html, { runScripts: 'outside-only', url: 'https://seagod99.github.io/tools/duty-codex/' + query, virtualConsole: vc3 });
   const w3 = d3.window;
+  w3.localStorage.clear();
+  for (const [k, v] of Object.entries(ls)) w3.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
   w3.fetch = window.fetch;
   w3.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
   w3.eval(readFileSync(join(ROOT, 'assets/js/patch-gate.js'), 'utf8'));
+  w3.eval(readFileSync(join(ROOT, 'assets/js/collection-owned.js'), 'utf8'));
   w3.eval([...w3.document.querySelectorAll('script:not([src])')].map((s) => s.textContent).join(';\n'));
   await new Promise((r) => setTimeout(r, 900));
   return { w: w3, doc: w3.document, err: err3 };
@@ -356,6 +360,86 @@ async function openWith(query) {
   const other = dun.find((x) => !want.has(x.name) && x.type === 'dungeon');
   const o = await openWith('?id=' + encodeURIComponent('duty:' + other.id));
   push('  沒有文書目標的副本不長這一行', o.doc.querySelectorAll('.relic').length === 0, other.name);
+}
+
+// ── 2026-12-13：收藏缺口（第七輪 ② duty-collection-gap）──────────
+/* 掉落清單的收藏品連到收藏頁的 ?id=，並標出「你有沒有」。三件事都是安靜的錯：
+   · 連到收藏頁早就拿掉的格（11-30 樂譜頁拿掉 4 件「陳舊的樂譜」，這份 11-17 之後沒重建，4 個極神副本一直死連結）
+   · 存檔鍵或格的鍵拼錯 → 已有的永遠算成還缺
+   · 寵物頁存的是數字 → 用字串比就永遠對不到 */
+{
+  const { COLLECTIONS, TRIAD } = await import('./lib/collection-owners.mjs');
+  const drops = JSON.parse(readFileSync(join(ROOT, 'data/duty-drops.json'), 'utf8'));
+  const gp = pnum(META.gamePatch);
+  const released = (e) => pnum(e.patch) == null || pnum(e.patch) <= gp;
+  // 路徑 → 那一頁真的有（而且台服已開放、頁面會顯示）的格
+  const keysAt = new Map(), skAt = new Map();
+  for (const c of [...COLLECTIONS, TRIAD]) {
+    const s = keysAt.get(c.path) || new Set();
+    for (const e of JSON.parse(readFileSync(join(ROOT, `data/${c.file}.json`), 'utf8')).data) if (released(e)) s.add(String(c.keyOf(e)));
+    keysAt.set(c.path, s);
+    skAt.set(c.path, c.storageKey);
+  }
+  const collItems = Object.entries(drops.items).filter(([, it]) => it[2]);
+  const dead = collItems.filter(([, it]) => !keysAt.get(it[2])?.has(String(it[3])));
+  push('收藏缺口：每個收藏連結都對得到收藏頁真的有、台服已開放的那一格', collItems.length > 400 && dead.length === 0,
+    dead.slice(0, 4).map(([id, it]) => `${id} ${it[0]} → ${it[2]}?id=${it[3]}`).join('、') || `${collItems.length} 件`);
+  const badSk = Object.entries(drops.sk || {}).filter(([p, sk]) => skAt.get(p) !== sk);
+  push('  每個收藏頁的存檔鍵＝共用對照表（scripts/lib/collection-owners.mjs）', Object.keys(drops.sk || {}).length >= 6 && badSk.length === 0 &&
+    collItems.every(([, it]) => drops.sk[it[2]]), badSk.map(([p, sk]) => `${p}: ${sk}`).join('、') || Object.keys(drops.sk).length + ' 本');
+  push('  沒有「陳舊的樂譜」被當成樂譜（那是素材，知識庫 §4.11）', !collItems.some(([, it]) => /^陳舊的樂譜/.test(it[0])), '');
+  const src = readFileSync(join(ROOT, 'scripts/build-duty-drops.mjs'), 'utf8');
+  push('  build-duty-drops.mjs 吃共用對照表、沒有自己再抄一份', /loadCollectionOwners/.test(src) && !/const COLL\s*=\s*\[/.test(src), '');
+  push('  頁面讀進度走共用的 collection-owned.js', /assets\/js\/collection-owned\.js/.test(html) && !/localStorage\.getItem/.test(html.replace(/\/\*[\s\S]*?\*\//g, '')), '');
+
+  const isColl = (iid) => { const it = drops.items[iid]; return !!(it && it[2] && drops.sk[it[2]]); };
+  const collOf = (d) => (drops.data[d.id] || []).filter(isColl);
+  const withColl = VISIBLE.filter((d) => collOf(d).length);
+  // 挑一個掉兩件以上收藏、其中有坐騎的副本
+  const D = withColl.find((d) => collOf(d).length >= 2 && collOf(d).some((i) => drops.items[i][2] === 'collections/mounts/'));
+  const its = collOf(D).map((i) => drops.items[i]);
+  const lsOf = (list) => { const o = {}; list.forEach((it) => { const sk = drops.sk[it[2]]; (o[sk] = o[sk] || []).push(it[3]); }); return o; };
+  const sumText = (r) => (r.doc.querySelector('details.drops summary .coll') || { textContent: '' }).textContent;
+
+  const a = await openWith('?id=' + encodeURIComponent('duty:' + D.id));
+  push('收藏缺口：卡片摘要寫「收藏 N・還缺 N」（沒有進度時全算還缺）', sumText(a) === `收藏 ${its.length}・還缺 ${its.length}`, `${D.name}：${sumText(a)}`);
+  const b = await openWith('?id=' + encodeURIComponent('duty:' + D.id), lsOf([its[0]]));
+  push('  在收藏頁標了一件 → 少一件', sumText(b) === `收藏 ${its.length}・還缺 ${its.length - 1}`, sumText(b));
+  const det = b.doc.querySelector('details.drops');
+  det.open = true; det.dispatchEvent(new b.w.Event('toggle'));
+  const owns = [...det.querySelectorAll('a.own')];
+  push('  展開後只有那一件標 ✓ 已有（class own＋aria-label「（已有）」），其餘照常', owns.length === 1 && owns[0].textContent === its[0][0] &&
+    /（已有）$/.test(owns[0].getAttribute('aria-label') || '') && det.querySelectorAll('a[href*="?id="]').length >= its.length,
+    owns.map((x) => x.textContent).join('、'));
+  const c = await openWith('?id=' + encodeURIComponent('duty:' + D.id), lsOf(its));
+  push('  全部都有 → 「✓ 全有」', /全有/.test(sumText(c)) && !!c.doc.querySelector('.coll.done'), sumText(c));
+  // 寵物頁存的是數字
+  const M = withColl.find((d) => collOf(d).some((i) => drops.items[i][2] === 'minions/'));
+  const mi = collOf(M).map((i) => drops.items[i]).find((it) => it[2] === 'minions/');
+  const m = await openWith('?id=' + encodeURIComponent('duty:' + M.id), { ffxiv_minions_owned: [Number(mi[3])] });
+  const md = m.doc.querySelector('details.drops'); md.open = true; md.dispatchEvent(new m.w.Event('toggle'));
+  push('  寵物頁存純數字的進度也認得', [...md.querySelectorAll('a.own')].some((x) => x.textContent === mi[0]), `${M.name}：${mi[0]}（${mi[3]}）`);
+
+  // 篩選
+  const h = await openWith('?c=has');
+  push('收藏缺口篩選：「有收藏品掉落」＝資料裡有收藏品的副本數', h.doc.querySelectorAll('.duty').length === withColl.length,
+    `${h.doc.querySelectorAll('.duty').length} / 資料 ${withColl.length}`);
+  const n0 = await openWith('?c=need');
+  push('  「還有我沒收的收藏」沒有進度時＝全部，並講明「沒有讀到任何收藏進度」', n0.doc.querySelectorAll('.duty').length === withColl.length &&
+    !n0.doc.getElementById('ownNote').hidden, `${n0.doc.querySelectorAll('.duty').length} 張`);
+  const ownAll = lsOf(its);
+  const expectNeed = withColl.filter((d) => collOf(d).some((i) => { const it = drops.items[i]; return !(ownAll[drops.sk[it[2]]] || []).includes(it[3]); })).length;
+  const n1 = await openWith('?c=need', ownAll);
+  push('  收齊一個副本後少掉它（以及收藏品被它涵蓋的副本），提示收起來', n1.doc.querySelectorAll('.duty').length === expectNeed && expectNeed < withColl.length &&
+    n1.doc.getElementById('ownNote').hidden, `${withColl.length} → ${n1.doc.querySelectorAll('.duty').length}（預期 ${expectNeed}）`);
+  // 別的分頁勾了：storage 事件 → 重畫
+  for (const [k, v] of Object.entries(ownAll)) n0.w.localStorage.setItem(k, JSON.stringify(v));
+  n0.w.dispatchEvent(new n0.w.StorageEvent('storage', { key: Object.keys(ownAll)[0] }));
+  push('  另一個分頁勾了收藏（storage 事件）→ 這頁跟著重算', n0.doc.querySelectorAll('.duty').length === expectNeed, `${n0.doc.querySelectorAll('.duty').length} 張`);
+  const sel = h.doc.getElementById('collSel');
+  sel.value = 'need'; sel.dispatchEvent(new h.w.Event('change'));
+  push('  選單改了寫回網址 ?c=', /[?&]c=need/.test(h.w.location.search), h.w.location.search);
+  push('  這幾條路徑都沒有 console error', [a, b, c, m, h, n0, n1].every((x) => x.err.length === 0), [a, b, c, m, h, n0, n1].flatMap((x) => x.err).slice(0, 1).join('') || '乾淨');
 }
 
 push('無 console error', errors.length === 0, errors.slice(0, 1).join('') || '乾淨');

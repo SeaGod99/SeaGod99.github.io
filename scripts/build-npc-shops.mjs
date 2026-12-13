@@ -34,6 +34,14 @@
 // 渴望灣的梅蘇艾東克／歌吉斯（頭銜「貿易人員」「購物&修理」，宇宙探索常駐）三條都不成立，不標。
 // 前端在卡片上標「季節活動期間限定」並連到季節活動商店頁；同一張圖裡排在常駐 NPC 後面。
 //
+// ── 收藏品標示：own＋sk（2026-12-13，第七輪 ④）──────────────────────────
+// 目錄裡約 700 件是收藏圖鑑的格（坐騎、寵物、樂譜、幻卡…），前端要標「你有沒有」。每張圖的檔另帶：
+//   own：{ itemId: [收藏頁路徑, 那一格的鍵] }——只收這張圖賣得到的；
+//   sk： { 收藏頁路徑: 那本圖鑑存進度的 localStorage key }；
+//   lb： { 收藏頁路徑: 圖鑑名（坐騎、樂譜…）}——前端標籤用，不在頁面另寫一份對照。
+// 對照走共用的 scripts/lib/collection-owners.mjs（與貨幣頁、金碟頁、市場頁、副本圖鑑同一份），**這裡不自己拼鍵**。
+// 收藏頁還不顯示的格（版本晚於台服）不收，否則會連到收藏頁上沒有的格。
+//
 // ── 品項只存 id 與價格，不存名字 ───────────────────────────────────
 // 39,000 筆交易若每筆都帶物品名，檔案會爆。前端本來就有 `items-market.json`
 // （45,548 筆 id→名），直接查那份即可。**這份只負責「誰、在哪、賣什麼 id、多少錢」。**
@@ -55,6 +63,7 @@ import { gzipSync } from "node:zlib";
 import { loadShops, describeShops } from "./lib/shops.mjs";
 import { isTw } from "./lib/tw-text.mjs";
 import { loadSeasonalNpcs } from "./lib/seasonal-npcs.mjs";
+import { loadCollectionOwners } from "./lib/collection-owners.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = join(ROOT, "data");
@@ -179,8 +188,28 @@ async function main() {
     count: out.length,
     maps: out.map((m) => ({ mapId: m.mapId, map: m.map, npcCount: m.npcCount, shopCount: m.shopCount })),
   };
+  // 收藏品標示（見檔頭「收藏品標示」）
+  const owner = await loadCollectionOwners({ root: ROOT, offline });
+  const gp = JSON.parse(await readFile(join(DATA, "_meta.json"), "utf8")).gamePatch;
+  const pnum = (p) => { const m = String(p ?? "").match(/^(\d+)\.(\d+)/); return m ? parseFloat(m[1] + "." + m[2].padEnd(2, "0")) : null; };
+  const released = (p) => pnum(p) == null || pnum(p) <= pnum(gp);
+  const collStat = { items: new Set(), maps: 0, byLabel: {} };
+  for (const m of out) {
+    const own = {}, sk = {}, lb = {};
+    for (const npc of m.npcs) for (const sh of npc.s) for (const t of sh.tr) for (const [iid] of t.g) {
+      const o = owner.get(iid);
+      if (!o || !released(o.patch) || own[iid]) continue;
+      if (sk[o.path] && sk[o.path] !== o.storageKey) throw new Error(`${o.path} 有兩個 storageKey：${sk[o.path]}／${o.storageKey}`);
+      own[iid] = [o.path, o.key];
+      sk[o.path] = o.storageKey;
+      lb[o.path] = o.label;
+      if (!collStat.items.has(iid)) { collStat.items.add(iid); collStat.byLabel[o.label] = (collStat.byLabel[o.label] || 0) + 1; }
+    }
+    if (Object.keys(own).length) { m.own = own; m.sk = sk; m.lb = lb; collStat.maps++; }
+  }
+
   const files = out.map((m) => {
-    const j = JSON.stringify({ schema: "npc-shops", mapId: m.mapId, map: m.map, npcs: m.npcs });
+    const j = JSON.stringify({ schema: "npc-shops", mapId: m.mapId, map: m.map, npcs: m.npcs, ...(m.own ? { sk: m.sk, lb: m.lb, own: m.own } : {}) });
     return { name: `${m.mapId}.json`, json: j, gz: gzipSync(j).length, map: m.map };
   });
   const totalGz = files.reduce((a, f) => a + f.gz, 0);
@@ -194,6 +223,7 @@ async function main() {
   console.log(`  標「季節活動期間限定」的 NPC ${stat.ev || 0} 個；在活動圖層上但不標的 ${(stat.festivalKept || []).length} 個：` +
     [...new Set(stat.festivalKept || [])].join("、"));
   console.log(`  交易 ${stat.trades} 筆，其中有品項無台服名而略過 ${stat.dropTrade} 筆`);
+  console.log(`  收藏品 ${collStat.items.size} 件、分佈在 ${collStat.maps} 張圖：` + Object.entries(collStat.byLabel).map(([l, n]) => `${l} ${n}`).join("、"));
   console.log(`  合計 gzip ${(totalGz / 1024).toFixed(0)}KB；索引 ${(gzipSync(JSON.stringify(index)).length / 1024).toFixed(1)}KB；最大一張 ${biggest.map} ${(biggest.gz / 1024).toFixed(0)}KB`);
   console.log(`
 店最多的五張圖：` + out.slice(0, 5).map((m) => `${m.map} ${m.npcCount} 人/${m.shopCount} 店`).join("、"));

@@ -18,7 +18,12 @@
 //   const owner = await loadCollectionOwners({ root: ROOT, offline });
 //   owner.get(itemId)  // → { collection, label, path, storageKey, key, name, patch } 或 undefined
 //
-// 不收的：髮型（hairstyles.json 沒有解鎖道具 id）、成就、討伐筆記這類不是「一件道具解鎖一格」的。
+// 不收的：成就、討伐筆記這類不是「一件道具解鎖一格」的。
+//
+// ⚠ 髮型 2026-12-13 才補進來：舊註解寫「hairstyles.json 沒有解鎖道具 id 所以不收」，但它的 `id`
+//   **就是**樣式書的道具 id（44/44，名稱也逐字相同）——只是欄位不叫 itemId。所以那之前貨幣頁、
+//   金碟頁、市場頁用途區的收藏缺口都沒算髮型，副本圖鑑則自己抄了一份對照（現在也改吃這份）。
+//   沒有 itemId 欄位的圖鑑用 `itemOf` 指明道具 id 在哪一欄。
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -34,6 +39,8 @@ export const COLLECTIONS = [
   { file: "ornaments", label: "時尚配飾", path: "collections/ornaments/", storageKey: "ffxiv_ornaments_owned", keyOf: (e) => "id:" + e.id },
   // 臉部配件與時尚配飾同一頁、同一個 storageKey，靠前綴分開（collections/ornaments/index.html 的 keyOf）
   { file: "facewear", label: "時尚配飾", path: "collections/ornaments/", storageKey: "ffxiv_ornaments_owned", keyOf: (e) => "glasses:" + e.id },
+  // 髮型的 id 就是樣式書道具 id（見檔頭）
+  { file: "hairstyles", label: "髮型", path: "collections/hairstyles/", storageKey: "ffxiv_hairstyles_owned", keyOf: (e) => "id:" + e.id, itemOf: (e) => e.id },
 ];
 
 // 幻卡沒有 itemId 欄位，走可證對照（Item.AdditionalData → TripleTriadCard，§4.10）
@@ -48,8 +55,9 @@ export async function loadCollectionOwners({ root, offline = false } = {}) {
   for (const c of COLLECTIONS) {
     const db = JSON.parse(await readFile(join(DATA, `${c.file}.json`), "utf8")).data;
     for (const e of db) {
-      if (!e.itemId) continue;
-      owner.set(e.itemId, { collection: c.file, label: c.label, path: c.path, storageKey: c.storageKey, key: c.keyOf(e), name: e.name, patch: e.patch ?? null });
+      const itemId = c.itemOf ? c.itemOf(e) : e.itemId;
+      if (!itemId) continue;
+      owner.set(itemId, { collection: c.file, label: c.label, path: c.path, storageKey: c.storageKey, key: c.keyOf(e), name: e.name, patch: e.patch ?? null });
     }
   }
   const cardMap = await loadCardMap({ root, cache: join(root, "out_data/cache/tt-card-items.json"), offline });

@@ -82,6 +82,36 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
     /^\s*fetch\('\.\.\/\.\.\/data\/exploration-log\.json'\)/m.test(HTML), '');
 }
 
+// ── 無人島動物（2026-12-13）──────────────────────────────
+/* 無人島頁的 ⭐。三件事各自錯了都不報錯：讀錯 key（永遠是空的）、endHour 0 沒換成 24、
+   沒追蹤也去抓 island-animals.json。spec 要與無人島頁 specOf() 算出來的視窗一致——直接拿那支函式比。 */
+{
+  const ISL = readFileSync(join(ROOT, 'tools/island/index.html'), 'utf8');
+  const islKey = (ISL.match(/const AN_TRACK_KEY = '([^']+)'/) || [])[1];
+  push('讀的是無人島頁 ⭐ 的那個 key', !!islKey && islKey.startsWith('ffxiv_') && HTML.includes(`island: '${islKey}'`), islKey || '(無人島頁找不到 AN_TRACK_KEY)');
+  push('  沒追蹤動物就不載 island-animals', /wantIsland\.size \? fetch\('\.\.\/\.\.\/data\/island-animals\.json'\)/.test(HTML), '');
+  push('  常駐的動物排除（不必等的不列）', /if \(!a\.spawn && !a\.weather\) continue;/.test(HTML), '');
+  push('  endHour 0（到午夜）換成 24', /endHour: a\.spawn \? \(a\.spawn\.endHour \|\| 24\) : 24/.test(HTML), '');
+  push('  連結進無人島頁的 ?an= 帶動物名，無人島頁真的會讀它', /island\/\?t=an&an=' \+ encodeURIComponent\(a\.name\)/.test(HTML) && /p\.get\('an'\)/.test(ISL), '');
+  // 視窗與無人島頁一致：把兩邊的 spec 都組出來，拿同一組時刻比
+  const ez = await import('../assets/js/eorzea-weather.js');
+  globalThis.fetch = async (u) => ({ ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, String(u).replace(/^(\.\.\/)+/, '')), 'utf8')) });
+  await ez.initWeatherTables('data/maps.json');
+  const fn = (src, name) => { const i = src.indexOf(`function ${name}(`); return src.slice(i, src.indexOf('\n}\n', i) + 2); };
+  const { specOf } = new Function('weatherKeyOfName', 'ISLAND_MAP_ID', 'const anSpecCache = new Map();\n' + fn(ISL, 'specOf') + '\nreturn { specOf };')(ez.weatherKeyOfName, 772);
+  const nowSpec = (a) => { const keys = (a.weather || []).map(ez.weatherKeyOfName);
+    return { startHour: a.spawn ? a.spawn.startHour : 0, endHour: a.spawn ? (a.spawn.endHour || 24) : 24, weather: { mapId: 772, keys, prevKeys: [] } }; };
+  const AN = JSON.parse(readFileSync(join(ROOT, 'data/island-animals.json'), 'utf8')).data.filter((a) => a.name && !a.obsMissing && (a.spawn || a.weather));
+  let diff = [];
+  for (const t of [Date.UTC(2026, 11, 13, 1), Date.UTC(2026, 11, 14, 7, 33), Date.UTC(2026, 11, 20, 19, 5)]) {
+    for (const a of AN) {
+      const x = nextWindows(nowSpec(a), t, { max: 2, horizon: 1200 }), y = nextWindows(specOf(a), t, { max: 2, horizon: 1200 });
+      if (JSON.stringify(x) !== JSON.stringify(y)) diff.push(a.name);
+    }
+  }
+  push('  與無人島頁 specOf() 算出的視窗逐筆相同', AN.length >= 25 && diff.length === 0, diff.slice(0, 3).join('、') || `${AN.length} 隻 × 3 個時刻`);
+}
+
 // ── 探索筆記要合併，且排在使用者標記的後面 ──────────────────
 {
   const timed = EXPLOG.filter((x) => x.timeStart != null && x.timeEnd != null);

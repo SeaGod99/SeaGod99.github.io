@@ -96,17 +96,25 @@
     @media (pointer: coarse) { select.sel, input.search { min-height: 44px; } }
     /* 資料列為此副本的產出（data/duty-drops.json，2026-10-03） */
     .drops { margin-top: 8px; font-size: 0.78rem; }
-    .drops > summary { cursor: pointer; color: var(--text-secondary); min-height: 32px; display: flex; align-items: center; }
+    .drops > summary { cursor: pointer; color: var(--text-secondary); min-height: 32px; display: flex; flex-wrap: wrap; align-items: center; }
     .drops > summary b { color: var(--accent, var(--gold)); font-weight: 600; margin-left: 4px; }
     .drop-grp { margin: 4px 0; line-height: 1.7; color: var(--text-secondary); }
     .drop-grp > b { color: var(--text-muted); font-weight: 500; margin-right: 6px; }
     .drop-grp a { color: var(--text); }
     .drop-grp details > summary { cursor: pointer; display: inline; color: var(--text-muted); }
     .drop-src { margin-top: 6px; font-size: 0.7rem; color: var(--text-muted); }
+    /* 收藏缺口（2026-12-13）：已有的用 ✓＋降對比（形狀＋顏色兩重訊號，不只靠顏色）；缺的維持原樣。
+       「還缺 N」用金色數字——缺件不是錯誤，不用紅色。降對比只降到 --text-muted（tokens 已校過 4.5:1）。 */
+    .drops > summary .coll { flex-basis: 100%; color: var(--text-muted); font-weight: 400; }   /* 固定第二行：卡片寬窄不同時才不會有的換行、有的不換 */
+    .drops > summary .coll b { margin-left: 0; color: var(--gold); }
+    .drops > summary .coll.done { color: var(--green); }
+    .drop-grp a.own { color: var(--text-muted); text-decoration: none; }
+    .drop-grp a.own::before { content: '✓ '; color: var(--green); }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/official-terms.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/collection-owned.js"></script>
 </head>
 <body>
 <div class="tool-header">
@@ -128,6 +136,11 @@
     <option value="90-99">Lv90–99</option>
     <option value="100-999">Lv100</option>
   </select>
+  <select class="sel" id="collSel" aria-label="依收藏品篩選">
+    <option value="">收藏品：不限</option>
+    <option value="has">有收藏品掉落</option>
+    <option value="need">還有我沒收的收藏</option>
+  </select>
 </div>
 
 <div class="status" id="status">載入中…</div>
@@ -136,7 +149,9 @@
   「極」「零式」是台服副本名本身就帶的字，不是本站另外分的難度。
   <b>時限</b>與<b>同步等級</b>來自遊戲資料；<b>解鎖任務</b>只有遊戲資料直接記錄的那些查得到，
   多數副本由主線解鎖、關聯不在資料表裡，所以查不到的就不顯示——<b>沒寫不代表不用解鎖</b>。
+  掉落清單裡的坐騎、寵物、樂譜、幻卡等<b>收藏品標 ✓ 的是你在本站收藏頁勾過的</b>，「還缺」照那份進度算。
 </p>
+<p class="note" id="ownNote" hidden>⚠ 本站沒有讀到任何收藏進度，「還缺」是<b>全部當成還沒有</b>算的。先到各收藏頁把已有的勾起來，這裡才會是你真正還缺的。</p>
 
 <div class="body-wrap" id="wrap"></div>
 
@@ -171,6 +186,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
 
   var LIST = [];
   var DROPS = null;     // data/duty-drops.json（載不到也不影響其餘功能）
+  var OWN = null;       // 收藏進度快照（assets/js/collection-owned.js；每次 render 重讀，收藏頁勾完回來就對）
   var RELIC = {};       // 副本名 → 有討伐目標在這裡的文書書名（data/relic-note.json；載不到就不畫）
   var ONLY_ID = null;   // ?id=duty:<id> 精確定位到的那一個副本（使用者一改篩選就解除）
   var els = {
@@ -178,6 +194,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     type: document.getElementById('typeSel'),
     exp: document.getElementById('expSel'),
     lv: document.getElementById('lvSel'),
+    coll: document.getElementById('collSel'),
+    ownNote: document.getElementById('ownNote'),
     status: document.getElementById('status'),
     wrap: document.getElementById('wrap')
   };
@@ -245,10 +263,28 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
 
   /* 「資料列為此副本的產出」——措辭固定，不寫機率、不寫必掉（上游是 Teamcraft 整理的掉落資料，可能不完整）。
      收藏道具連到該收藏頁的 ?id=、可交易的連市場頁；名稱一律是台服名（scripts/build-duty-drops.mjs）。 */
+  /* 收藏缺口（2026-12-13）：items 的 [2] 是收藏頁路徑、[3] 是那一格的鍵；存進度的 localStorage key 在 DROPS.sk[路徑]。
+     三者都由 scripts/build-duty-drops.mjs 從共用的 scripts/lib/collection-owners.mjs 寫出來，這裡不自己拼。 */
+  function isColl(it) { return !!(it && it[2] && DROPS.sk && DROPS.sk[it[2]]); }
+  function hasIt(it) { return OWN.has(DROPS.sk[it[2]], it[3]); }
+  function collStat(dutyId) {
+    var total = 0, need = 0;
+    ((DROPS && DROPS.data[dutyId]) || []).forEach(function (iid) {
+      var it = DROPS.items[iid];
+      if (!isColl(it)) return;
+      total++;
+      if (!hasIt(it)) need++;
+    });
+    return { total: total, need: need };
+  }
   function dropsSummary(d) {
     var ids = DROPS && DROPS.data[d.id];
     if (!ids || !ids.length) return '';
-    return '<details class="drops" data-duty="' + d.id + '"><summary>資料列為此副本的產出<b>' + ids.length + ' 件</b></summary></details>';
+    var st = collStat(d.id);
+    var coll = !st.total ? '' : st.need
+      ? '<span class="coll">收藏 ' + st.total + '・還缺 <b>' + st.need + '</b></span>'
+      : '<span class="coll done">收藏 ' + st.total + ' ✓ 全有</span>';
+    return '<details class="drops" data-duty="' + d.id + '"><summary>資料列為此副本的產出<b>' + ids.length + ' 件</b>' + coll + '</summary></details>';
   }
   function dropsBody(dutyId) {
     var ids = DROPS.data[dutyId] || [];
@@ -259,7 +295,11 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     });
     var link = function (iid, it) {
       var nm = esc(it[0]);
-      if (it[2]) return '<a href="../../' + esc(it[2]) + '?id=' + encodeURIComponent(it[3]) + '">' + nm + '</a>';
+      if (it[2]) {
+        var own = isColl(it) && hasIt(it);
+        return '<a' + (own ? ' class="own" title="已有（本站收藏頁勾過）" aria-label="' + nm + '（已有）"' : '') +
+          ' href="../../' + esc(it[2]) + '?id=' + encodeURIComponent(it[3]) + '">' + nm + '</a>';
+      }
       if (it[4]) return '<a href="../market/?item=' + iid + '" title="市場行情">' + nm + '</a>';
       return nm;
     };
@@ -274,13 +314,14 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   function filtered() {
     if (ONLY_ID != null) return LIST.filter(function (d) { return d.id === ONLY_ID; });
     var q = sgtFold(els.q.value.trim());
-    var t = els.type.value, e = els.exp.value, lvR = els.lv.value;
+    var t = els.type.value, e = els.exp.value, lvR = els.lv.value, cf = els.coll.value;
     var lo = 0, hi = 9999;
     if (lvR) { var p = lvR.split('-'); lo = +p[0]; hi = +p[1]; }
     return LIST.filter(function (d) {
       if (t && d.type !== t) return false;
       if (e && d.expansion !== e) return false;
       if (lvR) { var l = d.levelReq || 0; if (l < lo || l > hi) return false; }
+      if (cf) { var st = collStat(d.id); if (!st.total || (cf === 'need' && !st.need)) return false; }
       if (q) {
         var hay = sgtFold(d.name + ' ' + (d.nameEn || '') + ' ' + (TYPE_LABEL[d.type] || '') +
           ' ' + ((d.unlock && d.unlock.questName) || ''));
@@ -291,7 +332,11 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   }
 
   function render() {
+    OWN = window.CollectionOwned.snapshot();
     var list = filtered();
+    // 一本圖鑑都沒勾過的人，「還缺」等於全部——講出來，不要讓人以為真的缺這麼多（同金碟頁的預算區）
+    var anyProgress = DROPS && DROPS.sk && Object.keys(DROPS.sk).some(function (p) { return OWN.set(DROPS.sk[p]).size > 0; });
+    els.ownNote.hidden = !(DROPS && els.coll.value && !anyProgress);
     els.status.textContent = list.length + ' 個副本' +
       (list.length !== LIST.length ? '（共 ' + LIST.length + '）' : '');
     if (!list.length) {
@@ -336,6 +381,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (els.type.value) p.set('t', els.type.value);
     if (els.exp.value) p.set('e', els.exp.value);
     if (els.lv.value) p.set('lv', els.lv.value);
+    if (els.coll.value) p.set('c', els.coll.value);
     if (ONLY_ID != null) { p.delete('q'); p.set('id', 'duty:' + ONLY_ID); }
     var qs = p.toString();
     history.replaceState(null, '', qs ? '?' + qs : location.pathname);
@@ -352,6 +398,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       els.exp.value = ex ? ex.name : p.get('e');
     }
     if (p.get('lv')) els.lv.value = p.get('lv');
+    if (p.get('c') === 'has' || p.get('c') === 'need') els.coll.value = p.get('c');
     /* `?id=duty:<名稱>` ——命令面板搜到某個副本時用這條進來。
        語意與解鎖索引的 `sys:`／`job:` 一致（docs/deep-links.md §2.1）：
        這頁不像追蹤頁那樣捲到某張卡，520 張卡捲過去不如直接篩到只剩那一個。
@@ -359,7 +406,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var id = p.get('id');
     if (id && id.indexOf('duty:') === 0) {
       var v = id.slice(5);
-      els.type.value = ''; els.exp.value = ''; els.lv.value = '';
+      els.type.value = ''; els.exp.value = ''; els.lv.value = ''; els.coll.value = '';
       /* 2026-10-03 前只認名稱、把它塞進搜尋框做子字串比對：dungeons.json 有 5 組同名
          （一般／高難度），從命令面板點進來會看到好幾張。現在先認 dungeons.json 的 id。 */
       var byId = /^\d+$/.test(v) ? LIST.filter(function (d) { return d.id === +v; }) : [];
@@ -375,7 +422,12 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   ['input', 'change'].forEach(function (ev) {
     els.q.addEventListener(ev, userChanged);
   });
-  [els.type, els.exp, els.lv].forEach(function (s) { s.addEventListener('change', userChanged); });
+  [els.type, els.exp, els.lv, els.coll].forEach(function (s) { s.addEventListener('change', userChanged); });
+  /* 收藏進度在別頁改：另一個分頁勾了（storage 事件），或從收藏頁按上一頁回來（bfcache 還原，pageshow.persisted）——重畫一次 */
+  window.addEventListener('storage', function (e) {
+    if (LIST.length && DROPS && DROPS.sk && (e.key == null || Object.keys(DROPS.sk).some(function (p) { return DROPS.sk[p] === e.key; }))) render();
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted && LIST.length) render(); });
   // 掉落清單展開時才組（toggle 不冒泡，要用 capture）
   els.wrap.addEventListener('toggle', function (e) {
     var det = e.target;
@@ -387,7 +439,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var dropsReady = fetch('../../data/duty-drops.json')
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) { DROPS = j; })
-    .catch(function () { DROPS = null; });   // 掉落是附加資訊，載不到就不顯示那一段
+    .catch(function () { DROPS = null; })   // 掉落是附加資訊，載不到就不顯示那一段
+    .then(function () { if (!DROPS) els.coll.hidden = true; });   // 沒有掉落資料時「收藏品」篩選沒有意義
 
   var relicReady = fetch('../../data/relic-note.json')
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -455,8 +508,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var keys = [
     { keys: 's', label: '聚焦搜尋框', run: function () { els.q.focus(); els.q.select(); } },
     { keys: 'c', label: '清掉所有篩選', run: function () {
-      els.q.value = ''; els.type.value = ''; els.exp.value = ''; els.lv.value = '';
-      render();
+      els.q.value = ''; els.type.value = ''; els.exp.value = ''; els.lv.value = ''; els.coll.value = '';
+      userChanged();
     } }
   ];
   if (window.SGT_SHORTCUTS) window.SGT_SHORTCUTS.register(keys);

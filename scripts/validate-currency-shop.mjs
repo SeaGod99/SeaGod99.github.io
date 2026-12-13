@@ -126,6 +126,60 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
   const badGs = checkOwn(gsOwn, "金碟");
   push("⑥ 金碟頁的收藏對應也走同一份（幻卡存檔鍵 ffxiv_triadcards_owned）", badGs.length === 0 && gsOwn.some((x) => x.own.sk === TRIAD.storageKey),
     badGs.slice(0, 3).join("、") || `${gsOwn.length} 筆`);
+
+  /* 髮型（2026-12-13 補進共用對照表）：hairstyles.json 沒有 itemId 欄，它的 id 就是樣式書的道具 id。
+     舊註解說「沒有解鎖道具 id 所以不收」，貨幣頁、金碟頁、市場頁用途區與補收藏因此都沒算髮型。
+     這裡釘住「id 真的是道具、名稱逐字相同」——哪天上游換了編號，對照會安靜地指到別的道具。 */
+  const hb = COLLECTIONS.find((c) => c.file === "hairstyles");
+  const itemName = new Map(JSON.parse(read("data/items.json")).data.map((i) => [i.id, i.name]));
+  const hs = JSON.parse(read("data/hairstyles.json")).data;
+  const badHs = hb ? hs.filter((h) => itemName.get(hb.itemOf(h)) !== h.name) : hs;
+  push("⑥ 共用對照表收髮型：每一筆的 id 都是樣式書道具、名稱逐字相同", !!hb && badHs.length === 0,
+    hb ? (badHs.slice(0, 3).map((h) => `${h.id} ${h.name}／${itemName.get(h.id)}`).join("、") || `${hs.length} 筆`) : "沒有 hairstyles 這本");
+  push("  貨幣頁、金碟頁都換得到髮型（重建過）", coll.some((x) => x.own.label === "髮型") && gsOwn.some((x) => x.own.label === "髮型"),
+    `貨幣 ${coll.filter((x) => x.own.label === "髮型").length}、金碟 ${gsOwn.filter((x) => x.own.label === "髮型").length}`);
+}
+
+// ── ⑦ 讀收藏進度只有一份：assets/js/collection-owned.js（2026-12-13）─────────
+// 之前貨幣頁、金碟頁各一份 ownedSet()、市場頁兩份；副本圖鑑與 NPC 商店目錄也要讀，再抄就是 6 份。
+{
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$/gm, "");
+  const CONSUMERS = [
+    ["tools/gc-exchange/index.html", "tools/gc-exchange/index.html"],
+    ["tools/gold-saucer/index.html", "tools/gold-saucer/index.html"],
+    ["tools/market/index.html", "tools/market/market.js"],
+    ["tools/duty-codex/index.html", "tools/duty-codex/index.html"],
+    ["tools/npc-shops/index.html", "tools/npc-shops/index.html"],
+  ];
+  const bad = [];
+  for (const [page, code] of CONSUMERS) {
+    const h = read(page), c = strip(read(code));
+    if (!/<script src="[^"]*assets\/js\/collection-owned\.js"><\/script>/.test(h)) bad.push(page + " 沒載 collection-owned.js");
+    if (!/CollectionOwned\.(read|snapshot)\(/.test(c)) bad.push(code + " 沒用 CollectionOwned");
+    if (/function\s+\w*[oO]wnedSet\s*\(/.test(c)) bad.push(code + " 又自己寫了一份 ownedSet");
+    if (/localStorage\.getItem\(\s*(sk|storageKey|src\.ls|o\.sk)\b/.test(c)) bad.push(code + " 自己讀收藏進度");
+  }
+  push("⑦ 讀收藏進度的 5 頁都載共用的 collection-owned.js、沒有人自己再寫一份", bad.length === 0, bad.join("；") || CONSUMERS.length + " 頁");
+
+  // 共用檔本身：數字鍵（寵物頁）與字串鍵都認得、壞掉的存檔不炸
+  const { JSDOM } = await import("jsdom");
+  const w = new JSDOM("", { runScripts: "outside-only", url: "https://seagod99.github.io/" }).window;
+  w.localStorage.setItem("ffxiv_minions_owned", "[12,34]");
+  w.localStorage.setItem("ffxiv_mounts_owned", '["id:7"]');
+  w.localStorage.setItem("ffxiv_emotes_owned", "{壞掉");
+  w.eval(read("assets/js/collection-owned.js"));
+  const snap = w.CollectionOwned.snapshot();
+  push("  數字鍵與字串鍵都認得、壞掉的存檔當成沒有進度",
+    snap.has("ffxiv_minions_owned", "12") && snap.has("ffxiv_minions_owned", 34) && snap.has("ffxiv_mounts_owned", "id:7") &&
+    !snap.has("ffxiv_mounts_owned", "id:8") && w.CollectionOwned.read("ffxiv_emotes_owned").size === 0 && w.CollectionOwned.read("ffxiv_nope").size === 0);
+
+  /* 市場頁「補收藏」的來源清單是另一份（它要掃整本圖鑑，不是逐件查對照）——存檔鍵要與共用對照表一致，
+     髮型也要在（12-13 前因為同一個「沒有 itemId」的誤判而沒收） */
+  const mk = read("tools/market/market.js");
+  const cg = [...mk.matchAll(/\{ key: '(\w+)', name: '([^']+)', file: '[^']+', ls: '([^']+)'/g)].map((m) => ({ file: m[1], label: m[2], ls: m[3] }));
+  const badCg = cg.filter((s) => { const c = COLLECTIONS.find((x) => x.file === s.file); return !c || c.storageKey !== s.ls || c.label !== s.label; });
+  push("⑦ 市場頁「補收藏」的來源與共用對照表的存檔鍵一致，且含髮型", cg.length >= 6 && badCg.length === 0 && cg.some((s) => s.file === "hairstyles") &&
+    /data-cg="hairstyles"/.test(read("tools/market/index.html")), badCg.map((s) => s.file).join("、") || cg.map((s) => s.label).join("、"));
 }
 
 // ── 頁面（jsdom）─────────────────────────────────────────
@@ -159,7 +213,7 @@ async function boot(query = "", ls = {}) {
   };
   window.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
   window.scrollTo = () => {};
-  for (const src of ["assets/js/patch-gate.js", "assets/js/universalis.js"]) window.eval(read(src));
+  for (const src of ["assets/js/patch-gate.js", "assets/js/universalis.js", "assets/js/collection-owned.js"]) window.eval(read(src));
   for (const sc of window.document.querySelectorAll('script:not([src]):not([type="module"])')) window.eval(sc.textContent);
   await new Promise((r) => setTimeout(r, 600));
   return { window, doc: window.document, errs };
@@ -261,7 +315,12 @@ const key = (win, el, k) => el.dispatchEvent(new win.KeyboardEvent("keydown", { 
 
 // ── ⑥ 收藏缺口（jsdom）──
 {
-  const LABELS = ["坐騎", "寵物", "樂譜", "表情", "鳥鞍", "時尚配飾", "幻卡"];
+  const LABELS = ["坐騎", "寵物", "樂譜", "表情", "髮型", "鳥鞍", "時尚配飾", "幻卡"];
+  // 頁面的固定順序要涵蓋共用對照表的每一種圖鑑——漏了的會被排到最後（2026-12-13 補髮型時發現的）
+  const pageOrder = (HTML.match(/var GAP_ORDER = \[([^\]]+)\]/) || [, ""])[1].match(/'([^']+)'/g)?.map((s) => s.slice(1, -1)) || [];
+  const missLabel = [...new Set(ALL_BOOKS.map((c) => c.label))].filter((l) => !pageOrder.includes(l));
+  push("⑥ 頁面 GAP_ORDER 涵蓋共用對照表的每一種圖鑑，且與這裡的期望一致", missLabel.length === 0 && pageOrder.join() === LABELS.join(),
+    missLabel.length ? "缺：" + missLabel.join("、") : pageOrder.join("→"));
   // 收藏品最多、而且跨最多本圖鑑的貨幣
   const big = [...CS.data].filter((c) => c.collect).sort((a, b) =>
     new Set(b.collect.map((x) => x.own.label)).size - new Set(a.collect.map((x) => x.own.label)).size || b.collect.length - a.collect.length)[0];
@@ -276,7 +335,7 @@ const key = (win, el, k) => el.dispatchEvent(new win.KeyboardEvent("keydown", { 
     `${big.name}：${doc.getElementById("gapSum").textContent}`);
   push("  沒有任何進度時：清單列出全部、並講明哪幾本沒讀到進度", lis() === T && /沒有讀到/.test(doc.getElementById("gapBody").textContent));
   const heads = [...doc.querySelectorAll("#gapBody .gap-grp-head a")].map((a) => a.textContent);
-  push("  分組順序固定（坐騎→寵物→樂譜→表情→鳥鞍→時尚配飾→幻卡），不隨缺口多寡跳動",
+  push("  分組順序固定（照 GAP_ORDER），不隨缺口多寡跳動",
     heads.length >= 2 && heads.every((h, i) => i === 0 || LABELS.indexOf(heads[i - 1]) < LABELS.indexOf(h)), heads.join("→"));
   // 從畫面上實際列出的挑（被版本閘門擋掉的不會出現）
   const a0 = doc.querySelector("#gapBody a.gap-name");

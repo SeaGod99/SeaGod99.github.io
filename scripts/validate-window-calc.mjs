@@ -343,6 +343,68 @@ const sameWinsLookback = (ref, got, c, now) => {
   push('限時採集頁 nodeStatus() 走 window-calc（nextWindows＋statusOf）', /nextWindows\(/.test(ns) && /statusOf\(/.test(ns), '');
 }
 
+// ── ⑥ 無人島動物時鐘（2026-12-13 換成 window-calc）──────────────────────
+/* 參照＝換掉之前 tools/island/index.html 的 availableAt()／nextFlip() 原樣（逐 ET 小時往後掃 9,600 小時找翻轉）。
+   受測＝**頁面現在的 specOf()／stateOf() 原始碼**，從檔案切出來直接執行——不在這裡另寫一份組 spec 的邏輯，
+   否則頁面把 endHour 0 傳錯、或天氣名沒轉鍵，這裡照樣全綠。 */
+{
+  const isl = readFileSync(join(ROOT, 'tools/island/index.html'), 'utf8');
+  const fnSrc = (name) => { const i = isl.indexOf(`function ${name}(`); return i < 0 ? '' : isl.slice(i, isl.indexOf('\n}\n', i) + 2); };
+  const horizon = Number((isl.match(/const AN_HORIZON = (\d+);/) || [])[1]);
+  push('無人島頁 stateOf() 走 window-calc（nextWindows＋statusOf），舊的逐小時掃描拿掉了',
+    /nextWindows\(/.test(fnSrc('stateOf')) && /statusOf\(/.test(fnSrc('stateOf')) && !/function availableAt\(|function nextFlip\(|FLIP_SCAN_HOURS/.test(isl), '');
+  // 參照（原樣）
+  const ISLAND = 772;
+  const refAvail = (a, ms) => {
+    if (a.spawn) {
+      const h = ez.etHourAt(ms), s = a.spawn.startHour, e = a.spawn.endHour;
+      if (!(s < e ? h >= s && h < e : h >= s || h < e)) return false;
+    }
+    if (a.weather && !a.weather.some((w) => ez.weatherKeyOfName(w) === ez.getWeatherAt(ISLAND, ms))) return false;
+    return true;
+  };
+  const refFlip = (a, from) => {
+    if (!a.spawn && !a.weather) return null;
+    const cur = refAvail(a, from);
+    let t = Math.floor(from / ET_HOUR_MS) * ET_HOUR_MS + ET_HOUR_MS;
+    for (let i = 0; i < 24 * 400; i++, t += ET_HOUR_MS) if (refAvail(a, t) !== cur) return t;
+    return null;
+  };
+  // 受測：頁面的兩個函式
+  const make = new Function('nextWindows', 'statusOf', 'weatherKeyOfName', 'ISLAND_MAP_ID', 'AN_HORIZON',
+    'const anSpecCache = new Map(); const anState = new Map();\n' + fnSrc('specOf') + fnSrc('stateOf') + '\nreturn { specOf, stateOf };');
+  const animals = JSON.parse(readFileSync(join(ROOT, 'data/island-animals.json'), 'utf8')).data.filter((a) => a.name && !a.obsMissing);
+  const timed = animals.filter((a) => a.spawn || a.weather);
+  const T0 = Date.UTC(2026, 11, 13, 3, 17, 41);
+  const starts = Array.from({ length: 16 }, (_, k) => T0 + Math.round(k * 0.37 * 86400000));
+  // 刻意加幾個落在 ET 整點邊界前後的
+  starts.push(Math.floor(T0 / ET_HOUR_MS) * ET_HOUR_MS, Math.floor(T0 / ET_HOUR_MS) * ET_HOUR_MS - 1, Math.floor(T0 / WEATHER_PERIOD) * WEATHER_PERIOD + 1);
+  let n = 0, bad = [], badStart = [];
+  for (const t of starts) {
+    const { stateOf } = make(wc.nextWindows, wc.statusOf, ez.weatherKeyOfName, ISLAND, horizon);   // 每個時刻用一份新的快取
+    for (const a of animals) {
+      const st = stateOf(a, t), on = refAvail(a, t), f = refFlip(a, t);
+      const until = f == null ? Infinity : f;
+      n++;
+      if (st.on !== on || Math.abs(st.until - until) > 1) bad.push(`${a.name}@${new Date(t).toISOString()} 頁 ${st.on}/${st.until} 參照 ${on}/${until}`);
+      // 已開的窗：起點要等於暴力解（逐小時往回退到不開為止）——鬧鐘拿它判斷是不是同一窗
+      if (on && st.openTs != null) {
+        let s = Math.floor(t / ET_HOUR_MS) * ET_HOUR_MS;
+        while (refAvail(a, s - ET_HOUR_MS)) s -= ET_HOUR_MS;
+        if (Math.abs(st.openTs - s) > 1) badStart.push(`${a.name}@${new Date(t).toISOString()} 頁 ${st.openTs} 暴力 ${s}`);
+      }
+    }
+  }
+  push(`無人島動物：頁面的 stateOf() 與換掉前的演算法逐筆相同（${animals.length} 隻 × ${starts.length} 個時刻，有條件的 ${timed.length} 隻）`, bad.length === 0 && timed.length >= 25,
+    bad.slice(0, 2).join(' | ') || `${n} 筆`);
+  push('  已開的窗，openTs＝真實起點（暴力解；鬧鐘靠它判斷同一窗）', badStart.length === 0, badStart.slice(0, 2).join(' | ') || '');
+  const zeroEnd = timed.filter((a) => a.spawn && a.spawn.endHour === 0);
+  const { specOf } = make(wc.nextWindows, wc.statusOf, ez.weatherKeyOfName, ISLAND, horizon);
+  push('  endHour 0（到午夜）傳成 24、天氣名都轉得到鍵', zeroEnd.length > 0 && zeroEnd.every((a) => specOf(a).endHour === 24) &&
+    timed.every((a) => !specOf(a).bad), `${zeroEnd.length} 隻到午夜`);
+  push('  horizon 撐得過最長空窗（2,805 ET 小時≈351 個天氣週期）', horizon >= 400, String(horizon));
+}
+
 let fail = 0;
 for (const [n, ok, d] of results) { console.log(`${ok ? "✓" : "✗"} ${n}  ${d ?? ""}`); if (!ok) fail++; }
 console.log(fail ? `\n${fail} 項失敗（共 ${results.length}）` : `\n全部通過（${results.length} 項）`);

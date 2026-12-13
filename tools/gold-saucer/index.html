@@ -145,6 +145,7 @@
 </footer>
 
 <script src="../../assets/js/unlock-banner.js"></script>
+<script src="../../assets/js/collection-owned.js"></script>
 <script>
 function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
@@ -154,7 +155,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var cat = '__all__';
   var q = '';
   var onlyCollect = false, hideHave = false;
-  var ownedCache = {};      // storageKey → Set（各收藏頁的進度，只讀不寫）
+  var owned = CollectionOwned.snapshot();   // 各收藏頁的進度（只讀不寫；assets/js/collection-owned.js）
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -165,17 +166,9 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
 
   /* 讀某個收藏頁的進度。各頁的 keyOf 格式不同（多數 'id:<id>'，寵物是純數字），
      所以資料裡直接帶著該頁算好的 key，這裡只做集合查詢，不自己拼格式——
-     拼錯的話會安靜地把「已有」算成「還沒有」，而畫面上看不出來。 */
-  function ownedSet(storageKey) {
-    if (!(storageKey in ownedCache)) {
-      var s = new Set();
-      try { JSON.parse(localStorage.getItem(storageKey) || '[]').forEach(function (k) { s.add(String(k)); }); } catch (e) {}
-      ownedCache[storageKey] = s;
-    }
-    return ownedCache[storageKey];
-  }
+     拼錯的話會安靜地把「已有」算成「還沒有」，而畫面上看不出來。讀法在 assets/js/collection-owned.js。 */
   function isOwned(it) {
-    return !!(it.own && ownedSet(it.own.sk).has(String(it.own.k)));
+    return !!(it.own && owned.has(it.own.sk, it.own.k));
   }
 
   function curDb() { return DB.find(function (c) { return c.key === cur; }) || { items: [] }; }

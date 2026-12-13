@@ -23,6 +23,7 @@ const PAGES = {
   釣魚: 'tools/fishing/index.html',
   限時採集: 'tools/gathering/index.html',
   天氣: 'tools/weather/index.html',
+  無人島: 'tools/island/index.html',      // 動物時鐘的 ⭐（2026-12-13）
 };
 
 // ── ① 引擎真的被載了，而且沒有人自己再寫一份 ────────────
