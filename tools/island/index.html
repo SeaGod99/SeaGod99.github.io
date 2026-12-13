@@ -1016,7 +1016,13 @@ function anFiltered() {
 function renderAn() {
   renderAnNow();
   const now = Date.now();
+  /* 名稱（或舊名）跟搜尋字**完全相同**的排第一（2026-12-14，第八輪 ②）：命令面板與「現在能做什麼」
+     帶 ?an=<動物名> 進來時，搜「陸行鳥」也會列出黑陸行鳥、搜「毛爾波爾」也會列出毛爾波爾骨朵（7 隻這樣），
+     點進來的那隻要在最前面。只調順序、不濾掉——自己打「陸行鳥」的人多半也想看黑陸行鳥。同技能辭典的作法。 */
+  const q = sgtFold($('anSearch').value.trim());
+  const exact = (a) => !!q && (sgtFold(a.name) === q || (a.aliases || []).some((n) => sgtFold(n) === q));
   const list = anFiltered().sort((a, b) => {
+    if (exact(a) !== exact(b)) return exact(a) ? -1 : 1;
     if (anSort === 'name') return a.name.localeCompare(b.name, 'zh-Hant');
     if (anSort === 'size') return a.size - b.size || a.sort - b.sort;
     const sa = stateOf(a, now), sb = stateOf(b, now);

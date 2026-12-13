@@ -169,6 +169,13 @@
     .detail-head .item-icon { width: 44px; height: 44px; }
     .detail-title { font-size: 1.15rem; font-weight: 600; }
     .detail-sub { font-size: 0.76rem; color: var(--text-muted); }
+    /* 收藏標示（2026-12-14，第八輪 ①）：這件是收藏品時，標題下多一行「你有沒有」。
+       缺＝「你還沒有」金色粗體；已有＝綠色 ✓＋整行降對比。兩種文字本身就不同，不只靠顏色。 */
+    .detail-coll { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 2px; font-size: 0.8rem; color: var(--text-dim); }
+    .detail-coll b { color: var(--gold); }
+    .detail-coll.have { color: var(--text-muted); }
+    .detail-coll .ck { color: var(--green); font-weight: 600; }
+    .detail-coll a { display: inline-flex; align-items: center; min-height: 24px; color: var(--gold-light); }
     .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 10px; margin-bottom: 16px; }
     .stat {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px;

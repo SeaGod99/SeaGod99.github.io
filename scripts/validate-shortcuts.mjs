@@ -275,6 +275,11 @@ const press = (key, target) => {
     push('  只有 PvP 版的技能另帶 pvp=pvp（防禦；辭典預設只看 PvE，不帶會是 0 筆）', pv && pv.href === 'tools/action-codex/?q=防禦&pvp=pvp', pv && pv.href);
     const wz = (await hrefs('中拉諾西亞')).find((r) => /天氣/.test(r.sub));
     push('  天氣地區連到天氣頁 ?zone=<mapId>（中拉諾西亞）', wz && wz.href === 'tools/weather/?zone=15', wz && wz.href);
+    /* 第八輪 ②（2026-12-14）：無人島動物 → 無人島頁 ?t=an&an=<動物名>；社群舊名當別名 */
+    const ia = (await hrefs('黃金背魔鳥')).find((r) => /無人島動物/.test(r.sub));
+    push('命令面板：無人島動物連到無人島頁 ?t=an&an=<名稱>（黃金背魔鳥）', ia && ia.href === 'tools/island/?t=an&an=黃金背魔鳥', ia && ia.href);
+    const old = (await hrefs('綿羊')).find((r) => /無人島動物/.test(r.sub));
+    push('  打社群舊名也找得到、顯示的是台服官方名（綿羊→迷途羔羊）', old && old.nm === '迷途羔羊' && old.href === 'tools/island/?t=an&an=迷途羔羊', old && `${old.nm} ${old.href}`);
   } else push('命令面板輸入框存在', false, '(找不到 #sgt-nav-input)');
 }
 
@@ -324,6 +329,23 @@ const press = (key, target) => {
   push('  天氣頁開頁時用 GROUPS 找 ?zone= 屬於哪一組（不在裡面的圖會被忽略，所以索引只能收 GROUPS 的）',
     /GROUPS\[k\]\.zones\.some\(z => z\.mapId === zone\)/.test(wHtml), '');
   push('  技能、天氣也排在大類別區之前', ['技能', '天氣'].every((l) => tIdx(l) >= 0 && tIdx(l) < tIdx('成就')));
+  /* 無人島動物：每一筆的參數只有 t=an 與 an=<顯示名>，43 隻都收、別名＝island-animals.json 的 aliases（舊名） */
+  const IA = JSON.parse(readFileSync(join(ROOT, 'data/island-animals.json'), 'utf8')).data;
+  const iaRows = rowsOf('無人島動物');
+  const badIa = iaRows.filter((r) => {
+    const p = P(r[2]); const a = IA.find((x) => x.name === r[0]);
+    return !a || [...p.keys()].join() !== 't,an' || p.get('t') !== 'an' || p.get('an') !== r[0] ||
+      JSON.stringify(r[3] || []) !== JSON.stringify((a.aliases || []).filter((x) => x !== a.name));
+  });
+  push('索引：無人島動物帶 qs、43 隻都收、每筆 ?t=an&an= 是那隻的台服名、別名＝社群舊名', SI.types[tIdx('無人島動物')]?.qs === true &&
+    iaRows.length === IA.length && badIa.length === 0 && tIdx('無人島動物') < tIdx('成就'),
+    badIa.slice(0, 3).map((r) => r[0] + '→' + r[2]).join('、') || `${iaRows.length} 隻（含別名 ${iaRows.filter((r) => r[3]).length}）`);
+  const iHtml = readFileSync(join(ROOT, 'tools/island/index.html'), 'utf8');
+  const rAn = iHtml.slice(iHtml.indexOf('function renderAn()'), iHtml.indexOf('function renderAn()') + 1500);
+  push('  無人島頁讀 ?an= 填進搜尋框，而且名稱（或舊名）完全相同的排第一（陸行鳥／黑陸行鳥這種 7 隻）',
+    /p\.get\('an'\)\) \$\('anSearch'\)\.value = p\.get\('an'\)/.test(iHtml) &&
+    /sort\(\(a, b\) => \{\s*if \(exact\(a\) !== exact\(b\)\) return exact\(a\) \? -1 : 1;/.test(rAn) &&
+    /sgtFold\(a\.name\) === q \|\| \(a\.aliases \|\| \[\]\)\.some\(\(n\) => sgtFold\(n\) === q\)/.test(rAn), '');
 }
 
 push('全程無 console error', errors.length === 0, errors.slice(0, 1).join('') || '乾淨');

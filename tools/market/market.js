@@ -867,6 +867,51 @@
         esc(na.slice(0, 3).join('、')) + (na.length > 3 ? ' 等' : '') + '</div>' : '');
   }
 
+  /* ===================== 收藏標示（2026-12-14，第八輪 ①）=====================
+     這件是收藏品時（坐騎笛、樂譜、寵物道具、幻卡…），物品詳情的標題下多一行「你有沒有」，連到那一格。
+     對照表 data/collection-items.json 由 scripts/build-collection-items.mjs 走共用的
+     collection-owners.mjs 產生（只收台服已開放的格）；進度一律經 CollectionOwned 讀，不自己拼 localStorage。
+     第一次打開詳情才載（gzip 12KB），之後共用同一個 Promise。載不到就不顯示這一行——
+     這行是附加資訊，不顯示不等於宣稱「不是收藏品」。
+     一件道具解鎖好幾格（只有表情，9 件）時鍵是陣列：全標了＝已有、標了一部分照實講幾個，連到第一格。 */
+  var collItemsP = null;
+  function loadCollItems() {
+    if (!collItemsP) {
+      collItemsP = fetch('../../data/collection-items.json')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return collItemsP;
+  }
+  async function renderColl(id) {
+    var J = await loadCollItems();
+    if (currentDetailId !== id) return;
+    var el = document.getElementById('dColl');
+    if (!el) return;
+    var r = J && J.items && J.items[id];
+    var c = r && J.cols[r[0]];
+    if (!c) { el.hidden = true; el.innerHTML = ''; return; }
+    var keys = Array.isArray(r[1]) ? r[1] : [r[1]];
+    var owned = window.CollectionOwned ? window.CollectionOwned.read(c.sk) : new Set();
+    var n = keys.filter(function (k) { return owned.has(String(k)); }).length;
+    var have = n === keys.length;
+    var many = keys.length > 1 ? '（這件解鎖 ' + keys.length + ' 個' + esc(c.lb) + '）' : '';
+    var link = '<a href="../../' + esc(c.p) + '?id=' + encodeURIComponent(keys[0]) + '" title="到' + esc(c.lb) + '頁看這一格">' +
+      (have ? '看那一格 →' : '到' + esc(c.lb) + '頁標記 →') + '</a>';
+    el.className = 'detail-coll' + (have ? ' have' : '');
+    el.innerHTML = have
+      ? '<span><span class="ck">✓</span> ' + esc(c.lb) + '收藏品・已有' + many + '</span>' + link
+      : n > 0
+        ? '<span>🧩 ' + esc(c.lb) + '收藏品・這件解鎖 ' + keys.length + ' 個' + esc(c.lb) + '，你標了 <b>' + n + '</b> 個</span>' + link
+        : '<span>🧩 ' + esc(c.lb) + '收藏品・<b>你還沒有</b>' + many + '</span>' + link;
+    el.hidden = false;
+  }
+  // 從收藏頁標完按上一頁回來（bfcache 不會重跑程式）、或另一個分頁改了進度，只重畫這一行
+  window.addEventListener('pageshow', function (e) { if (e.persisted && currentDetailId) renderColl(currentDetailId); });
+  window.addEventListener('storage', function (e) {
+    if (currentDetailId && (!e.key || /^ffxiv_.*_owned$/.test(e.key))) renderColl(currentDetailId);
+  });
+
   async function showDetail(id) {
     currentDetailId = id;
     var it = itemById.get(id);
@@ -876,8 +921,10 @@
       '<div class="detail-head">' +
       '<img class="item-icon" src="' + iconUrl(it) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
       '<div><div class="detail-title">' + esc(it.name) + '</div>' +
-      '<div class="detail-sub">' + esc(it.category || '') + ' · 物品 #' + it.id + ' · 採購範圍：' + esc(scopeLabel()) + '</div></div></div>' +
+      '<div class="detail-sub">' + esc(it.category || '') + ' · 物品 #' + it.id + ' · 採購範圍：' + esc(scopeLabel()) + '</div>' +
+      '<div class="detail-coll" id="dColl" hidden></div></div></div>' +
       simBtnHtml(id);
+    renderColl(id);
 
     if (!it.marketable) {
       /* 不可交易＝要自己去弄。站內好幾頁連到 ?item= 時刻意不限定可交易（10-03o：「市場頁會展開取得管道」），

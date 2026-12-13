@@ -211,6 +211,24 @@ async function main() {
     types.push({ label: "天氣", path: "tools/weather/", qs: true });
     for (const [id, name] of zones) rows.push([name, ti, qs({ zone: id })]);
     report.push(`天氣地區 ${zones.length}`);
+
+    /* 無人島動物（2026-12-14，第八輪 ②）：12-13 起動物可以 ⭐ 追蹤、有出現提醒，但打「黃金背魔鳥」搜不到。
+       深連結＝無人島頁的 ?t=an&an=<動物名>（「現在能做什麼」連過去也是這條；那頁把名字填進搜尋框，
+       名稱完全相同的排第一）。名字取台服客戶端 BNpcName（build-island.mjs），社群舊名放第 4 欄當別名——
+       搜「綿羊」找得到「迷途羔羊」，同收藏頁。 */
+    const ia = JSON.parse(await readFile(join(DATA, "island-animals.json"), "utf8")).data;
+    ti = types.length;
+    types.push({ label: "無人島動物", path: "tools/island/", qs: true });
+    let nIa = 0, alIa = 0;
+    for (const a of ia) {
+      if (!isTw(a.name)) continue;
+      const al = (a.aliases || []).filter((x) => isTw(x) && x !== a.name);
+      const key = qs({ t: "an", an: a.name });
+      if (al.length) { rows.push([a.name, ti, key, al]); alIa++; } else rows.push([a.name, ti, key]);
+      nIa++;
+    }
+    if (nIa < 40) { console.error(`✗ 無人島動物只收到 ${nIa} 隻（應為 43），island-animals.json 可能壞了`); process.exit(1); }
+    report.push(`無人島動物 ${nIa}（含別名 ${alIa}）`);
   }
 
   for (const s of TAIL_SOURCES) await addSource(s);

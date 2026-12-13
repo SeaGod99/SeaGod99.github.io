@@ -16,7 +16,7 @@
 // 用法：
 //   import { loadCollectionOwners } from "./lib/collection-owners.mjs";
 //   const owner = await loadCollectionOwners({ root: ROOT, offline });
-//   owner.get(itemId)  // → { collection, label, path, storageKey, key, name, patch } 或 undefined
+//   owner.get(itemId)  // → { collection, label, path, storageKey, key, name, patch, all } 或 undefined
 //
 // 不收的：成就、討伐筆記這類不是「一件道具解鎖一格」的。
 //
@@ -24,6 +24,13 @@
 //   **就是**樣式書的道具 id（44/44，名稱也逐字相同）——只是欄位不叫 itemId。所以那之前貨幣頁、
 //   金碟頁、市場頁用途區的收藏缺口都沒算髮型，副本圖鑑則自己抄了一份對照（現在也改吃這份）。
 //   沒有 itemId 欄位的圖鑑用 `itemOf` 指明道具 id 在哪一欄。
+//
+// ⚠ **一件道具解鎖好幾格**（2026-12-14 量到：只有表情，已開放的 9 件——「演技教材・雀躍」一次給
+//   雀躍 1～5、四色陸行鳥之筆、戰隊演武正／逆…）：`key`／`name`／`patch` 是**資料裡最後一格**
+//   （歷來如此，金碟、貨幣、用途區、NPC 商店目錄、副本圖鑑的資料都是照它產的，不動它）；
+//   **`all` 是全部的格** `[{ key, name, patch }]`（依資料順序）。只看 `key` 判斷「有沒有」的話，
+//   標了雀躍 1 沒標雀躍 5 的人會被說成「還沒有」——新寫的請用 `all`（市場頁物品詳情的
+//   `build-collection-items.mjs` 已改用）。
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -57,7 +64,10 @@ export async function loadCollectionOwners({ root, offline = false } = {}) {
     for (const e of db) {
       const itemId = c.itemOf ? c.itemOf(e) : e.itemId;
       if (!itemId) continue;
-      owner.set(itemId, { collection: c.file, label: c.label, path: c.path, storageKey: c.storageKey, key: c.keyOf(e), name: e.name, patch: e.patch ?? null });
+      const cell = { key: c.keyOf(e), name: e.name, patch: e.patch ?? null };
+      const prev = owner.get(itemId);
+      const all = prev && prev.path === c.path ? [...prev.all, cell] : [cell];
+      owner.set(itemId, { collection: c.file, label: c.label, path: c.path, storageKey: c.storageKey, ...cell, all });
     }
   }
   const cardMap = await loadCardMap({ root, cache: join(root, "out_data/cache/tt-card-items.json"), offline });
@@ -66,7 +76,8 @@ export async function loadCollectionOwners({ root, offline = false } = {}) {
   for (const [card, itemId] of cardMap.cardToItem) {
     const c = triadById.get(card);
     if (!c) continue;
-    owner.set(itemId, { collection: TRIAD.file, label: TRIAD.label, path: TRIAD.path, storageKey: TRIAD.storageKey, key: TRIAD.keyOf(c), name: c.name, patch: c.patch ?? null });
+    const cell = { key: TRIAD.keyOf(c), name: c.name, patch: c.patch ?? null };
+    owner.set(itemId, { collection: TRIAD.file, label: TRIAD.label, path: TRIAD.path, storageKey: TRIAD.storageKey, ...cell, all: [cell] });
   }
   return owner;
 }

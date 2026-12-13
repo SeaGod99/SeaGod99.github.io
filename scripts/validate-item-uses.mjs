@@ -11,6 +11,11 @@
 //   ④ 查不到時要講清楚查了什麼、**沒查什麼**（分解、精選、專家交納本站沒有資料）。
 //   ⑤ 兩個入口都要有：節點視窗（搜尋結果點進去）與單品詳情（?item=／#item= 深連結）。
 //      單品詳情遇到不可交易的物品先前只印一行「無法交易」，站內連過來是空頁——現在要有取得管道＋用途。
+//   ⑨ 收藏標示（2026-12-14，第八輪 ①；改完 build-collection-items.mjs、data/collection-items.json
+//      或 market.js 的 renderColl() 必跑）：物品詳情標題下的「這是收藏品・你有沒有」。
+//      對照表要與共用表逐筆一致（其他 7 本由收藏資料重算；幻卡要對得到卡、道具名含卡名——
+//      CI 沒有幻卡道具快取，不能直接叫 loadCollectionOwners）、只收台服已開放的格、標一件就變「已有」、
+//      寵物的數字鍵認得、不是收藏品不長那一行、另一個分頁改了（storage）或按上一頁回來（pageshow）會重畫。
 //
 // 相依：jsdom（npm i jsdom --no-save）
 // 執行（repo 根目錄）：node scripts/validate-item-uses.mjs
@@ -430,6 +435,111 @@ if (inMissingShard) {
   } else push("  混著常駐的一組：只在季節活動那幾處後面標", true, "目前資料沒有這種組合，略過");
   const { doc: d3 } = await boot("#item=21172");
   push("  常駐 NPC（成就幣的喬納森）不註明", !usesFold(d3, "#dUses")?.querySelector(".use-ev"));
+}
+
+// ── ⑨ 收藏標示 ─────────────────────────────────────────
+{
+  const CI = rj("data/collection-items.json");
+  const gp = rj("data/_meta.json").gamePatch;
+  const pnum = (p) => { const m = p == null ? null : String(p).match(/^(\d+)\.(\d+)/); return m ? parseFloat(`${m[1]}.${m[2].padEnd(2, "0")}`) : null; };
+  const released = (p) => { const v = pnum(p), g = pnum(gp); return v == null || g == null || v <= g; };
+  const ALL = [...COLLECTIONS, TRIAD];
+  // 時尚配飾與臉部配件在共用表是兩筆、共用同一頁同一個存檔鍵，所以按頁面去重再比
+  const colOk = CI.cols.length === new Set(ALL.map((x) => x.path)).size && CI.cols.every((c) => {
+    const t = ALL.find((x) => x.path === c.p);
+    return t && t.storageKey === c.sk && t.label === c.lb;
+  });
+  push("⑨ 收藏標示：每本圖鑑的存檔鍵與名稱＝共用對照表（collection-owners.mjs）", colOk,
+    CI.cols.map((c) => c.lb).join("、"));
+  // 其他 7 本：照共用表的 keyOf／itemOf 由收藏資料重算，兩個方向逐筆比。
+  // 一件道具解鎖好幾格（表情）要**全部**收，不可以只留一格（共用表的 `key` 只記最後一格，見 collection-owners.mjs 檔頭）
+  const want = new Map();
+  for (const c of COLLECTIONS) {
+    for (const e of rj(`data/${c.file}.json`).data || []) {
+      const iid = c.itemOf ? c.itemOf(e) : e.itemId;
+      if (!iid || !released(e.patch)) continue;
+      if (!want.has(iid)) want.set(iid, [c.path, []]);
+      want.get(iid)[1].push(String(c.keyOf(e)));
+    }
+  }
+  const got = new Map();
+  for (const [id, [ci, k]] of Object.entries(CI.items)) if (CI.cols[ci].p !== TRIAD.path) got.set(+id, [CI.cols[ci].p, [].concat(k).map(String)]);
+  const diff = [...want].filter(([id, v]) => String(got.get(id)) !== String(v)).concat([...got].filter(([id]) => !want.has(id)));
+  push("  坐騎／寵物／樂譜…7 本：對照表與收藏資料重算的結果逐筆相同（只收台服已開放的格）", diff.length === 0 && got.size > 1900,
+    diff.length ? diff.slice(0, 3).map(([id, v]) => `#${id} ${v}／${got.get(id)}`).join("；") : `${got.size} 件`);
+  const cards = new Map((rj("data/triple-triad.json").data || []).map((c) => [c.id, c]));
+  const mkName = new Map(rj("data/items-market.json").data.map((r) => [r[0], r[1]]));
+  const triad = Object.entries(CI.items).filter(([, [ci]]) => CI.cols[ci].p === TRIAD.path);
+  const badT = triad.filter(([id, [, k]]) => {
+    const c = cards.get(Number(String(k).replace(/^id:/, "")));
+    return !c || !released(c.patch) || !String(mkName.get(+id) || "").includes(c.name);
+  });
+  push("  幻卡：每件都對得到台服已開放的卡，而且道具名含卡名", triad.length > 400 && badT.length === 0,
+    badT.length ? badT.slice(0, 3).map(([id]) => "#" + id).join("、") : `${triad.length} 張`);
+
+  const colOf = (path) => CI.cols.findIndex((c) => c.p === path);
+  const mkRows = rj("data/items-market.json").data;
+  const pick = (path, tradable) => mkRows.find((r) => CI.items[r[0]] && CI.items[r[0]][0] === colOf(path) && !!r[4] === tradable && old(r[5]));
+  const mount = pick("collections/mounts/", false);   // 不可交易的路徑（取得管道那條）
+  const pet = pick("minions/", true);                  // 可交易的路徑（市場報價那條，innerHTML 會整段重組）
+  const plain = mkRows.find((r) => r[4] && !CI.items[r[0]] && old(r[5]) && isTw(r[1]));
+  const multiN = Object.values(CI.items).filter((v) => Array.isArray(v[1])).length;
+  push("  一件解鎖好幾格的道具全部的格都收了（演技教材・雀躍＝雀躍 1～5）", multiN >= 9 && Array.isArray(CI.items[40357]?.[1]) &&
+    CI.items[40357][1].length === 5, `${multiN} 件；雀躍 ${JSON.stringify(CI.items[40357])}`);
+  const line = (doc) => doc.getElementById("dColl");
+  {
+    const { doc } = await boot("#item=" + mount[0]);
+    const el = line(doc), a = el && el.querySelector("a");
+    const k = CI.items[mount[0]][1];
+    push("  不可交易的收藏品（" + mount[1] + "）：標題下寫「坐騎收藏品・你還沒有」，連到坐騎頁那一格",
+      el && !el.hidden && /坐騎收藏品・你還沒有/.test(el.textContent) && !el.classList.contains("have") &&
+      a && a.getAttribute("href") === "../../collections/mounts/?id=" + encodeURIComponent(k), el && el.outerHTML.slice(0, 200));
+  }
+  {
+    const { doc, window } = await boot("#item=" + mount[0], { ls: { ffxiv_mounts_owned: JSON.stringify([CI.items[mount[0]][1]]) } });
+    const el = line(doc);
+    push("  標了那一格就變「✓ 坐騎收藏品・已有」（降對比、不只靠顏色）",
+      el && !el.hidden && el.classList.contains("have") && /✓ 坐騎收藏品・已有/.test(el.textContent) && !/還沒有/.test(el.textContent), el && el.textContent);
+  }
+  {
+    const pk = CI.items[pet[0]][1];
+    const { doc } = await boot("#item=" + pet[0], { ls: { ffxiv_minions_owned: JSON.stringify([Number(pk)]) } });
+    const el = line(doc);
+    push("  寵物頁存純數字也認得；可交易的物品（報價區整段重組 innerHTML 之後）這一行還在",
+      el && !el.hidden && /寵物收藏品・已有/.test(el.textContent), `${pet[1]}：${el && el.textContent}`);
+  }
+  {
+    const ks = CI.items[40357][1];
+    let { doc } = await boot("#item=40357");
+    const none = line(doc).textContent;
+    ({ doc } = await boot("#item=40357", { ls: { ffxiv_emotes_owned: JSON.stringify(ks.slice(0, 2)) } }));
+    const part = line(doc);
+    ({ doc } = await boot("#item=40357", { ls: { ffxiv_emotes_owned: JSON.stringify(ks) } }));
+    const all = line(doc);
+    push("  一件解鎖 5 個表情：沒標＝你還沒有；標了 2 個＝照實講「你標了 2 個」（不算已有）；全標＝已有；連到第一格",
+      /你還沒有（這件解鎖 5 個表情）/.test(none) && /這件解鎖 5 個表情，你標了 2 個/.test(part.textContent) && !part.classList.contains("have") &&
+      all.classList.contains("have") && /已有（這件解鎖 5 個表情）/.test(all.textContent) &&
+      all.querySelector("a").getAttribute("href") === "../../collections/emotes/?id=" + encodeURIComponent(ks[0]),
+      `沒標「${none}」／標 2「${part.textContent}」／全標「${all.textContent}」`);
+  }
+  {
+    const { doc } = await boot("#item=" + plain[0]);
+    const el = line(doc);
+    push("  不是收藏品的物品（" + plain[1] + "）不長那一行", el && el.hidden && !el.textContent.trim(), el && el.outerHTML);
+  }
+  {
+    const { doc, window } = await boot("#item=" + mount[0]);
+    window.localStorage.setItem("ffxiv_mounts_owned", JSON.stringify([CI.items[mount[0]][1]]));
+    window.dispatchEvent(new window.StorageEvent("storage", { key: "ffxiv_mounts_owned" }));
+    await new Promise((r) => setTimeout(r, 50));
+    const afterStorage = line(doc).textContent;
+    window.localStorage.setItem("ffxiv_mounts_owned", "[]");
+    const ev = new window.Event("pageshow"); ev.persisted = true;
+    window.dispatchEvent(ev);
+    await new Promise((r) => setTimeout(r, 50));
+    push("  另一個分頁標了（storage）、或從收藏頁按上一頁回來（pageshow persisted）都會重畫這一行",
+      /已有/.test(afterStorage) && /你還沒有/.test(line(doc).textContent), `storage 後「${afterStorage}」`);
+  }
 }
 
 // ── 報告 ──
