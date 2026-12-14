@@ -381,7 +381,7 @@ async function openWith(query, ls = {}) {
     skAt.set(c.path, c.storageKey);
   }
   const collItems = Object.entries(drops.items).filter(([, it]) => it[2]);
-  const dead = collItems.filter(([, it]) => !keysAt.get(it[2])?.has(String(it[3])));
+  const dead = collItems.filter(([, it]) => ![].concat(it[3]).every((k) => keysAt.get(it[2])?.has(String(k))));   // 陣列＝一件解鎖好幾格
   push('收藏缺口：每個收藏連結都對得到收藏頁真的有、台服已開放的那一格', collItems.length > 400 && dead.length === 0,
     dead.slice(0, 4).map(([id, it]) => `${id} ${it[0]} → ${it[2]}?id=${it[3]}`).join('、') || `${collItems.length} 件`);
   const badSk = Object.entries(drops.sk || {}).filter(([p, sk]) => skAt.get(p) !== sk);
@@ -398,7 +398,7 @@ async function openWith(query, ls = {}) {
   // 挑一個掉兩件以上收藏、其中有坐騎的副本
   const D = withColl.find((d) => collOf(d).length >= 2 && collOf(d).some((i) => drops.items[i][2] === 'collections/mounts/'));
   const its = collOf(D).map((i) => drops.items[i]);
-  const lsOf = (list) => { const o = {}; list.forEach((it) => { const sk = drops.sk[it[2]]; (o[sk] = o[sk] || []).push(it[3]); }); return o; };
+  const lsOf = (list) => { const o = {}; list.forEach((it) => { const sk = drops.sk[it[2]]; (o[sk] = o[sk] || []).push(...[].concat(it[3])); }); return o; };   // it[3] 是陣列＝一件解鎖好幾格
   const sumText = (r) => (r.doc.querySelector('details.drops summary .coll') || { textContent: '' }).textContent;
 
   const a = await openWith('?id=' + encodeURIComponent('duty:' + D.id));
@@ -428,7 +428,7 @@ async function openWith(query, ls = {}) {
   push('  「還有我沒收的收藏」沒有進度時＝全部，並講明「沒有讀到任何收藏進度」', n0.doc.querySelectorAll('.duty').length === withColl.length &&
     !n0.doc.getElementById('ownNote').hidden, `${n0.doc.querySelectorAll('.duty').length} 張`);
   const ownAll = lsOf(its);
-  const expectNeed = withColl.filter((d) => collOf(d).some((i) => { const it = drops.items[i]; return !(ownAll[drops.sk[it[2]]] || []).includes(it[3]); })).length;
+  const expectNeed = withColl.filter((d) => collOf(d).some((i) => { const it = drops.items[i]; return ![].concat(it[3]).some((k) => (ownAll[drops.sk[it[2]]] || []).includes(k)); })).length;
   const n1 = await openWith('?c=need', ownAll);
   push('  收齊一個副本後少掉它（以及收藏品被它涵蓋的副本），提示收起來', n1.doc.querySelectorAll('.duty').length === expectNeed && expectNeed < withColl.length &&
     n1.doc.getElementById('ownNote').hidden, `${withColl.length} → ${n1.doc.querySelectorAll('.duty').length}（預期 ${expectNeed}）`);

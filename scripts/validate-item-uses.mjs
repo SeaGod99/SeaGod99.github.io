@@ -155,7 +155,7 @@ const JS = read("tools/market/market.js");
   }
   keysOf.set(TRIAD.storageKey, new Set(rj("data/triple-triad.json").data.map((e) => String(TRIAD.keyOf(e)))));
   const colRows = [...USES].flatMap(([id, { u }]) => (u.x || []).filter((r) => r[6]).map((r) => [id, r]));
-  const badOwn = colRows.filter(([, r]) => !keysOf.get(r[6].sk)?.has(String(r[6].k)) || !r[6].path || !r[6].label);
+  const badOwn = colRows.filter(([, r]) => ![].concat(r[6].k).every((k) => keysOf.get(r[6].sk)?.has(String(k))) || !r[6].path || !r[6].label);   // 陣列＝一件解鎖好幾格
   push("⑥ 兌換列的收藏對應都對得到那本圖鑑真的有的一格", colRows.length >= 150 && badOwn.length === 0,
     badOwn.length ? badOwn.slice(0, 3).map(([id, r]) => `${id}→${r[0]}(${r[6].sk}/${r[6].k})`).join("、") : `${colRows.length} 筆`);
   const notCol = [...USES.values()].flatMap(({ u }) => u.x || []).filter((r) => !r[6]).length;
@@ -395,7 +395,7 @@ if (inMissingShard) {
 
   // 全部都有 → 「你都有了」、不列連結
   const ls = {};
-  for (const r of best.values()) { const s = ls[r[6].sk] ? JSON.parse(ls[r[6].sk]) : []; s.push(r[6].k); ls[r[6].sk] = JSON.stringify(s); }
+  for (const r of best.values()) { const s = ls[r[6].sk] ? JSON.parse(ls[r[6].sk]) : []; s.push(...[].concat(r[6].k)); ls[r[6].sk] = JSON.stringify(s); }
   ({ doc } = await boot("#item=21172", { ls }));
   f = usesFold(doc, "#dUses");
   push("  全部都有 → 摘要寫「你都有了」、摘要行寫「收藏已收齊」、不列缺件連結", /你都有了/.test(gap()) && /收藏已收齊/.test(sumOf(f)) && !f.querySelector("a.use-gap-chip"));

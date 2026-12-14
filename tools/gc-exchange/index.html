@@ -634,7 +634,7 @@
     var o = x.own;
     return '<li>' +
       (x.icon ? '<img class="gap-ico" src="' + ICON_CDN + esc(x.icon) + '" width="24" height="24" alt="" loading="lazy" decoding="async" onerror="this.style.visibility=\'hidden\'">' : '<span></span>') +
-      '<span><a class="gap-name" href="../../' + esc(o.path) + '?id=' + encodeURIComponent(o.k) + '" title="到收藏頁看這一格（取得方式、標記已有）">' + esc(x.name) + '</a>' +
+      '<span><a class="gap-name" href="../../' + esc(o.path) + '?id=' + encodeURIComponent(CollectionOwned.firstKey(o.k)) + '" title="到收藏頁看這一格（取得方式、標記已有）">' + esc(x.name) + '</a>' +
         (x.rank ? ' <span class="gap-tag">軍銜 ' + x.rank + '</span>' : '') +
         (x.count > 1 ? ' <span class="gap-tag">×' + x.count + '</span>' : '') + '</span>' +
       '<span class="gap-cost">' + num(x.cost) + '</span></li>';
@@ -651,7 +651,7 @@
       if (!sets[o.sk]) sets[o.sk] = CollectionOwned.read(o.sk);   // assets/js/collection-owned.js
       var g = byLabel[o.label] || (byLabel[o.label] = { label: o.label, path: o.path, sk: o.sk, total: 0, need: [], cost: 0 });
       g.total++;
-      if (!sets[o.sk].has(String(o.k))) { g.need.push(x); g.cost += x.cost; }
+      if (!CollectionOwned.has(sets[o.sk], o.k)) { g.need.push(x); g.cost += x.cost; }   // k 是陣列＝任何一格標了就算有
     });
     var rankOf = function (l) { var i = GAP_ORDER.indexOf(l); return i < 0 ? 99 : i; };
     var groups = Object.keys(byLabel).map(function (k) { return byLabel[k]; })

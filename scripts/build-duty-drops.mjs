@@ -55,7 +55,7 @@ async function main() {
     if (!CATS.includes(o.label)) throw new Error(`收藏分類「${o.label}」不在 CATS 裡（${o.collection}）——先決定它在副本圖鑑排第幾`);
     if (skOf[o.path] && skOf[o.path] !== o.storageKey) throw new Error(`${o.path} 有兩個 storageKey：${skOf[o.path]}／${o.storageKey}`);
     skOf[o.path] = o.storageKey;
-    link.set(iid, [o.label, o.path, o.key]);
+    link.set(iid, [o.label, o.path, o.ownKey]);   // 一件解鎖好幾格＝陣列（collection-owners.mjs 檔頭）
   }
 
   const om = decode(readFileSync(join(ROOT, "out_data", "obtainable-methods.msgpack")));

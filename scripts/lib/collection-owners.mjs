@@ -31,6 +31,10 @@
 //   **`all` 是全部的格** `[{ key, name, patch }]`（依資料順序）。只看 `key` 判斷「有沒有」的話，
 //   標了雀躍 1 沒標雀躍 5 的人會被說成「還沒有」——新寫的請用 `all`（市場頁物品詳情的
 //   `build-collection-items.mjs` 已改用）。
+//   **寫進前端資料的鍵用 `ownKey`**（2026-12-14 第八輪 §5-4）：台服已開放的格只有一格＝字串、
+//   好幾格＝陣列（依資料順序）。前端 `CollectionOwned` 的 `has()` 遇到陣列＝**任何一格標了就算有**
+//   （用了道具就全部解鎖，使用者只是沒逐格標——兌換清單問的是「還要不要換」，標了看書的人不該被叫去
+//   再換一本），連結用 `CollectionOwned.firstKey()`。金碟、貨幣變現、用途層、NPC 商店目錄、副本掉落都走它。
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -54,7 +58,7 @@ export const COLLECTIONS = [
 export const TRIAD = { file: "triple-triad", label: "幻卡", path: "collections/triple-triad/", storageKey: "ffxiv_triadcards_owned", keyOf: (c) => "id:" + c.id };
 
 /**
- * @returns Map<itemId, { collection, label, path, storageKey, key, name, patch }>
+ * @returns Map<itemId, { collection, label, path, storageKey, key, name, patch, all, ownKey }>
  */
 export async function loadCollectionOwners({ root, offline = false } = {}) {
   const DATA = join(root, "data");
@@ -79,8 +83,18 @@ export async function loadCollectionOwners({ root, offline = false } = {}) {
     const cell = { key: TRIAD.keyOf(c), name: c.name, patch: c.patch ?? null };
     owner.set(itemId, { collection: TRIAD.file, label: TRIAD.label, path: TRIAD.path, storageKey: TRIAD.storageKey, ...cell, all: [cell] });
   }
+  // ownKey：台服已開放的格（patch ≤ gamePatch）的鍵；一格＝字串、好幾格＝陣列。一格都沒開放的照舊給 key
+  const gp = JSON.parse(await readFile(join(DATA, "_meta.json"), "utf8")).gamePatch;
+  for (const o of owner.values()) {
+    const keys = o.all.filter((c) => isReleased(c.patch, gp)).map((c) => c.key);
+    o.ownKey = keys.length > 1 ? keys : keys.length ? keys[0] : o.key;
+  }
   return owner;
 }
 
-/** 前端用的精簡形狀（金碟頁與貨幣變現排行共用同一種 `own` 欄位） */
-export const ownField = (o) => ({ c: o.collection, label: o.label, path: o.path, sk: o.storageKey, k: o.key });
+const pnum = (p) => { const m = String(p ?? "").match(/^(\d+)\.(\d+)/); return m ? parseFloat(m[1] + "." + m[2].padEnd(2, "0")) : null; };
+/** patch 沒填的當成已開放（舊資料）；"7.25" 與 "7.3" 依小數比（7.25 < 7.30） */
+export const isReleased = (patch, gamePatch) => pnum(patch) == null || pnum(patch) <= pnum(gamePatch);
+
+/** 前端用的精簡形狀（金碟頁與貨幣變現排行共用同一種 `own` 欄位）。`k` 可能是陣列，見檔頭 */
+export const ownField = (o) => ({ c: o.collection, label: o.label, path: o.path, sk: o.storageKey, k: o.ownKey });

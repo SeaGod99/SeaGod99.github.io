@@ -200,7 +200,7 @@ async function main() {
       const o = owner.get(iid);
       if (!o || !released(o.patch) || own[iid]) continue;
       if (sk[o.path] && sk[o.path] !== o.storageKey) throw new Error(`${o.path} 有兩個 storageKey：${sk[o.path]}／${o.storageKey}`);
-      own[iid] = [o.path, o.key];
+      own[iid] = [o.path, o.ownKey];   // 一件解鎖好幾格＝陣列（collection-owners.mjs 檔頭）
       sk[o.path] = o.storageKey;
       lb[o.path] = o.label;
       if (!collStat.items.has(iid)) { collStat.items.add(iid); collStat.byLabel[o.label] = (collStat.byLabel[o.label] || 0) + 1; }

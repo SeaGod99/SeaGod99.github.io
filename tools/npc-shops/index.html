@@ -217,7 +217,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       var o = collOf(p[0]), have = o && hasColl(o);
       // 物品名連到市場查價：看到「這間店賣這個」之後最常問的就是「市場上多少」
       return '<a' + (have ? ' class="own"' : '') + ' href="../market/?item=' + p[0] + '">' + nm + '</a>' + qty +
-        (o ? ' <a class="coll-tag' + (have ? ' have' : '') + '" href="../../' + esc(o[0]) + '?id=' + encodeURIComponent(o[1]) + '"' +
+        (o ? ' <a class="coll-tag' + (have ? ' have' : '') + '" href="../../' + esc(o[0]) + '?id=' + encodeURIComponent(window.CollectionOwned.firstKey(o[1])) + '"' +
           ' title="到收藏頁看這一格' + (have ? '（你在本站勾過已有）' : '') + '">' +
           (have ? '✓ ' : '') + esc((DATA.lb && DATA.lb[o[0]]) || '收藏') + '・' + (have ? '已有' : '缺') + '</a>' : '');
     }).join(' ＋ ');

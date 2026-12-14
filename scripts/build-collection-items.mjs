@@ -29,7 +29,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { loadCollectionOwners } from "./lib/collection-owners.mjs";
+import { loadCollectionOwners, isReleased } from "./lib/collection-owners.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "data", "collection-items.json");
@@ -38,8 +38,7 @@ const OFFLINE = process.argv.includes("--offline");
 
 const owner = await loadCollectionOwners({ root: ROOT, offline: OFFLINE });
 const gp = JSON.parse(readFileSync(join(ROOT, "data", "_meta.json"), "utf8")).gamePatch;
-const pnum = (p) => { const m = String(p ?? "").match(/^(\d+)\.(\d+)/); return m ? parseFloat(m[1] + "." + m[2].padEnd(2, "0")) : null; };
-const released = (p) => pnum(p) == null || pnum(p) <= pnum(gp);
+const released = (p) => isReleased(p, gp);
 
 const cols = [], colIdx = new Map(), items = {};
 const byLabel = {};

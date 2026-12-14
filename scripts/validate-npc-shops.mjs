@@ -213,7 +213,8 @@ const cardOf = (doc, name) => [...doc.querySelectorAll(".npc-card")].find((c) =>
     sh.npcs.forEach((n) => n.s.forEach((s) => s.tr.forEach((t) => t.g.forEach(([i]) => sold.add(i)))));
     for (const [iid, [p, k]] of Object.entries(sh.own || {})) {
       total++;
-      if (!keysAt.get(p)?.has(String(k))) dead.push(`${sh.map}:${iid}→${p}?id=${k}`);
+      // k 是陣列＝一件解鎖好幾格（collection-owners.mjs 的 ownKey），每一格都要對得到
+      if (![].concat(k).every((x) => keysAt.get(p)?.has(String(x)))) dead.push(`${sh.map}:${iid}→${p}?id=${k}`);
       if (!sold.has(+iid)) notSold.push(`${sh.map}:${iid}`);
     }
     for (const [p, sk] of Object.entries(sh.sk || {})) if (skAt.get(p) !== sk || lbAt.get(p) !== sh.lb?.[p]) badSk.push(`${sh.map}:${p}`);
@@ -268,6 +269,19 @@ const cardOf = (doc, name) => [...doc.querySelectorAll(".npc-card")].find((c) =>
   const p = await boot("?m=" + plain.mapId + "&c=has");
   push("  沒賣收藏品的地圖選「只看賣收藏品」→ 講明這張圖沒有", /沒有賣收藏品/.test(p.doc.getElementById("bodyWrap").textContent), plain.map);
   push("  這幾條路徑都沒有 console error", [a, b, h, n0, n1, p].every((x) => x.errs.length === 0), [a, b, h, n0, n1, p].flatMap((x) => x.errs)[0] || "");
+
+  /* 一件解鎖好幾格（12-14）：蒼天街的「演技教材・看書」＝看書＋認真看書。只標其中一個也算有——
+     用了道具兩個都會解鎖；連結到第一格。只記最後一格的話，標了看書的人會被說成還缺 */
+  const bk = SHARDS.find((s) => s.own && s.own[30111]);
+  const bkTag = (d) => [...d.querySelectorAll(".tr-row")].find((r) => /演技教材・看書/.test(r.textContent))?.querySelector(".coll-tag");
+  if (bk) {
+    const k0 = await boot("?m=" + bk.mapId), k1 = await boot("?m=" + bk.mapId, { ffxiv_emotes_owned: ["id:207"] }), k2 = await boot("?m=" + bk.mapId, { ffxiv_emotes_owned: ["id:296"] });
+    const t0 = bkTag(k0.doc), t1 = bkTag(k1.doc), t2 = bkTag(k2.doc);
+    push("⑥ 一件解鎖好幾格：own 存全部的格；沒標＝缺、連第一格；只標看書或只標認真看書都算已有",
+      JSON.stringify(bk.own[30111][1]) === '["id:207","id:296"]' && !!t0 && !t0.classList.contains("have") &&
+      t0.getAttribute("href") === "../../collections/emotes/?id=id%3A207" && !!t1 && t1.classList.contains("have") && !!t2 && t2.classList.contains("have") &&
+      [k0, k1, k2].every((x) => x.errs.length === 0), `${bk.map}：${t0 && t0.getAttribute("href")}`);
+  } else push("⑥ 一件解鎖好幾格：own 存全部的格；沒標＝缺、連第一格；只標看書或只標認真看書都算已有", false, "找不到賣演技教材・看書的地圖");
 }
 
 // ── 報告 ──

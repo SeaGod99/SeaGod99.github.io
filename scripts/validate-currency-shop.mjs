@@ -109,13 +109,31 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
     keysOf.set(c.storageKey, s);
   }
   keysOf.set(TRIAD.storageKey, new Set(JSON.parse(read("data/triple-triad.json")).data.map((e) => String(TRIAD.keyOf(e)))));
-  const checkOwn = (rows, where) => rows.filter((x) => x.own && !(keysOf.get(x.own.sk)?.has(String(x.own.k)))).map((x) => `${where}:${x.name}(${x.own.sk}/${x.own.k})`);
+  // k 可能是陣列（一件解鎖好幾格，collection-owners.mjs 的 ownKey）：每一格都要對得到
+  const checkOwn = (rows, where) => rows.filter((x) => x.own && ![].concat(x.own.k).every((k) => keysOf.get(x.own.sk)?.has(String(k)))).map((x) => `${where}:${x.name}(${x.own.sk}/${x.own.k})`);
+  /* 反方向：拿收藏資料重算「這件道具解鎖哪些已開放的格」，與資料的 own.k 逐筆相同（一格＝字串、好幾格＝陣列）。
+     只驗「k 在圖鑑裡存在」的話，一件解鎖好幾格卻只記最後一格（2026-12-14 前的樣子）照樣全綠。幻卡走客戶端快取，這裡略過 */
+  const gpNum = (p) => { const m = String(p ?? "").match(/^(\d+)\.(\d+)/); return m ? parseFloat(m[1] + "." + m[2].padEnd(2, "0")) : null; };
+  const GP = gpNum(JSON.parse(read("data/_meta.json")).gamePatch);
+  const expectK = new Map();
+  for (const c of COLLECTIONS) for (const e of JSON.parse(read(`data/${c.file}.json`)).data) {
+    const iid = c.itemOf ? c.itemOf(e) : e.itemId;
+    if (!iid || (gpNum(e.patch) != null && gpNum(e.patch) > GP)) continue;
+    (expectK.get(iid) || expectK.set(iid, []).get(iid)).push(String(c.keyOf(e)));
+  }
+  const kOf = (ks) => JSON.stringify(ks.length > 1 ? ks : ks[0]);
+  const checkK = (rows, where) => rows.filter((x) => x.own && x.own.sk !== TRIAD.storageKey && expectK.has(x.id) && kOf(expectK.get(x.id)) !== JSON.stringify(x.own.k))
+    .map((x) => `${where}:${x.name} ${JSON.stringify(x.own.k)}≠${kOf(expectK.get(x.id))}`);
 
   const withCollect = CS.data.filter((c) => c.collect && c.collect.length);
   const coll = withCollect.flatMap((c) => c.collect);
   push("⑥ 換得到收藏品的貨幣 ≥ 30 種、收藏品 ≥ 300 筆", withCollect.length >= 30 && coll.length >= 300, `${withCollect.length} 種、${coll.length} 筆`);
   const badOwn = checkOwn(coll, "貨幣");
   push("⑥ 每筆 collect 的 own.sk／own.k 都對得到那本圖鑑真的有的一格", badOwn.length === 0, badOwn.slice(0, 3).join("、"));
+  const badK = checkK(coll, "貨幣");
+  const multi = coll.filter((x) => Array.isArray(x.own.k));
+  push("⑥ own.k 與收藏資料重算逐筆相同：一件解鎖好幾格的存全部已開放的格（演技教材・看書＝看書＋認真看書）", badK.length === 0 &&
+    multi.some((x) => x.id === 30111 && JSON.stringify(x.own.k) === '["id:207","id:296"]'), badK.slice(0, 3).join("、") || `${multi.length} 筆是陣列`);
   const badName = coll.filter((x) => !isTw(x.name) || !(x.cost > 0) || !x.own.path || !x.own.label);
   push("  collect 的名稱都過台服守門、單價 > 0、帶得出圖鑑頁", badName.length === 0, badName.slice(0, 3).map((x) => x.name).join("、"));
   const sorted = withCollect.every((c) => c.collect.every((x, i, a) => i === 0 || a[i - 1].cost / a[i - 1].count <= x.cost / x.count));
@@ -126,6 +144,8 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
   const badGs = checkOwn(gsOwn, "金碟");
   push("⑥ 金碟頁的收藏對應也走同一份（幻卡存檔鍵 ffxiv_triadcards_owned）", badGs.length === 0 && gsOwn.some((x) => x.own.sk === TRIAD.storageKey),
     badGs.slice(0, 3).join("、") || `${gsOwn.length} 筆`);
+  const badGsK = checkK(gsOwn, "金碟");
+  push("  金碟頁的 own.k 也與收藏資料重算相同", badGsK.length === 0, badGsK.slice(0, 3).join("、") || `${gsOwn.length} 筆`);
 
   /* 髮型（2026-12-13 補進共用對照表）：hairstyles.json 沒有 itemId 欄，它的 id 就是樣式書的道具 id。
      舊註解說「沒有解鎖道具 id 所以不收」，貨幣頁、金碟頁、市場頁用途區與補收藏因此都沒算髮型。
@@ -172,6 +192,21 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
   push("  數字鍵與字串鍵都認得、壞掉的存檔當成沒有進度",
     snap.has("ffxiv_minions_owned", "12") && snap.has("ffxiv_minions_owned", 34) && snap.has("ffxiv_mounts_owned", "id:7") &&
     !snap.has("ffxiv_mounts_owned", "id:8") && w.CollectionOwned.read("ffxiv_emotes_owned").size === 0 && w.CollectionOwned.read("ffxiv_nope").size === 0);
+  // 鍵是陣列（一件解鎖好幾格）：任何一格標了就算有；連結用第一格
+  const CO = w.CollectionOwned;
+  push("  鍵是陣列＝任何一格標了就算有、一格都沒標＝沒有；firstKey 給連結用的第一格",
+    snap.has("ffxiv_mounts_owned", ["id:1", "id:7"]) && !snap.has("ffxiv_mounts_owned", ["id:1", "id:2"]) &&
+    CO.has(CO.read("ffxiv_minions_owned"), [99, 34]) && !CO.has(CO.read("ffxiv_minions_owned"), [99]) &&
+    CO.firstKey(["id:207", "id:296"]) === "id:207" && CO.firstKey("id:7") === "id:7");
+  /* 頁面不准再直接 encodeURIComponent(資料的鍵) 或 read(sk).has(String(k))：k 是陣列時連結變成
+     "id%3A207%2Cid%3A296"（收藏頁找不到）、has 永遠 false（已有的算成缺）——兩種都不報錯 */
+  const rawK = [];
+  for (const [page] of [["tools/gc-exchange/index.html"], ["tools/gold-saucer/index.html"], ["tools/market/market.js"], ["tools/duty-codex/index.html"], ["tools/npc-shops/index.html"]]) {
+    const src = read(page);
+    for (const m of src.matchAll(/encodeURIComponent\((?:o\.k|it\.own\.k|r\[6\]\.k|it\[3\]|o\[1\])\)/g)) rawK.push(page + "：" + m[0]);
+    for (const m of src.matchAll(/\.has\(String\((?:o\.k|x\.own\.k|r\[6\]\.k)\)\)/g)) rawK.push(page + "：" + m[0]);
+  }
+  push("⑦ 5 頁的收藏連結都走 firstKey、判斷都走 CollectionOwned.has（鍵可能是陣列）", rawK.length === 0, rawK.slice(0, 3).join("；"));
 
   /* 市場頁「補收藏」的來源清單是另一份（它要掃整本圖鑑，不是逐件查對照）——存檔鍵要與共用對照表一致，
      髮型也要在（12-13 前因為同一個「沒有 itemId」的誤判而沒收） */
@@ -340,11 +375,11 @@ const key = (win, el, k) => el.dispatchEvent(new win.KeyboardEvent("keydown", { 
   // 從畫面上實際列出的挑（被版本閘門擋掉的不會出現）
   const a0 = doc.querySelector("#gapBody a.gap-name");
   const first = big.collect.find((x) => a0 && x.name === a0.textContent) || big.collect[0];
-  push("  名稱連到該收藏頁的 ?id=<那一格的鍵>", a0 && a0.getAttribute("href") === "../../" + first.own.path + "?id=" + encodeURIComponent(first.own.k),
+  push("  名稱連到該收藏頁的 ?id=<那一格的鍵>", a0 && a0.getAttribute("href") === "../../" + first.own.path + "?id=" + encodeURIComponent([].concat(first.own.k)[0]),
     a0 && a0.getAttribute("href"));
 
   // ② 標了一件：少一件、總價扣掉它的單價，那本不再被列為「沒讀到進度」
-  ({ doc } = await boot("?c=" + (big.ids || [big.id])[0], { [first.own.sk]: JSON.stringify([first.own.k]) }));
+  ({ doc } = await boot("?c=" + (big.ids || [big.id])[0], { [first.own.sk]: JSON.stringify([].concat(first.own.k)) }));
   const N1 = sumNum(doc, /還缺 (\d+) 件/), C1 = sumNum(doc, /全換要 (\d+)/);
   push("⑥ 在收藏頁標了一件 → 少一件、總價扣掉它的單價、清單不再列它", N1 === T - 1 && C1 === C0 - first.cost && lis() === T - 1 &&
     ![...doc.querySelectorAll("#gapBody a.gap-name")].some((a) => a.textContent === first.name), `${N0}→${N1}、${C0}→${C1}`);
@@ -361,10 +396,26 @@ const key = (win, el, k) => el.dispatchEvent(new win.KeyboardEvent("keydown", { 
 
   // ④ 全部標起來 → 「你都有了」
   const ls = {};
-  for (const x of big.collect) { const s = ls[x.own.sk] ? JSON.parse(ls[x.own.sk]) : []; s.push(x.own.k); ls[x.own.sk] = JSON.stringify(s); }
+  for (const x of big.collect) { const s = ls[x.own.sk] ? JSON.parse(ls[x.own.sk]) : []; s.push(...[].concat(x.own.k)); ls[x.own.sk] = JSON.stringify(s); }
   ({ doc } = await boot("?c=" + (big.ids || [big.id])[0], ls));
   push("⑥ 全部都有 → 摘要寫「你都有了」、各組標已收齊、沒有清單列", /你都有了/.test(doc.getElementById("gapSum").textContent) && lis() === 0 &&
     doc.querySelectorAll("#gapBody .gap-done").length === new Set(big.collect.map((x) => x.own.label)).size);
+
+  // ④b 一件解鎖好幾格（演技教材・看書＝看書＋認真看書）：只標了看書也算有——用了道具兩個都會解鎖，
+  //     標了看書的人不該被叫去再換一本；連結到第一格（看書）
+  const bookCur = CS.data.find((c) => (c.collect || []).some((x) => x.id === 30111));
+  if (bookCur) {
+    const q = "?c=" + (bookCur.ids || [bookCur.id])[0];
+    const bookLink = (d) => [...d.querySelectorAll("#gapBody a.gap-name")].find((a) => a.textContent === "演技教材・看書");
+    ({ doc } = await boot(q));
+    const l0 = bookLink(doc);
+    ({ doc } = await boot(q, { ffxiv_emotes_owned: JSON.stringify(["id:207"]) }));
+    const l1 = bookLink(doc);
+    ({ doc } = await boot(q, { ffxiv_emotes_owned: JSON.stringify(["id:296"]) }));
+    const l2 = bookLink(doc);
+    push("⑥ 一件解鎖好幾格：沒標＝缺、連到第一格（看書）；只標看書或只標認真看書都算有", !!l0 && l0.getAttribute("href") === "../../collections/emotes/?id=id%3A207" && !l1 && !l2,
+      `${bookCur.name}：${l0 && l0.getAttribute("href")}`);
+  } else push("⑥ 一件解鎖好幾格：沒標＝缺、連到第一格（看書）；只標看書或只標認真看書都算有", false, "找不到換得到演技教材・看書的貨幣");
 
   // ⑤ 展開狀態跨貨幣保留；沒有收藏品的貨幣、與「軍票怎麼賺」都不顯示
   ({ doc } = await boot("?c=" + (big.ids || [big.id])[0]));

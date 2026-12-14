@@ -241,7 +241,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       return '<tr class="' + (have ? 'have' : '') + '">' +
         '<td>' + (it.icon ? '<img class="i-icon" src="' + ICON_CDN + esc(it.icon) + '" alt="" loading="lazy">' : '') + '</td>' +
         '<td><span class="i-name">' + esc(it.name) + '</span>' +
-          (it.own ? ' <a class="own-tag' + (have ? ' have' : '') + '" href="../../' + esc(it.own.path) + '?id=' + encodeURIComponent(it.own.k) + '">' +
+          (it.own ? ' <a class="own-tag' + (have ? ' have' : '') + '" href="../../' + esc(it.own.path) + '?id=' + encodeURIComponent(CollectionOwned.firstKey(it.own.k)) + '">' +
             (have ? '✓ ' : '') + esc(it.own.label) + '</a>' : '') +
           '<div class="i-cat">' + esc(it.category || '—') + '</div></td>' +
         '<td class="cost">' + num(it.cost) + '</td>' +

@@ -2552,7 +2552,7 @@
       var hasOwn = function (o) {
         // 存檔鍵與格式由資料的 own.sk／own.k 決定（collection-owners.mjs），讀法在 assets/js/collection-owned.js
         if (!ownSets[o.sk]) ownSets[o.sk] = CollectionOwned.read(o.sk);
-        return ownSets[o.sk].has(String(o.k));
+        return CollectionOwned.has(ownSets[o.sk], o.k);   // k 是陣列（一件解鎖好幾格）＝任何一格標了就算有
       };
       var best = new Map();
       xs.forEach(function (r) { if (r[6]) { var b = best.get(r[0]); if (!b || r[2] < b[2]) best.set(r[0], r); } });
@@ -2574,7 +2574,7 @@
             : '<span class="use-done">你都有了 ✓</span>') + '</div>' +
           (miss.length ? (function () {
             var list = '<div class="use-gap-list">' + miss.map(function (r) {
-              return '<a class="use-gap-chip" href="../../' + esc(r[6].path) + '?id=' + encodeURIComponent(r[6].k) + '" title="到收藏頁看這一格">' +
+              return '<a class="use-gap-chip" href="../../' + esc(r[6].path) + '?id=' + encodeURIComponent(CollectionOwned.firstKey(r[6].k)) + '" title="到收藏頁看這一格">' +
                 esc(useItemName(r[0])) + ' <span class="use-sub">' + esc(r[6].label) + '・×' + r[2].toLocaleString() + '</span></a>';
             }).join('') + '</div>';
             // 缺很多件（成就幣 28 件）時一次攤開會佔掉整個手機畫面、把兌換清單推到很下面——收起來，摘要行照樣有數字

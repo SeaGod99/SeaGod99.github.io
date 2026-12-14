@@ -298,7 +298,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       if (it[2]) {
         var own = isColl(it) && hasIt(it);
         return '<a' + (own ? ' class="own" title="已有（本站收藏頁勾過）" aria-label="' + nm + '（已有）"' : '') +
-          ' href="../../' + esc(it[2]) + '?id=' + encodeURIComponent(it[3]) + '">' + nm + '</a>';
+          ' href="../../' + esc(it[2]) + '?id=' + encodeURIComponent(window.CollectionOwned.firstKey(it[3])) + '">' + nm + '</a>';
       }
       if (it[4]) return '<a href="../market/?item=' + iid + '" title="市場行情">' + nm + '</a>';
       return nm;
