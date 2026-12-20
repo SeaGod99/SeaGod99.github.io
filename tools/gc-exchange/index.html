@@ -78,6 +78,19 @@
     a.iname:hover { color: var(--accent); text-decoration: underline; }
     a.iname { display: inline-block; padding: 3px 0; }   /* 一行接一行的連結用真實 padding 撐高（CLAUDE.md） */
     .icat { color: var(--text-muted); font-size: 0.72rem; }
+    /* 複製物品名稱（符號與市場頁的 .node-copy 相同）。寬高寫死，⧉ 換成 ✓ 時版面不跳；
+       上下負 margin 吃掉儲存格自己的 padding，所以列高幾乎不變。觸控時是真實的 44×44 盒子，
+       不用 ::after 擴張層——一列接一列，擴張層會蓋到上下列（CLAUDE.md）。 */
+    .copy-name {
+      display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -4px 0;
+      vertical-align: middle; background: none; border: none; border-radius: 4px; padding: 0; cursor: pointer;
+      color: var(--text-muted); font-family: inherit; font-size: 0.85rem; line-height: 1; user-select: none;
+      transition: color var(--transition), background var(--transition);
+    }
+    .copy-name:hover { color: var(--gold); background: var(--bg-surface); }
+    .copy-name.done { color: var(--green); }
+    .copy-name.fail { color: var(--red); }
+    @media (pointer: coarse) { .copy-name { width: 44px; height: 44px; margin: -0.45rem 0; } }
     .per { font-weight: 700; color: var(--gold); }
     .top3 .per { color: var(--green); }
     .dimtxt { color: var(--text-muted); }
@@ -239,13 +252,14 @@
 </div>
 <div class="status" id="statusLine"></div>
 <div class="expert-note" id="expertNote" style="display:none"></div>
+<div class="vh" id="copyLive" role="status"></div>
 <div class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
   變現值 ＝ 參考價 ×（兌換數量 ÷ 成本）× 0.95（扣 5% 賣方交易稅）。查價範圍預設是市場頁設定的「我的伺服器」——東西只能賣在自己的伺服器。成本動輒數百的貨幣（軍票、詩學神典石）以「每 100」計，一次只花幾點的（雙色寶石）以「每 1」計。參考價優先採「近期成交均價」，無成交紀錄時退回「最低在架價」；實際入手金額另受價格波動影響。<br>
   日銷量低的物品可能久掛不出，建議優先挑「變現值高且日銷量 ≥ 1」的品項；日銷量不足 1 件／日的品項已自動沉到清單底部。大量拋售同一物品會壓低行情。<br>
   <b>軍票怎麼賺</b>分頁：軍需品調達任務依職業列出所有可能的交納品（2,516 件，全部有台服名），「每千 gil 軍票」＝買材料交納時的效率——自己採／自己做的話成本另計。<b>刻意不顯示「今天輪到哪一組」</b>：輪替與現實日期的對應沒有可靠來源，猜錯會整頁講錯東西，請對照遊戲內當天的指定。專家交納的軍票值只看裝備等級，與市價無關。<br>
-  <b>收藏缺口</b>：同一份商店表裡，這種貨幣換得到、而且是本站收藏圖鑑一格的東西（坐騎、寵物、樂譜、表情、鳥鞍、時尚配飾、幻卡；不論能不能交易），扣掉你在各收藏頁標記已有的。髮型沒有解鎖道具的對照，不列。<br>
+  <b>收藏缺口</b>：同一份商店表裡，這種貨幣換得到、而且是本站收藏圖鑑一格的東西（坐騎、寵物、樂譜、表情、髮型、鳥鞍、時尚配飾、幻卡；不論能不能交易），扣掉你在各收藏頁標記已有的。<br>
   品項清單來源：Teamcraft 商店表（已解開 SpecialShop 的 CostType 索引）＋ XIVAPI，僅列出台服已開放、有台服官方名、且<b>掛得上市場板</b>（<code>ItemSearchCategory &gt; 0</code>）的物品。只收「成本為單一貨幣」的兌換項，複合成本（同時要兩種貨幣）換算不成單一幣值故不列。本頁不處理解鎖條件，清單以「該商店已解鎖」為前提。市價由 <a href="https://universalis.app" target="_blank" rel="noopener" style="color:var(--text-dim)">Universalis</a> 提供，10 分鐘快取。
 </p>
 
@@ -364,6 +378,32 @@
     el.className = 'status' + (isErr ? ' err' : '');
   }
 
+  // 「物品」欄：兩個分頁的排行共用
+  function nameCell(x) {
+    return '<td><a class="iname" href="../market/?item=' + x.id + '">' + esc(x.name) + '</a>' +
+      '<button type="button" class="copy-name" data-copy="' + esc(x.name) + '" title="複製名稱" aria-label="複製名稱：' + esc(x.name) + '">⧉</button> ' +
+      '<span class="icat">' + esc(x.category || '') + '</span></td>';
+  }
+
+  // 回傳 Promise<是否成功>。clipboard API 不能用或被拒時退回 execCommand（非安全環境／遊戲內瀏覽器）
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
+    }
+    return Promise.resolve(fallback());
+  }
+
   async function render() {
     if (mode === 'earn') return renderEarn();
     var wrap = document.getElementById('tableWrap');
@@ -424,7 +464,7 @@
       if (p && i < 3 && liquid(r)) cls.push('top3');
       html += '<tr class="' + cls.join(' ') + '">' +
         '<td class="rank-num">' + (i + 1) + '</td>' +
-        '<td><a class="iname" href="../market/?item=' + x.id + '">' + x.name + '</a> <span class="icat">' + (x.category || '') + '</span></td>' +
+        nameCell(x) +
         '<td>' + fmt(x.cost) + '</td>' +
         '<td class="dimtxt">×' + (x.count || 1) + '</td>' +
         (hasRank ? '<td class="dimtxt">' + (x.rank || '—') + '</td>' : '') +
@@ -494,7 +534,7 @@
       if (p && i < 3 && liquid(r)) cls.push('top3');
       html += '<tr class="' + cls.join(' ') + '">' +
         '<td class="rank-num">' + (i + 1) + '</td>' +
-        '<td><a class="iname" href="../market/?item=' + x.id + '">' + x.name + '</a> <span class="icat">' + (x.category || '') + '</span></td>' +
+        nameCell(x) +
         '<td class="dimtxt">×' + (x.count || 1) + '</td>' +
         '<td>' + fmt(x.seals) + '</td>' +
         '<td class="dimtxt">' + (x.xp ? x.xp.toLocaleString() : '—') + '</td>' +
@@ -733,6 +773,25 @@
   window.addEventListener('pageshow', function (e) { if (e.persisted) renderGap(); });
 
   /* ── 事件 ── */
+  // 複製物品名稱。表格每次查價都整份重畫，所以用委派；退回文字寫死 ⧉，連點時才不會把 ✓ 當成原本的字留在上面
+  document.getElementById('tableWrap').addEventListener('click', async function (e) {
+    var btn = e.target.closest && e.target.closest('.copy-name');
+    if (!btn) return;
+    var name = btn.getAttribute('data-copy');
+    var ok = await copyText(name);
+    var live = document.getElementById('copyLive');
+    btn.textContent = ok ? '✓' : '✕';
+    btn.title = ok ? '已複製' : '複製失敗，請手動選取名稱';
+    btn.classList.toggle('done', ok);
+    btn.classList.toggle('fail', !ok);
+    live.textContent = ok ? '已複製：' + name : '複製失敗，請手動選取名稱';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () {
+      btn.textContent = '⧉'; btn.title = '複製名稱';
+      btn.classList.remove('done', 'fail');
+      live.textContent = '';
+    }, 1400);
+  });
   // 網址帶 ?c=<貨幣 id>&scope=，可分享／加書籤（先讀 hash/query 再 replaceState，§3.17）
   function pushURL() {
     var q = new URLSearchParams();

@@ -15,6 +15,9 @@
 //      兩個月（寫成 ffxiv_triple_triad_owned，幻卡頁實際是 ffxiv_triadcards_owned）。所以這裡拿
 //      共用層 scripts/lib/collection-owners.mjs 去對**各收藏頁的原始碼**，金碟頁的資料也一起驗。
 //
+//   ⑧ 複製物品名稱（2026-12-20）：兩個分頁的每一列都有鈕、複製出去的字串＝那一列的物品名（不帶分類），
+//      剪貼簿被拒時退回 execCommand，兩條都不行要顯示失敗——不可以沒複製到卻打 ✓。
+//
 // 相依：jsdom（npm i jsdom --no-save）
 // 執行（repo 根目錄）：node scripts/validate-currency-shop.mjs
 
@@ -439,6 +442,44 @@ const key = (win, el, k) => el.dispatchEvent(new win.KeyboardEvent("keydown", { 
   doc.getElementById("tabEarn").click();
   await wait(50);
   push("  「軍票怎麼賺」分頁不顯示", doc.getElementById("gapWrap").hidden);
+}
+
+// ── ⑧ 複製物品名稱（jsdom）──
+{
+  const { window, doc, errs } = await boot("?c=" + CS.data[0].id);
+  const hide = doc.getElementById("hideNoPrice");   // 假市價是空的，預設會把每一列都藏起來
+  hide.checked = false;
+  hide.dispatchEvent(new window.Event("change", { bubbles: true }));
+  await wait(50);
+  const rowsOf = () => [...doc.querySelectorAll("#tableWrap tbody tr:not(.divider-row)")];
+  const perRow = () => rowsOf().length > 0 && rowsOf().every((tr) => {
+    const b = tr.querySelectorAll("button.copy-name"), a = tr.querySelector("a.iname");
+    return b.length === 1 && b[0].getAttribute("data-copy") === a.textContent && b[0].getAttribute("aria-label") === "複製名稱：" + a.textContent;
+  });
+  push("⑧ 「換什麼」每一列都有複製鈕，複製的字串＝那一列的物品名", errs.length === 0 && perRow(), `${rowsOf().length} 列`);
+
+  let mode = "ok", wrote = [], execd = [];
+  Object.defineProperty(window.navigator, "clipboard", { configurable: true, value: {
+    writeText: (t) => (mode === "ok" ? (wrote.push(t), Promise.resolve()) : Promise.reject(new Error("denied"))) } });
+  doc.execCommand = () => { execd.push(doc.querySelector("body > textarea")?.value); return mode === "fallback"; };
+  const live = doc.getElementById("copyLive");
+  const [b0, b1, b2] = rowsOf().map((tr) => tr.querySelector(".copy-name"));
+  const nm = (b) => b.getAttribute("data-copy");
+  b0.click(); await wait(10);
+  b0.click(); await wait(10);
+  push("⑧ 點了寫進剪貼簿、鈕變 ✓、螢幕報讀區講出名稱", wrote.length === 2 && wrote[0] === nm(b0) && b0.textContent === "✓" && live.textContent === "已複製：" + nm(b0), wrote[0]);
+  mode = "fallback";
+  b1.click(); await wait(10);
+  push("  剪貼簿被拒 → 退回 execCommand，複製的是同一個名稱，暫時的 textarea 有清掉", execd.length === 1 && execd[0] === nm(b1) && b1.textContent === "✓" && !doc.querySelector("body > textarea"));
+  mode = "none";
+  b2.click(); await wait(10);
+  push("  兩條都失敗 → 顯示 ✕ 與說明，不打 ✓", b2.textContent === "✕" && /失敗/.test(b2.title) && /失敗/.test(live.textContent));
+  await wait(1500);
+  push("  一會兒後恢復 ⧉（連點兩下的那顆也是）", [b0, b1, b2].every((b) => b.textContent === "⧉" && b.title === "複製名稱" && !/done|fail/.test(b.className)));
+
+  doc.getElementById("tabEarn").click();
+  await wait(50);
+  push("⑧ 「軍票怎麼賺」每一列也有複製鈕", perRow(), `${rowsOf().length} 列`);
 }
 
 // ── 報告 ──
