@@ -6,7 +6,7 @@
 // 雜湊範圍＝會被 SW 快取、且改動需要立刻生效的東西：
 //   assets/css/*.css、assets/js/*.js、manifest.json、sw.js 本身（排除版本行）
 // 換行先正規化成 LF 才雜湊，否則 autocrlf 會讓同一份內容在不同機器算出不同值（見下方註解）。
-// 資料庫 json 不納入：它們走 stale-while-revalidate，且每次重建都會變，
+// 資料庫 json 不納入：它們是 network-first（等不到才用快取），且每次重建都會變，
 // 納入會讓每次資料更新都清掉全站快取，得不償失。
 //
 // 執行：

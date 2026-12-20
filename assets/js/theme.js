@@ -132,9 +132,9 @@ window.SGT_fold = function (s) { return String(s == null ? '' : s).toLowerCase()
         navigator.serviceWorker.register('/sw.js').catch(function () { /* 忽略 */ });
       });
 
-      /* 「資料已更新 ↻」。`data/*.json` 走 stale-while-revalidate，代價是
-         **這一次的畫面用的是快取裡的舊資料**，而且使用者完全看不出來——
-         要等下一次進站才會看到新的。SW 在背景比對出新版時會 postMessage 過來。
+      /* 「資料已更新 ↻」。`data/*.json` 是 network-first，但網路太慢（sw.js 的 DATA_WAIT_MS）時
+         **這一次的畫面會先用快取裡的舊資料**，而且使用者完全看不出來。
+         SW 在背景下載完、內容真的不同時才會 postMessage 過來（平常不會看到這則提示）。
          做成一則常駐提示而不是自動重整：正在填表／正在看清單的人被重整會很惱人。 */
       var notified = false;
       navigator.serviceWorker.addEventListener('message', function (e) {

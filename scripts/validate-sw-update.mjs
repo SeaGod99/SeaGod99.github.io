@@ -1,10 +1,12 @@
 // 「資料已更新 ↻」回歸 — 改完 sw.js 的快取策略、theme.js 的 SW 區、或 toast.js 必跑。
 //
 // 這條路徑整個是「不報錯的沉默」：
-//   ① `data/*.json` 走 stale-while-revalidate，**這一次的畫面用的是舊資料**，
-//      而且畫面上完全看不出來。提示沒長出來的話，使用者會拿舊數字做決定。
-//   ② 反過來，**比對太寬鬆就會每次進站都喊一次狼來了**。三個版本標頭都拿不到時
-//      必須當成「沒變」，不是「變了」。
+//   ① 網路太慢時 `data/*.json` 先用快取裡的舊資料，**畫面上完全看不出來**。
+//      提示沒長出來的話，使用者會拿舊數字做決定。
+//   ② 反過來，**比對太寬鬆就會每次部署後每一頁都喊一次狼來了**。2026-12-20 前就是這樣：比的是 ETag，
+//      而 GitHub Pages 的 ETag 是「部署時間-檔案大小」，內容一個字沒動也會換。當時這支全綠——
+//      它只驗「ETag 不同＝變了」，把錯的前提寫成了斷言。所以 ① 改成**把 sw.js 整支跑起來**，
+//      餵它假的快取與網路，驗「回了哪一份、有沒有通報、通報給誰」。
 //   ③ `Toast.action()` 忘了 `key` 去重的話，一個頁面載 20 份資料就疊 20 條提示。
 //
 // 需要 jsdom：npm i jsdom --no-save
@@ -23,44 +25,70 @@ const SW = readFileSync(join(ROOT, 'sw.js'), 'utf8');
 const THEME = readFileSync(join(ROOT, 'assets/js/theme.js'), 'utf8');
 const TOAST = readFileSync(join(ROOT, 'assets/js/toast.js'), 'utf8');
 
-// ── ① SW 端：sameVersion 的判斷 ─────────────────────────
+// ── ① SW 端：把 sw.js 整支跑起來 ─────────────────────────
 {
-  /* 把 sw.js 裡的 sameVersion 原封不動取出來執行（不要在測試裡重寫一份，
-     重寫的話改了 sw.js 這支還會過）。 */
-  const m = SW.match(/function sameVersion\(a, b\) \{[\s\S]*?\n\}/);
-  push('sw.js 有 sameVersion()', !!m, m ? '取出成功' : '找不到');
-  if (m) {
-    const sameVersion = new Function('return ' + m[0])();
-    const mk = (h) => ({ headers: { get: (k) => (h[k] === undefined ? null : h[k]) } });
+  const WAIT = Number((SW.match(/const DATA_WAIT_MS = (\d+);/) || [])[1]);
+  push('資料檔等網路有上限（≤ 3 秒，慢網路不可以卡住整頁）', WAIT > 0 && WAIT <= 3000, WAIT + 'ms');
 
-    push('  ETAg 不同＝變了', !sameVersion(mk({ etag: '"a"' }), mk({ etag: '"b"' })), '');
-    push('  ETag 相同＝沒變', sameVersion(mk({ etag: '"a"' }), mk({ etag: '"a"' })), '');
-    /* ETag 優先：GitHub Pages 兩者都給，而 Last-Modified 只有秒級解析度。
-       先看 Last-Modified 的話，同一秒內的兩次部署會被當成沒變。 */
-    push('  ETag 優先於 Last-Modified',
-      !sameVersion(mk({ etag: '"a"', 'last-modified': 'X' }), mk({ etag: '"b"', 'last-modified': 'X' })), '');
-    push('  沒有 ETag 時退到 Last-Modified',
-      !sameVersion(mk({ 'last-modified': 'X' }), mk({ 'last-modified': 'Y' })), '');
-    push('  再退到 Content-Length',
-      !sameVersion(mk({ 'content-length': '10' }), mk({ 'content-length': '11' })), '');
-    /* **三個都拿不到時當成「沒變」。** 反過來做的話每次進站都會跳一次提示，
-       而使用者無從判斷真假，兩三次之後就再也不看了。 */
-    push('  三個標頭都拿不到時當成沒變（不要喊狼來了）', sameVersion(mk({}), mk({})), '');
-    push('  只有一邊有標頭時也當成沒變', sameVersion(mk({ etag: '"a"' }), mk({})), '');
+  const T = 80;   // 測試用的等待上限，其餘程式一字不改
+  const code = SW.replace(/const DATA_WAIT_MS = \d+;/, 'const DATA_WAIT_MS = ' + T + ';');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const mk = (body, etag, status = 200) => {
+    const r = new Response(body, { status, headers: { etag, 'last-modified': etag } });
+    const basic = (x) => {                       // Node 的 Response.type 是 'default'，瀏覽器同源是 'basic'
+      Object.defineProperty(x, 'type', { value: 'basic' });
+      const clone = x.clone.bind(x);
+      x.clone = () => basic(clone());
+      return x;
+    };
+    return basic(r);
+  };
+  /** 跑一次請求。cached＝快取裡的 [內容, etag]、net＝{ body, etag, delay, status, fail } */
+  async function run({ path = '/data/x.json', cached, net, mode = 'cors' }) {
+    const handlers = {}, store = new Map(), posted = [], pending = [];
+    const url = 'https://x' + path;
+    if (cached) store.set(url, mk(...cached));
+    const cache = { put: async (q, r) => { store.set(q.url, r); }, add: async () => {} };
+    const caches = { open: async () => cache, keys: async () => [], delete: async () => true, match: async (q) => { const r = store.get(q.url || 'https://x' + q); return r && r.clone(); } };
+    const client = (id) => ({ id, postMessage: (m) => posted.push([id, m, store.get(url) && store.get(url).headers.get('etag')]) });
+    const self = { location: { origin: 'https://x' }, addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting() {},
+      clients: { claim() {}, get: async (id) => client(id), matchAll: async () => [client('me'), client('other-tab')] } };
+    const fetch = async () => { await sleep(net.delay || 0); if (net.fail) throw new TypeError('offline'); return mk(net.body, net.etag, net.status); };
+    new Function('self', 'caches', 'fetch', code)(self, caches, fetch);
+    const t0 = Date.now();
+    let answer;
+    handlers.fetch({ request: { method: 'GET', url, mode }, clientId: 'me', respondWith: (p) => { answer = p; }, waitUntil: (p) => pending.push(p) });
+    const res = await answer;
+    const took = Date.now() - t0, body = await res.text();
+    await sleep((net.delay || 0) + 40); await Promise.all(pending);
+    return { body, took, posted, saved: store.get(url) && await store.get(url).clone().text() };
   }
+  const OLD = ['{"v":1}', '"100-7"'], SLOW = T * 3;
 
-  push('只通報 /data/ 底下的變化（圖示換了不影響任何數字）',
-    /\/\^\\\/data\\\//.test(SW) || /test\(url\.pathname\)/.test(SW) && /\^\\\/data\\\//.test(SW), '');
-  push('  沒有快取時不通報（第一次載入本來就是最新的）',
-    /if \(cached && /.test(SW), '');
-  push('  通報用 postMessage 給開著的視窗', /clients\.matchAll\(\{ type: 'window' \}\)/.test(SW), '');
-  push('  訊息型別是 sgt-data-updated', /type: 'sgt-data-updated'/.test(SW), '');
-  /* HTML 與 css/js 是 network-first，本來就拿得到最新的——
-     那兩條路徑不該也發通報，不然每次改版都會跳提示。 */
-  const swrBlock = SW.slice(SW.indexOf('stale-while-revalidate'));
-  push('  通報只掛在 SWR 那條路徑上',
-    (SW.match(/notifyIfChanged\(/g) || []).length === 2 && swrBlock.indexOf('notifyIfChanged(cached') >= 0,
-    (SW.match(/notifyIfChanged\(/g) || []).length + ' 處（1 個定義＋1 個呼叫）');
+  const [same, fresh, slowNew, slowSame, off, first, gap, icon] = await Promise.all([
+    run({ cached: OLD, net: { body: '{"v":1}', etag: '"200-7"' } }),
+    run({ cached: OLD, net: { body: '{"v":2}', etag: '"200-7"' } }),
+    run({ cached: OLD, net: { body: '{"v":2}', etag: '"200-7"', delay: SLOW } }),
+    run({ cached: OLD, net: { body: '{"v":1}', etag: '"200-7"', delay: SLOW } }),
+    run({ cached: OLD, net: { fail: true } }),
+    run({ net: { body: '{"v":2}', etag: '"200-7"', delay: SLOW } }),
+    run({ cached: OLD, net: { body: 'not found', etag: '"200-9"', status: 404 } }),
+    run({ path: '/assets/a.webp', cached: OLD, net: { body: 'NEW', etag: '"200-3"', delay: 20 } }),
+  ]);
+  push('重新部署、內容沒變（只有 ETag 換了）→ 不通報', same.posted.length === 0 && same.body === '{"v":1}', same.posted.length + ' 次');
+  push('資料真的更新 → **直接拿到新的**，不必提示也不必重整', fresh.body === '{"v":2}' && fresh.posted.length === 0 && fresh.saved === '{"v":2}', fresh.body);
+  push('網路太慢＋內容真的變了 → 先用快取、背景下載完通報一次', slowNew.body === '{"v":1}' && slowNew.took < SLOW && slowNew.posted.length === 1 &&
+    slowNew.posted[0][1].type === 'sgt-data-updated', slowNew.took + 'ms 回應、通報 ' + slowNew.posted.length + ' 次');
+  push('  只通報拿到舊資料的那一頁（其他分頁不受影響）', slowNew.posted.every((p) => p[0] === 'me'), slowNew.posted.map((p) => p[0]).join('、'));
+  push('  通報時新版已經寫進快取（按重新整理一定拿得到新的）', slowNew.posted.length === 1 && slowNew.posted[0][2] === '"200-7"' && slowNew.saved === '{"v":2}', '');
+  push('網路太慢＋內容沒變 → 用快取、不通報（不要喊狼來了）', slowSame.body === '{"v":1}' && slowSame.posted.length === 0, '');
+  push('離線 → 立刻用快取，不等到逾時、不通報', off.body === '{"v":1}' && off.took < T && off.posted.length === 0, off.took + 'ms');
+  push('沒有快取 → 等網路、不通報（第一次載入本來就是最新的）', first.body === '{"v":2}' && first.posted.length === 0, '');
+  push('部署空檔回 404 → 用快取，而且不把 404 寫進快取', gap.body === '{"v":1}' && gap.saved === '{"v":1}' && gap.posted.length === 0, '');
+  push('圖示與底圖仍是先回快取、背景更新、不通報（換了不影響任何數字）', icon.body === '{"v":1}' && icon.saved === 'NEW' && icon.posted.length === 0, '');
+
+  const code2 = SW.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');   // 先拿掉註解再掃（§4.90）
+  push('不拿 ETag／Last-Modified 判斷資料有沒有變', !/etag|last-modified/i.test(code2), '');
 }
 
 // ── ② theme.js 端：接線與一次只講一次 ───────────────────

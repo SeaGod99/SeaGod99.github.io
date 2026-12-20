@@ -7,12 +7,14 @@
  *    走 stale-while-revalidate 會讓使用者第一次重整仍吃到舊版（要重整兩次才更新）。
  *    檔案都只有數十 KB，且 SW 的 fetch 仍走瀏覽器 HTTP 快取（多為 304），成本很低。
  *    離線時回退快取。
- *  - 其餘同源靜態資源（.json 資料庫、圖示、底圖）：stale-while-revalidate。
- *    先回快取讓畫面秒開，背景再更新快取供下次使用。
- *    ⚠ 代價是**這一次的畫面用的是舊資料**，所以背景比對出新版時會 postMessage
- *    `{type:'sgt-data-updated'}` 給開著的頁面，由 theme.js 長一條「資料已更新 ↻」。
- *    只比對 `/data/` 底下的東西（圖示與底圖換了不影響任何數字），
- *    版本依序看 ETag → Last-Modified → Content-Length，三個都拿不到就不通報。
+ *  - 資料庫（/data/ 底下）：network-first，但**最多等 DATA_WAIT_MS**，逾時就先用快取（2026-12-20）。
+ *    逾時的那一次畫面用的是舊資料，背景下載完若**內容真的不同**，postMessage
+ *    `{type:'sgt-data-updated'}` 給那一頁，由 theme.js 長一條「資料已更新 ↻」。
+ *    ⚠ 比的是內容，**不可以比 ETag／Last-Modified**：GitHub Pages 的 ETag 是「部署時間-檔案大小」，
+ *    每次部署全部的檔都會換，內容一個字沒動也一樣（實測見知識庫 §4.90）。
+ *    原本是 stale-while-revalidate＋比 ETag，結果每次部署後每一頁都跳一次提示。
+ *  - 其餘同源靜態資源（圖示、底圖）：stale-while-revalidate。
+ *    先回快取讓畫面秒開，背景再更新快取供下次使用（圖換了不影響任何數字，不通報）。
  *  - 跨源請求（XIVAPI / Universalis / 外部圖床）：完全不介入，直接走網路，
  *    確保市價等即時資料不被快取污染。
  *  - 大檔（> MAX_CACHE_BYTES，如 glamour 的 10MB js）：不寫入快取，避免撐爆配額。
@@ -22,8 +24,9 @@
  *
  * 注意：本站為 GitHub Pages 使用者頁（根網域託管），故 scope／start_url 皆為 "/"。
  */
-const CACHE_VERSION = 'sgt-3615f632cd'; /* AUTO-BUMP */
+const CACHE_VERSION = 'sgt-fd5d78065a'; /* AUTO-BUMP */
 const MAX_CACHE_BYTES = 5 * 1024 * 1024;
+const DATA_WAIT_MS = 1500;   // 資料檔等網路的上限；超過就先用快取，不讓慢網路卡住整頁
 
 // 安裝時預先快取的最小殼層（全站共用資源 + 首頁）
 const PRECACHE = [
@@ -101,7 +104,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 其餘同源靜態資源（json / 圖示 / 底圖）：stale-while-revalidate
+  // 資料庫：network-first，最多等 DATA_WAIT_MS
+  if (/^\/data\//.test(url.pathname)) {
+    event.respondWith(dataResponse(event, url.pathname));
+    return;
+  }
+
+  // 其餘同源靜態資源（圖示 / 底圖）：stale-while-revalidate
   event.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req)
@@ -109,11 +118,6 @@ self.addEventListener('fetch', (event) => {
           if (res && res.ok && res.type === 'basic' && !tooBig(res)) {
             const copy = res.clone();
             caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {});
-            /* 資料更新通報。SWR 的代價是**這一次的畫面用的是舊資料**，
-               而且使用者完全看不出來——要等下一次進站才會看到新的。
-               所以拿到的新版與快取裡的不同時，通知開著的頁面長一條「資料已更新 ↻」。
-               只管 /data/ 底下的東西：圖示與底圖換了不影響任何數字。 */
-            if (cached && /^\/data\//.test(url.pathname)) notifyIfChanged(cached, res, url.pathname);
           }
           return res;
         })
@@ -123,21 +127,56 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-/** 兩個回應是不是同一份內容。依序看 ETag → Last-Modified → Content-Length；
- *  三個都拿不到就**當成沒變**——寧可不通報，也不要每次進站都喊一次狼來了。 */
-function sameVersion(a, b) {
-  for (const h of ['etag', 'last-modified', 'content-length']) {
-    const va = a.headers.get(h), vb = b.headers.get(h);
-    if (va && vb) return va === vb;
+async function dataResponse(event, path) {
+  const req = event.request;
+  const cached = await caches.match(req).catch(() => undefined);
+  let saved = Promise.resolve();   // 寫進快取的那一步：通報前要等它，不然使用者按了重新整理可能又拿到舊的
+  const save = (res) => {
+    if (!res || !res.ok || res.type !== 'basic' || tooBig(res)) return;
+    const copy = res.clone();
+    saved = caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {});
+  };
+  if (!cached) {
+    const res = await fetch(req);
+    save(res);
+    return res;
   }
+
+  // 有快取可以退：新版要**整份下載完**才算拿到（只等標頭的話，慢網路會卡在下載內容那一段）
+  const fresh = fetch(req).then(async (res) => {
+    if (!res.ok) return null;      // 部署空檔的 404／5xx：用快取
+    save(res);
+    return { res, body: await res.clone().arrayBuffer() };
+  }).catch(() => null);            // 離線：立刻用快取，不必等到逾時
+
+  let timer;
+  const late = new Promise((r) => { timer = setTimeout(() => r('late'), DATA_WAIT_MS); });
+  const got = await Promise.race([fresh, late]);
+  clearTimeout(timer);
+  if (got !== 'late') return got ? got.res : cached;
+
+  // 逾時：這一頁先用舊的，下載完再看內容有沒有變
+  const old = cached.clone();
+  event.waitUntil(fresh.then(async (f) => {
+    if (!f || sameBytes(await old.arrayBuffer(), f.body)) return;
+    await saved;
+    await notify(event.clientId, path);
+  }).catch(() => {}));
+  return cached;
+}
+
+/** 兩份內容是不是逐 byte 相同 */
+function sameBytes(a, b) {
+  if (a.byteLength !== b.byteLength) return false;
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
   return true;
 }
 
-function notifyIfChanged(cached, fresh, path) {
-  if (sameVersion(cached, fresh)) return;
-  self.clients.matchAll({ type: 'window' }).then((cs) => {
-    for (const c of cs) {
-      try { c.postMessage({ type: 'sgt-data-updated', path }); } catch (e) { /* 關掉的頁面：忽略 */ }
-    }
-  }).catch(() => {});
+/** 只通報**拿到舊資料的那一頁**——其他開著的分頁不見得用到這份檔 */
+async function notify(clientId, path) {
+  try {
+    const c = clientId && await self.clients.get(clientId);
+    if (c) c.postMessage({ type: 'sgt-data-updated', path });
+  } catch (e) { /* 關掉的頁面：忽略 */ }
 }
