@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 製作筆記追蹤 — 八個製作職業 12,074 個配方，照遊戲裡的頁碼勾選做過沒有，看離下一個成就還差幾種、沒做過的要準備哪些素材">
+  <title>製作筆記追蹤 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    ul { list-style: none; }
+    .jobs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem; }
+    .job { display: grid; gap: 0.15rem; padding: 0.6rem 0.7rem; text-align: left; background: var(--bg-card); color: var(--text); font: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+    .job:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+    .job[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--bg-card)); }
+    .jn { font-size: 0.88rem; font-weight: 700; }
+    .jc { font-size: 0.74rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .bar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; margin-top: 0.15rem; } .bar i { display: block; height: 100%; background: var(--gold); }
+    #ach { font-size: 0.82rem; color: var(--text-dim); margin: 0.7rem 0 0.9rem; min-height: 1.7rem; line-height: 1.7; } #ach b { color: var(--text); font-variant-numeric: tabular-nums; }
+    #q, #pageSel { width: 100%; min-height: 46px; padding: 0.5rem 0.9rem; font: inherit; font-size: 0.9rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    #pageSel { display: none; margin-top: 0.5rem; }
+
+    .cols { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: 1.6rem; margin-top: 1rem; align-items: start; }
+    #pages { position: sticky; top: 58px; max-height: calc(100vh - 72px); overflow-y: auto; padding-right: 0.4rem; }
+    #pages h3 { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin: 0.9rem 0 0.2rem 0.5rem; } #pages h3:first-child { margin-top: 0; }
+    .pg { display: flex; justify-content: space-between; gap: 0.6rem; width: 100%; min-height: 34px; align-items: center; padding: 0.2rem 0.6rem; text-align: left; background: none; border: 0; border-left: 3px solid transparent; color: var(--text-dim); font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .pg:hover { background: var(--bg-card-hover); color: var(--text); }
+    .pg[aria-current] { border-left-color: var(--gold); color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--gold) 10%, transparent); }
+    .pc { font-size: 0.72rem; color: var(--text-muted); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; } .pg.all .pc { color: var(--green); }
+
+    #list { scroll-margin-top: 58px; min-width: 0; min-height: 50vh; }
+    .dh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    h2 { font-size: 1.05rem; } h2 span { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 0.5rem; font-variant-numeric: tabular-nums; }
+    .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .chip { min-height: 38px; padding: 0 0.8rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.8rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .qu { font-size: 0.8rem; color: var(--text-dim); padding: 0.4rem 0; }
+    .rc { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem auto; gap: 0 1rem; align-items: center; border-bottom: 1px solid var(--border); }
+    .rc:hover { background: var(--bg-card-hover); }
+    .rc label { display: flex; align-items: center; gap: 0.7rem; min-height: 54px; padding: 0.35rem 0.2rem; cursor: pointer; min-width: 0; }
+    .rc input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .rc img, .ms img { flex: none; border-radius: 5px; background: var(--bg-card); }
+    .nm { font-size: 0.88rem; min-width: 0; } .nm small { font-size: 0.72rem; color: var(--text-muted); } .ig { display: block; line-height: 1.5; margin-top: 0.1rem; }
+    .rc.on .nm { color: var(--text-dim); } .rc.on img { opacity: 0.55; }
+    .lv { font-size: 0.76rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .go { display: flex; gap: 0.2rem; } .go a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.5rem; font-size: 0.78rem; }
+
+    .mt { margin-top: 1.4rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
+    .mt summary { min-height: 46px; padding: 0.7rem 1rem; font-size: 0.86rem; cursor: pointer; }
+    .ms { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0 1.6rem; padding: 0 1rem 0.8rem; }
+    .ms li { display: flex; align-items: center; gap: 0.6rem; min-height: 40px; font-size: 0.82rem; border-top: 1px solid var(--border); } .ms span { flex: 1; min-width: 0; } .ms small { color: var(--text-muted); font-size: 0.72rem; } .ms b { font-variant-numeric: tabular-nums; }
+    .cart { margin-top: 0.7rem; font-size: 0.84rem; } .cart a { display: inline-flex; align-items: center; min-height: 40px; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.85rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+
+    @media (max-width: 900px) {
+      .jobs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .cols { grid-template-columns: minmax(0, 1fr); margin-top: 0.8rem; }
+      #pages { display: none; } #pageSel { display: block; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .job { padding: 0.5rem; } .jn { font-size: 0.8rem; } .jc { font-size: 0.7rem; }
+      .rc { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 0.3rem; }
+      .rc label { grid-column: 1 / -1; } .lv { padding-left: calc(20px + 0.9rem); }
+    }
+    @media (pointer: coarse) { .chip, .go a, .cart a { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F4D3; 製作筆記追蹤</h1>
+  <p class="tool-subtitle">八個製作職業還有哪些配方沒做過</p>
+</div>
+
+<div class="wrap">
+  <div class="jobs" id="jobs" role="group" aria-label="職業"></div>
+  <p id="ach"></p>
+  <input id="q" type="search" placeholder="在這個職業裡找配方" aria-label="在這個職業裡找配方" autocomplete="off">
+  <select id="pageSel" aria-label="製作筆記的頁"></select>
+  <div class="cols">
+    <nav id="pages" aria-label="製作筆記的頁"></nav>
+    <div id="list"><p class="empty">載入中…</p></div>
+  </div>
+  <p class="note">頁和順序與遊戲裡的製作筆記相同。宇宙探索的配方不在製作筆記裡，沒有收。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="crafting-log.js"></script>
+</body>
+</html>

@@ -1312,6 +1312,43 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - `r`：`[配方 id, 職業, 等級]`；`v`：`[金幣, NPC, 地圖, mapId]`，mapId 是 0＝商店目錄裡沒有這位 NPC 賣這件，不給連結。
 - `stats[]`：`[屬性 id, 名稱, 用途]`，用途是 `battle`／`craft`／`gather`／`other`，順序就是畫面上的順序。
 
+### 2.34 look-alikes（同外觀查詢）
+
+`node scripts/build-look-alikes.mjs --apply`（台服客戶端 `Item`；**items 重建後要重跑**）。前端：`/tools/look-alikes/`，用 `look-data.js` 的 `LookData.unpack()` 解開。
+
+- 欄式存放：`id`／`icon` 是差分、`name` 用換行接起來，另有 `level`／`ilvl`／`class`（`classes` 的索引）／`flags`。
+- `shapes[]`：`[種類（cats 的索引）, 每一種外觀各幾件…]`，照這個件數把各欄一段一段切回來。同一個 shape＝造型相同，同一段＝一模一樣。
+- `flags`：bit0 可上市場、bit1–2 染色欄數、bit3–4 限制（0 不限・1 限男・2 限女・3 限種族）。
+
+### 2.35 roulettes（隨機任務查詢）
+
+`node scripts/build-roulettes.mjs --apply`（台服客戶端；**dungeons／msq 重建後要重跑**）。前端：`/tools/roulettes/`。
+
+- `roulettes[]`：`{ id, name, lv, il, tome: [三種神典石], need, pool: [副本 id] }`；`need: "all"`＝池子裡的全部解鎖才能排。`tomes`＝三種神典石的名稱。
+- `duties{副本 id}`：`[名稱, 需要等級, 需要品級, 解鎖任務 id, 解鎖任務名, 任務等級]`。任務 id 是 0＝依職業或軍團拆成好幾份；沒有後三欄＝客戶端沒寫是哪個任務開的。
+
+### 2.36 text-commands（文字指令辭典）
+
+`node scripts/build-text-commands.mjs --apply`（台服客戶端 `TextCommand`／`TextCommandParam`／`Emote`）。前端：`/tools/text-commands/`。
+
+- `data[]`：`[id, 分類（cats 的索引）, [中文, 中文簡寫, 英文, 英文簡寫], 後面接什麼, 摘要, 說明, 旗標, 表情 id]`。說明裡的 `⟦⟧`＝可以輸入的字；`*`＝用表情共用的那一段（`std`）。旗標：1 巨集用、2 只能在對話欄輸入、3 已無法使用。
+- `pronouns`：代名詞，分成對象／場上標記／會換成文字的／等待。
+
+### 2.37 crafting-log（製作筆記追蹤）
+
+`node scripts/build-crafting-log.mjs --apply`（台服客戶端 `Recipe`／`RecipeNotebookList`；**items-market／craft-recipes／achievements 重建後要重跑**）。前端：`/tools/crafting-log/`。
+
+- `_index.json`：`jobs[]`＝`[職業 id, 名稱, 配方數, [[門檻, 成就 id, 成就名, 獎勵]…]]`、`divs{頁 id: [頁名, 分類, 開啟任務 id?, 任務名?]}`、`cats`。
+- `<職業 id>.json`（8–15）：`pages[]`＝`[頁 id, 幾個]`；`rec[]` 照 pages 依序切，每筆 `[配方 id, 成品 id, 等級, 星數, 一次做幾個, [素材 id, 數量, …], 旗標]`（1 市場頁有・2 製作模擬器有）；`item{id: [名稱, 圖示]}`。
+
+### 2.38 fates（FATE 查詢）
+
+`node scripts/build-fates.mjs --apply`（台服客戶端 `Fate`＋Teamcraft `fates.json` 的座標；**items-market／relic-note／obtainable-methods／寵物・鳥鞍・樂譜・幻卡重建後要重跑**）。前端：`/tools/fates/`。
+
+- `data[]`：`[id, 名稱, 種類, 等級, 不必等級同步的上限, mapId, [[x, y]…], 說明, [指定掉落的物品 id], 文書 id]`。種類：`S` 討伐小怪、`N` 討伐頭目、`G` 收集交納、`D` 防衛、`E` 護送、`X` 其他。等級 0＝沒有等級（新月島）；地圖在 `elem` 裡的是元素等級。
+- 同一張圖同名同等級的合併成一筆、座標放好幾個；座標是空陣列＝兩個來源說法不同，不列。
+- `mapItems{mapId}`：那張圖大部分 FATE 都給的（十二魂晶、優雷卡水晶），不逐筆重複。`items{id}`：`[名稱, 圖示, [收藏頁, 存檔鍵, 格]?]`。`books{文書 id}`：書名。
+
 ## 3. 前端載入慣例
 
 ```js

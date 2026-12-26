@@ -91,6 +91,11 @@
 | 市場查價 `/tools/market/` | `#item=<id>` `#node=<id>` `#craft` `#craft=<id>:<數量>,…` `#profit` `#lists` `#collect`<br>別名：`?item=<id>` `?tab=<分頁>` `?craft=<id>:<數量>,…`；`?view=simple\|tree\|route` 指定製作清單的檢視 | **內部導覽用 hash**（歷史因素，與上一頁／下一頁的狀態機綁在一起）；<br>外部連進來兩種都收 |
 | 製作理符 `/tools/leves/` | `job`＝職業名、`lv`、`to`＝目標等級、`xp`＝這一級已有經驗、`b`＝經驗加成 %、`by=item`、`m=all`、`s` | 市場頁「製作理符」用途連 `?job=&lv=` |
 | 料理・藥品 `/tools/food/` | `k=med`＝藥品、`u`＝用途（`craft`／`gather`／`other`／`exp`）、`s`＝屬性 id（逗號分隔，**順序＝排序先後**）、`q=nq`、`o=price`、`scope`、`n`＝名稱 | 只給 `s` 時用途跟著屬性走。使用者的數值存 `ffxiv_food_stats`，不寫網址 |
+| 同外觀 `/tools/look-alikes/` | `id`＝物品 id、`q`、`job`＝職業縮寫、`mk=1`＝市場板有的、`dye=1`＝能染的、`cat`＝部位（沒選裝備時） | 幻化配裝圖鑑的裝備列連 `?id=`；`q` 與 `id` 同時給時看 `q` |
+| 隨機任務 `/tools/roulettes/` | `r`＝隨機任務 id、`left=1`＝只看沒解鎖的 | 已解鎖的副本存 `ffxiv_duty_unlocked`，不寫網址 |
+| 文字指令 `/tools/text-commands/` | `q`、`c`＝分類序號（`p`＝代名詞）、`id`＝指令 id（展開那一個） | |
+| 製作筆記 `/tools/crafting-log/` | `job`＝職業 id（8–15）、`page`＝頁 id、`left=1`＝只看沒做過的、`q` | 不認得的退回第一頁。進度存 `ffxiv_crafting_log` |
+| FATE `/tools/fates/` | `m`＝地圖 mapId、`id`＝FATE id（攤開那張圖並標出來）、`lv`＝等級、`q`、`k`＝種類（`S` 討伐・`N` 頭目・`G` 收集・`D` 防衛・`E` 護送・`X` 其他，可連寫） | `id` 優先於 `m`。同一隻頭目有好幾個出現點時只有第一個 id 認得 |
 | 貨幣變現 `/tools/gc-exchange/` | `c`＝貨幣 id、`scope` | |
 | 雇員探險 `/tools/ventures/` | `c`＝職業分類 id、`lv`、`s`＝識別力／裝等、`scope` | ⚠ 這裡的 `c` 與貨幣變現的 `c` 不同義 |
 | 季節活動商店 `/tools/seasonal-shop/` | `t`＝分頁（`salvager`／`currency`）、`g`＝分組名、`q` | |

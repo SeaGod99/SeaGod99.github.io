@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 隨機任務查詢 — 練級、拾級迷宮、高難度、討伐、團隊、大型、指導者各會抽到哪些副本，給多少神典石，哪些還沒解鎖、要接哪個任務">
+  <title>隨機任務查詢 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .top { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-bottom: 0.9rem; font-size: 0.82rem; color: var(--text-dim); }
+    .top label { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .top input { width: 5rem; min-height: 42px; padding: 0.4rem 0.6rem; text-align: right; font: inherit; font-variant-numeric: tabular-nums; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.6rem; }
+    .card { display: flex; flex-direction: column; gap: 0.2rem; text-align: left; padding: 0.75rem 0.9rem; background: var(--bg-card); color: var(--text); font: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+    .card:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+    .card[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--bg-card)); }
+    .cn { font-size: 0.95rem; font-weight: 700; }
+    .ct { font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    .ct span { white-space: nowrap; }
+    .cs { font-size: 0.74rem; color: var(--text-muted); }
+    .st { font-size: 0.78rem; color: var(--text-dim); margin-top: auto; padding-top: 0.2rem; font-variant-numeric: tabular-nums; }
+    .st.ok { color: var(--green); } .st.warn { color: var(--orange); }
+
+    #out { scroll-margin-top: 58px; margin-top: 1.4rem; }
+    .dh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    h2 { font-size: 1.05rem; } h2 span { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 0.4rem; font-variant-numeric: tabular-nums; }
+    .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .chip { min-height: 40px; padding: 0 0.8rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.8rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dus { list-style: none; }
+    .du { display: grid; grid-template-columns: minmax(0, 1.4fr) 9rem minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .du:hover { background: var(--bg-card-hover); }
+    .du label { display: flex; align-items: center; gap: 0.7rem; min-height: 46px; padding: 0.3rem 0.2rem; cursor: pointer; }
+    .du input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .du.on label > span { color: var(--text-dim); }
+    .du.high .lv { color: var(--orange); }
+    .lv { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .qu { font-size: 0.82rem; }
+    .qu a, .go { display: inline-flex; align-items: center; min-height: 36px; }
+    .go { font-size: 0.76rem; color: var(--text-muted); }
+    .dim { color: var(--text-muted); font-size: 0.76rem; }
+    .empty { padding: 1rem 0; color: var(--text-muted); font-size: 0.85rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+
+    @media (max-width: 700px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .cards { grid-template-columns: 1fr 1fr; }
+      .card { padding: 0.6rem 0.7rem; }
+      .du { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 0.4rem; }
+      .du label { grid-column: 1 / -1; }
+      .lv, .qu { padding-left: calc(20px + 0.9rem); }
+      .lv { grid-column: 1 / -1; }
+    }
+    @media (pointer: coarse) { .chip, .qu a, .go { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F3B2; 隨機任務查詢</h1>
+  <p class="tool-subtitle">每一種會抽到哪些副本、給多少神典石、哪些還沒解鎖</p>
+</div>
+
+<div class="wrap">
+  <div class="top">
+    <label>你的等級 <input id="lvIn" type="number" inputmode="numeric" min="1" max="100"></label>
+    <span id="msq"></span>
+  </div>
+  <div class="cards" id="cards" role="group" aria-label="隨機任務的種類"><p class="empty">載入中…</p></div>
+  <div id="out"></div>
+  <p class="note">神典石是每天第一次的獎勵，每日 23:00 重置；天道、數理只有滿級的職業拿得到。金幣、經驗、軍票依等級變動，這裡不列。<br>
+    找不到解鎖任務的多半是「極」級討伐戰和行會令，遊戲資料沒有寫它們由哪個任務開放。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="roulettes.js"></script>
+</body>
+</html>

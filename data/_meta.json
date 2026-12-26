@@ -695,6 +695,46 @@
       "desc": "名稱翻譯的四類（256 片）；一對多存陣列",
       "source": "scripts/build-term-names.mjs",
       "updated": "2026-11-17"
+    },
+    {
+      "name": "look-alikes",
+      "file": "look-alikes.json",
+      "count": 27524,
+      "updated": "2026-12-26",
+      "desc": "同外觀查詢：看得到的部位依客戶端模型編號分組（武器與盾牌連副手模型一起比）",
+      "source": "台服客戶端 Item（Model{Main}／Model{Sub}）＋items.json"
+    },
+    {
+      "name": "roulettes",
+      "file": "roulettes.json",
+      "count": 10,
+      "updated": "2026-12-26",
+      "desc": "隨機任務查詢：10 種隨機任務的副本池、神典石數量、解鎖條件與每個副本的解鎖任務",
+      "source": "台服客戶端 ContentRoulette／ContentFinderCondition／Quest"
+    },
+    {
+      "name": "text-commands",
+      "file": "text-commands.json",
+      "count": 505,
+      "updated": "2026-12-26",
+      "desc": "文字指令辭典：指令的中英文寫法、分類、官方說明，以及代名詞",
+      "source": "台服客戶端 TextCommand／TextCommandParam"
+    },
+    {
+      "name": "crafting-log",
+      "file": "crafting-log/_index.json",
+      "count": 12074,
+      "updated": "2026-12-26",
+      "desc": "製作筆記追蹤：八個製作職業的配方照遊戲內製作筆記分頁（每職一檔）",
+      "source": "台服客戶端 Recipe／RecipeNotebookList／NotebookDivision"
+    },
+    {
+      "name": "fates",
+      "file": "fates.json",
+      "count": 1117,
+      "updated": "2026-12-26",
+      "desc": "FATE 查詢：野外 47 張圖與特殊場景 7 張圖的 FATE 等級、種類、座標、指定掉落",
+      "source": "台服客戶端 Fate／BNpcName＋Teamcraft fates.json（座標）"
     }
   ],
   "twClient": {

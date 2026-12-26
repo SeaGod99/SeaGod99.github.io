@@ -24,7 +24,7 @@
  *
  * 注意：本站為 GitHub Pages 使用者頁（根網域託管），故 scope／start_url 皆為 "/"。
  */
-const CACHE_VERSION = 'sgt-0a6d00285a'; /* AUTO-BUMP */
+const CACHE_VERSION = 'sgt-1b6c9d120c'; /* AUTO-BUMP */
 const MAX_CACHE_BYTES = 5 * 1024 * 1024;
 const DATA_WAIT_MS = 1500;   // 資料檔等網路的上限；超過就先用快取，不讓慢網路卡住整頁
 

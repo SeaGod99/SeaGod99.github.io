@@ -80,6 +80,7 @@ function pages() {
     list.push({ name: "地圖待辦（一張圖）", path: "/tools/zone/?m=18" });
     list.push({ name: "市場頁（自採路線）", path: "/tools/market/?view=route&craft=35383:1,2556:2,4682:9,44104:1" });   // 採集／打怪／NPC 都有
     list.push({ name: "狩獵目標（一張圖）", path: "/tools/hunts/?m=15" }, { name: "狩獵目標（通緝令）", path: "/tools/hunts/?t=bill" });
+    list.push({ name: "FATE 查詢（一張圖）", path: "/tools/fates/?m=4" }, { name: "同外觀查詢（選了一件）", path: "/tools/look-alikes/?id=1675" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
     void nav;
     return list;

@@ -26,13 +26,16 @@
     { e: '🦊', n: '幻巧戰助手', p: 'tools/faux-hollows/', c: 'daily', k: 'faux hollows 幻巧戰 狐狸' },
     { e: '👗', n: '時尚品鑑推薦', p: 'tools/fashion-report/', c: 'daily', k: 'fashion report 時尚 品鑑 染色' },
     { e: '👘', n: '幻化配裝圖鑑', p: 'tools/glamour/', c: 'daily', k: 'glamour 幻化 配裝 mirapri 套裝' },
+    { e: '👯', n: '同外觀查詢', p: 'tools/look-alikes/', c: 'daily', k: 'look alike shared model 同模型 同外觀 同款 替身 一模一樣 幻化 投影 武器 防具 裝備 染色 配色' },
     { e: '📜', n: '任務查詢', p: 'tools/quest-finder/', c: 'daily', k: 'quest 任務 支線 接取 在哪接 npc 座標 前置 報酬 find' },
     { e: '🗝️', n: '系統解鎖索引', p: 'tools/unlock-index/', c: 'daily', k: 'unlock 解鎖 開放 前置 任務 行會 職業 轉職 靈魂水晶 quest guild job class 怎麼開 開不了' },
     { e: '🎰', n: '金碟獎品價目表', p: 'tools/gold-saucer/', c: 'daily', k: 'gold saucer mgp 金碟 獎品 價目 兌換 金碟幣 金碟聲譽 仙人微彩 幻卡 缺口 預算' },
     { e: '🔤', n: '名稱翻譯', p: 'tools/name-translator/', c: 'daily', k: 'translate 翻譯 物品名 副本名 地名 怪物名 任務名 英文 日文 簡中 繁中 對照 name 查名字 攻略' },
     { e: '🎯', n: '狩獵目標', p: 'tools/hunts/', c: 'battle', k: 'hunt 狩獵 怪物狩獵 精英 S級 A級 B級 SS 出現點 刷新點 怪物通緝令 通緝令 危險標的 mob hunt mark bill 座標' },
+    { e: '☄️', n: 'FATE 查詢', p: 'tools/fates/', c: 'battle', k: 'fate 危命任務 F.A.T.E. 練級 魂晶 優雷卡 博茲雅 新月島 惡名 頭目 座標' },
     { e: '📘', n: '技能辭典', p: 'tools/action-codex/', c: 'battle', k: 'action codex 技能 辭典 特性 狀態 說明 威力 buff debuff' },
     { e: '📜', n: '巨集轉譯', p: 'tools/macro-translator/', c: 'daily', k: 'macro 巨集 轉譯 技能名 英文 日文 攻略 /ac 複製 貼上' },
+    { e: '⌨️', n: '文字指令辭典', p: 'tools/text-commands/', c: 'daily', k: 'text command 文字指令 文本指令 巨集 macro 聊天指令 代名詞 等待 wait 標記 表情指令 快捷' },
     // 收藏 / 成就（c:'collect'）
     { e: '🐎', n: '坐騎收藏追蹤', p: 'collections/mounts/', c: 'collect', k: 'mount 坐騎 收藏' },
     { e: '🐣', n: '寵物收藏追蹤', p: 'minions/', c: 'collect', k: 'minion 寵物 收藏' },
@@ -49,6 +52,7 @@
     // 戰鬥 / 副本（c:'battle'）
     { e: '🗺️', n: '主線進度', p: 'tools/msq/', c: 'battle', k: 'msq main scenario 主線 劇情 進度 還剩幾個 章節' },
     { e: '⚔️', n: '副本圖鑑', p: 'tools/duty-codex/', c: 'battle', k: 'duty dungeon raid trial 副本 迷宮挑戰 討伐殲滅戰 大型任務 零式 極 絕 深層迷宮 時限 同步 解鎖' },
+    { e: '🎲', n: '隨機任務查詢', p: 'tools/roulettes/', c: 'battle', k: 'duty roulette 隨機任務 日隨 練級 拾級迷宮 高難度 討伐 團隊任務 大型任務 指導者 解鎖 神典石 詩學' },
     { e: '🛥️', n: '潛水艇航點查詢', p: 'tools/submarine/', c: 'battle', k: 'submarine airship 潛水艇 飛空艇 航點 部件 探索 部隊 桶 索敵 回收 雲海' },
     { e: '📖', n: '文書跑圖', p: 'tools/relic-note/', c: 'battle', k: 'relic note 文書 光武 光之武器 50級 跑圖 討伐 fate 理符 火天 水天 風天 土天' },
     { e: '🤝', n: '部族聲望試算', p: 'tools/beast-tribes/', c: 'battle', k: 'beast tribe 部族 蠻族 聲望 每日任務 階級 誓約 盟友 幣' },
@@ -71,6 +75,7 @@
     { e: '🎣', n: '釣魚紀錄追蹤', p: 'tools/fishing/', c: 'life', k: 'fishing 釣魚 大魚' },
     { e: '🚢', n: '出海垂釣班表（外部・魚糕）', u: 'https://fish.ffmomola.com/#/oceanFishing', c: 'life', k: 'ocean fishing 出海 垂釣', ext: true },
     { e: '⛏️', n: '採集紀錄追蹤', p: 'tools/gathering-log/', c: 'life', k: 'gathering log 採集紀錄 手帳' },
+    { e: '📓', n: '製作筆記追蹤', p: 'tools/crafting-log/', c: 'life', k: 'crafting log 製作筆記 配方 秘笈 專研 成就 木工 鍛造 甲冑 金工 皮革 裁縫 鍊金 烹調 沒做過' },
     { e: '🏝️', n: '無人島素材／工坊查詢', p: 'tools/island/', c: 'life', k: 'island sanctuary mji 無人島 開拓 素材 工坊 製作 採集' }
   ];
 

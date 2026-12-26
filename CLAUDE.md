@@ -130,6 +130,16 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 重建製作理符（改版時才跑） | `node scripts/build-craft-leves.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/craft-leves.json`（1,120 張，另帶每級所需經驗與 22 位發放人）；跑完必接 `build-item-uses.mjs --apply`（市場頁的「製作理符」用途吃這份）|
 | 重建料理與藥品（換台服版本後；**items／recipes／vendor-prices／npc-shops 重建後也要重跑**） | `node scripts/build-foods.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/foods.json`（591 件，台服客戶端 `ItemFood`）；持續時間與經驗加成逐件對官方說明，對不上就中止；順便報與 Teamcraft 的數值差異。**藥品沒有經驗加成**（`ItemFood` 每列都填 3 是假的，知識庫 §4.115）|
 | ↑ 那一頁的回歸（**改完 `tools/food/`、上面那支或 `foods.json` 必跑**） | `node scripts/validate-food.mjs`（jsdom，40 項：算式去小數／封頂／固定值不可被上限 0 吃掉、「多少才加滿」＝暴力解、抄來的欄位與上游一致、與製作模擬器那份逐值相同、最便宜的指得對、查價失敗要講出來）|
+| 重建同外觀查詢（換台服版本後；**`items.json` 重建後也要重跑**） | `node scripts/build-look-alikes.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/look-alikes.json`（27,524 件，欄式存放）；依客戶端模型編號分組，四組已知同外觀的件數對不上就中止（知識庫 §4.116） |
+| ↑ 那一頁的回歸（**改完 `tools/look-alikes/`、上面那支或該資料必跑**） | `node scripts/validate-look-alikes.mjs`（jsdom，28 項）|
+| 重建隨機任務查詢（換台服版本後；**`dungeons.json`／`msq.json` 重建後也要重跑**） | `node scripts/build-roulettes.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/roulettes.json`（10 種、280 個副本）；「副本是哪個任務開的」走 `scripts/lib/duty-unlock.mjs`（知識庫 §4.117） |
+| ↑ 那一頁的回歸（**改完 `tools/roulettes/`、上面那支、`duty-unlock.mjs` 或該資料必跑**） | `node scripts/validate-roulettes.mjs`（jsdom，27 項：解鎖任務挑得對、主線進度推出來的不寫進存檔、存檔壞掉不覆蓋）|
+| 重建文字指令辭典（換台服版本後） | `node scripts/build-text-commands.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/text-commands.json`（505 個指令、58 組代名詞）；**分類是人工的（`CATS`），新指令沒分類會中止**（知識庫 §4.118） |
+| ↑ 那一頁的回歸（**改完 `tools/text-commands/`、上面那支或該資料必跑**） | `node scripts/validate-text-commands.mjs`（jsdom，26 項：說明逐字核對客戶端原文，沒有快取時略過）|
+| 重建製作筆記追蹤（換台服版本後；**`items-market`／`craft-recipes`／`achievements` 重建後也要重跑**） | `node scripts/build-crafting-log.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/crafting-log/`（`_index.json`＋八個職業檔，12,074 個配方）；直接讀客戶端 `Recipe`，不吃 `recipes.json`；**刻意不進 `minify-data.mjs`**（知識庫 §4.119） |
+| ↑ 那一頁的回歸（**改完 `tools/crafting-log/`、上面那支或該目錄資料必跑**） | `node scripts/validate-crafting-log.mjs`（jsdom，26 項）|
+| 重建 FATE 查詢（換台服版本後；**`items-market`／`relic-note`／`obtainable-methods`／寵物・鳥鞍・樂譜・幻卡重建後也要重跑**） | `node scripts/build-fates.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/fates.json`（1,117 個、54 張圖）；座標取自 Teamcraft，每一列的 `Location` 與等級要和客戶端相同，差一筆就中止（知識庫 §4.120） |
+| ↑ 那一頁的回歸（**改完 `tools/fates/`、上面那支或 `fates.json` 必跑**） | `node scripts/validate-fates.mjs`（jsdom，36 項：110 個 FATE 對獨立來源比種類・等級・位置、季節活動不可混進來、元素等級不拿職業等級比）|
 | 製作理符回歸（**改完 `tools/leves/` 或 `craft-leves.json` 必跑**） | `node scripts/validate-leves.mjs`（40 項；最重要的是「頁面不得宣稱 HQ 加成倍率」與「一張的經驗要乘上可交次數」，知識庫 §4.114）|
 | 重建練級裝備路線（改完 items.json 後） | `node scripts/build-leveling-gear.mjs`（dry-run 預設／`--apply`）→ `data/leveling-gear/`（43 個職業檔＋`_index.json`）；**刻意不進 `minify-data.mjs`** |
 | 練級裝備回歸（**改完 `tools/leveling-gear/` 或該目錄資料必跑**） | `node scripts/validate-leveling-gear.mjs`（25 項：槽位眾數比對、前緣單調性、取得管道真的有填上）|
