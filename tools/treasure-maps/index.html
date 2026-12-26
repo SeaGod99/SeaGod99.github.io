@@ -163,7 +163,7 @@
       .zone-grid { grid-template-columns:1fr; }
       .exp-name { min-width:auto; width:100%; padding-top:0; }
     }
-    .g-mkt { color: inherit; }
+    .g-mkt { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .g-mkt:hover { color: var(--accent); }
 </style>
   <script src="../../assets/js/theme.js"></script>
@@ -280,7 +280,7 @@ function renderSummary() {
     <img class="g-icon" src="${g.icon ? 'https://xivapi.com' + g.icon : ''}" alt="" onerror="this.style.visibility='hidden'">
     <div>
       <div class="g-main">${g.name.replace('陳舊的地圖', '陳舊的地圖 ')}${aliasNote}</div>
-      <div class="g-sub">${zones} 個地區 · ${g.locations.length} 個挖寶點 · <a class="g-mkt" href="../market/?item=${g.id}">市場行情</a></div>
+      <div class="g-sub">${zones} 個地區 · ${g.locations.length} 個挖寶點 · <a class="g-mkt" href="../market/?item=${g.id}">市場行情</a> · <a class="g-mkt" href="../treasure-route/?g=${encodeURIComponent(g.grade)}">有好幾張，排一條路線</a></div>
     </div>
     <span class="badge badge-exp">${g.expansion ? expLabel(g.expansion) : '—'}</span>
     <span class="badge ${party ? 'badge-party' : 'badge-solo'}">${party ? '👥 可能出現傳送魔紋' : sizeOf(g) >= 8 ? '👥 8 人小隊' : '🧍 單人挖掘'}</span>`;

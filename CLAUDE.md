@@ -94,12 +94,13 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 副本庫補收漏掉的副本 | `node scripts/patch-dungeon-add-missing.mjs`（`--apply`／`--offline`） |
 | 幻卡英文散文來源結構化 | `node scripts/patch-triple-triad-prose-sources.mjs`（`--apply`） |
 | 連結檢查 | `node scripts/validate-links.mjs` |
-| **站上資料有沒有過期**（升版後、改過任何建置腳本或上游資料後必跑） | `node scripts/check-rebuild.mjs`（約 40 秒，不碰 repo、不連網）：在暫存區把 59 支建置腳本全部離線重跑，逐檔和 `data/` 比；有差異就 exit 1 並列出是哪支、差在哪。漏跑某一支不會報錯、畫面只是安靜地少東西，靠這支抓（知識庫 §4.132） |
+| **站上資料有沒有過期**（升版後、改過任何建置腳本或上游資料後必跑） | `node scripts/check-rebuild.mjs`（約 40 秒，不碰 repo、不連網）：在暫存區把 62 支建置腳本全部離線重跑，逐檔和 `data/` 比；有差異就 exit 1 並列出是哪支、差在哪。漏跑某一支不會報錯、畫面只是安靜地少東西，靠這支抓（知識庫 §4.132） |
 | 操作巡查（**改完版面、共用元件或新增頁面後跑**） | `MSYS_NO_PATHCONV=1 node scripts/check-interactions.mjs`（約 1 分鐘；`--page`／`--width 1280`／`--tabs`／`--per`；兩種寬度同時跑時各給一個 `--slot`）：每一頁把看得到的鈕、選單、搜尋框都動一遍，量溢出與程式錯誤。`validate-pages` 只看剛打開的畫面，操作之後才壞的看不到 |
 | 重建頁跟頁之間的連結（**地圖待辦／小地名／狩獵／FATE／商店目錄／天氣、同外觀／裝備／NPC 服裝／傢俱／箱子／料理／神典石／採集點加成／配裝計算、藍色任務／職業任務／系統解鎖的資料重建後都要重跑**） | `node scripts/build-cross-links.mjs`（dry-run 預設／`--apply`，不連網）→ `data/links-map.json`／`links-item.json`／`links-quest.json`；前端走 `assets/js/cross-links.js`（知識庫 §4.137） |
 | ↑ 那一層的回歸（**改完上面那支、`cross-links.js` 或任何一頁的網址參數必跑**） | `node scripts/validate-cross-links.mjs`（jsdom，22 項；漏跑重建會紅；43 個職業的每一條連結都驗目的頁認不認得）|
 | 職業等級與數值跨頁帶入的回歸（**改完 `assets/js/my-jobs.js`，或製作模擬器／職業任務／採集點加成／料理／配裝計算的存檔格式、練級裝備／理符／FATE／隨機任務／裝備查詢／技能辭典讀等級的地方必跑**） | `node scripts/validate-my-jobs.mjs`（jsdom，74 項，約 8 秒：拿上一頁留下的存檔開下一頁；在別頁試別的等級不改到記錄、網址優先、沒填過的人和以前一樣、預設值不算填過） |
 | 每日小工具四頁的回歸（**改完天書奇談／仙人微彩／幻巧拼圖／藏寶圖任一頁，或 `treasure-maps.json` 必跑**） | `node scripts/validate-dailies.mjs`（jsdom，26 項）|
+| 挖寶排路線回歸（**改完 `tools/treasure-route/`（算法在 `route.js`），或重建 `treasure-maps`／`places`／`maps`／`treasure-fragments` 必跑**） | `node scripts/validate-treasure-route.mjs`（jsdom，33 項：路線長度＝把所有順序走一遍的最短、每種寶圖的每張地圖都說得出從哪個傳送點去；知識庫 §4.148） |
 | 重建藏寶圖（換台服版本後） | `node scripts/build-treasure-maps.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/treasure-maps.json`（22 種、821 個地點，全部取自台服客戶端）；**`locations` 的順序不能改**，碎圖用「第幾個」對 |
 | 重建收藏品清單（換台服版本後；**漏跑會讓釣魚頁、名稱、市場頁少一批收藏品**） | `node scripts/build-collectable-items.mjs` → `data/collectable-items.json`（1,482 件） |
 | 收藏頁寫死的兌換價對齊台服（重建收藏資料或換台服版本後） | `node scripts/patch-collection-prices.mjs`（dry-run 預設／`--apply`／`--offline`，冪等）：只改確定的，代價有好幾種的列出來不猜 |
@@ -143,6 +144,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | ↑ 那一頁的回歸（**改完 `tools/food/`、上面那支或 `foods.json` 必跑**） | `node scripts/validate-food.mjs`（jsdom，40 項：算式去小數／封頂／固定值不可被上限 0 吃掉、「多少才加滿」＝暴力解、抄來的欄位與上游一致、與製作模擬器那份逐值相同、最便宜的指得對、查價失敗要講出來）|
 | 重建同外觀查詢（換台服版本後；**`items.json` 重建後也要重跑**） | `node scripts/build-look-alikes.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/look-alikes.json`（27,524 件，欄式存放）；依客戶端模型編號分組，四組已知同外觀的件數對不上就中止（知識庫 §4.116） |
 | ↑ 那一頁的回歸（**改完 `tools/look-alikes/`、上面那支或該資料必跑**） | `node scripts/validate-look-alikes.mjs`（jsdom，28 項）|
+| 穿搭卡回歸（**改完 `tools/outfit-card/`、`assets/js/canvas-kit.js`、`look-data.js`、幻化圖鑑的 `syncCardBtn()`，或重建 `look-alikes`／`dyes`／`facewear`／`ornaments` 必跑**） | `node scripts/validate-outfit-card.mjs`（jsdom，43 項：圖上寫的＝選的、14 個部位選滿也放得下、截圖不上傳也不存、幻化圖鑑帶過來的染色相同）|
 | 重建隨機任務查詢（換台服版本後；**`dungeons.json`／`msq.json` 重建後也要重跑**） | `node scripts/build-roulettes.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/roulettes.json`（10 種、280 個副本）；「副本是哪個任務開的」走 `scripts/lib/duty-unlock.mjs`（知識庫 §4.117） |
 | ↑ 那一頁的回歸（**改完 `tools/roulettes/`、上面那支、`duty-unlock.mjs` 或該資料必跑**） | `node scripts/validate-roulettes.mjs`（jsdom，27 項：解鎖任務挑得對、主線進度推出來的不寫進存檔、存檔壞掉不覆蓋）|
 | 重建一個人能打的副本（換台服版本後；**`dungeons`／`msq`／`quests` 重建後也要重跑**） | `node scripts/build-solo-duties.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/solo-duties.json`（160 個）；副本圖鑑也讀這份（能和 NPC 打的標示、解鎖任務）。`DawnContent` 有 4 列是還不能打的（知識庫 §4.143） |
@@ -184,6 +186,8 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 潛水艇回歸（**改完 `tools/submarine/` 或 `data/submarine.json` 必跑**） | `node scripts/validate-submarine.mjs`（61 項，含飛空艇分頁 17 項；最重要的是「部位名不可從 Slot 編號推」「不提供多點航程試算」「四艘存檔切艇前要先存、存 itemId 不存索引、網址參數優先」）|
 | 重建技能辭典（換台服版本後） | `node scripts/build-action-codex.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/action-codex/`（技能 1,326／特性 668／狀態 4,169；**名字客戶端優先**，說明仍走 Teamcraft）|
 | 技能辭典回歸（**改完 `tools/action-codex/`、該目錄資料或 `tools/macro-translator/` 必跑**） | `node scripts/validate-action-codex.mjs`（48 項：UI 標記洗乾淨、條件式收斂、PvP／PvE 分得開、連擊樹不畫半截也不混 PvP、解鎖時程沒選職業時不畫；巨集轉譯換出來的名字連到辭典且點過去搜得到；命令面板帶 `?q=` 進來時同名的排第一）|
+| 重建快速鍵規劃（換台服版本後；**`craft-actions` 重建後也要重跑**） | `node scripts/build-hotbar.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/hotbar.json`（33 個職業、1,157 個技能）；升級關係的兩種來源見知識庫 §4.145 |
+| ↑ 那一頁的回歸（**改完 `tools/hotbar/`、上面那支、該資料、`my-jobs.js` 或 `canvas-kit.js` 必跑**） | `node scripts/validate-hotbar.mjs`（jsdom，40 項：指令寫法拿台服官方說明對、等級調低就換回那個等級的技能、分享連結不動到自己的）|
 | 貼清單匯入回歸（**改完 `market.js` 的 `parsePasteLines`／`importPasted` 必跑**） | `node scripts/validate-paste-import.mjs`（45 項，含名稱翻譯頁「全部帶去市場查價」的交接、上限 100 件與超過時講得出來；數量解析的 11 種貼法、查不到的要逐行列出、不解析外站連結這個決定）|
 | 製作計畫與採買彙總回歸（**改完 `market.js` 的 `craftSummaryHtml`／`renderCraftSimple`／`quote`／`costOf`／`copyBtn` 或 `vendor-prices.json` 必跑**） | `node scripts/validate-craft-plan.mjs`（jsdom，22 項：兩張表總額相同、NPC 與自訂價不算伺服器、每個物品名旁邊都有複製鈕、沒複製到不准打 ✓）|
 | 綁定備份檔回歸（**改完首頁的進度備份區必跑**） | `node scripts/validate-backup-file.mjs`（32 項：不支援的瀏覽器不長鈕、`requestPermission` 只能在使用者手勢裡要、handle 只能放 IndexedDB、被拒時不可靜默失敗）|
@@ -381,6 +385,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 - **要讓一頁連到別頁的同一張圖／同一件物品／同一個任務** → 放一個 `<nav class="xl" data-xl="map|item|quest" data-id="…" data-here="自己這頁的代號" data-name="名稱">` 並載 `assets/js/cross-links.js`，內容它自己補，**不要在各頁手寫連結**。同一個職業用 `data-xl="job" data-id="PLD" data-name="騎士" data-lv="70"`（不用對照表）；清單的每一列用精簡版 `<div class="xl xl-s" …>`（用 div，免得一頁幾十個導覽區），那幾頁先等 `CrossLinks.get('item')` 再畫，列高才不會跳。新頁查得到地圖／物品／任務的，也要登記進 `build-cross-links.mjs`（位元順序要和 `cross-links.js` 一致，`validate-cross-links` 會驗）。
 - **要列「使用者標記過的限時目標」**（魚、採集點、無人島動物、探索筆記、天氣）→ 走 `assets/js/my-targets.js` 的 `loadTargets()`，拿到的每一項直接餵 `window-calc.js`。不要自己讀那幾個存檔鍵（知識庫 §4.141）。
 - **要用到使用者的職業等級或製作採集數值** → 走 `assets/js/my-jobs.js`（要先載 `official-terms.js`）：`MyJobs.level(縮寫)`、`last(這頁收的職業)`、`craft(縮寫)`、`gather()`；等級欄位下面放一個空元素叫 `MyJobs.note()` 就有「改看／改記成」；只問一個等級的頁用 `MyJobs.follow()`。**讀取自動、寫入一定要使用者按鈕**，不要自己讀寫 `ffxiv_job_quests`（知識庫 §4.140）。新頁要加進 `validate-my-jobs.mjs` 的 `PAGES`。
+- **要把畫面做成圖片** → 走 `assets/js/canvas-kit.js`（圖示、截短文字、存檔、複製、分享）。圖示不可以用 `xivapi.com/i/`，沒有 CORS、按存檔才會壞（知識庫 §4.146）。
 - **要複製文字** → 用 `window.SGT_copy(text)`（在 `theme.js`，回傳 Promise<是否成功>），成功才打 ✓。不要直接呼叫 `navigator.clipboard`：被瀏覽器擋掉時會沒反應，使用者以為複製到了。
 - **要讀商店表** → 用 `scripts/lib/shops.mjs` 的 `loadShops()`（12-26 起內容一律以台服客戶端為準，Teamcraft 只提供店的清單與 NPC，見 `lib/client-shops.mjs` 檔頭；「哪些 NPC 開這間店」走 `lib/shop-keepers.mjs`），別直接讀 `out_data/shops.msgpack`（舊 dump，7.21 後的兌換品不在裡面）或自己抓 Teamcraft `shops.json`。台服店名：**客戶端 SpecialShop／GilShop 優先**、`tw-locales` 的 `shops` 備援（10-11 起，`loadShops()` 內建）。
 - **要「依取得方式篩選」而不是「查單一物品的取得方式」** → 那是兩件事：分片層（`data/item-sources/`）按需載入、答得了「這一件哪來的」，但答不了「哪些家具是 NPC 直接買得到的」——後者要把 36,335 件掃一遍。用 `data/item-source-types.json`（類型位元遮罩，差分陣列 gzip 15KB）。**選項名單要從那份檔案自己長出來**，寫死的話新增一種管道會從篩選裡安靜消失。

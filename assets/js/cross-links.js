@@ -56,7 +56,8 @@
     ['clog', '📓', '製作筆記', hand(0, 8, function (i) { return 'tools/crafting-log/?job=' + (i + 8); })],
     ['leves', '📜', '製作理符', hand(0, 8, function (i, n, lv) { return 'tools/leves/?job=' + e(n) + (lv ? '&lv=' + lv : ''); })],
     ['bonus', '⛏️', '採集點加成', hand(8, 10, function (i, n, lv) { return 'tools/gathering-bonus/?j=' + (i - 8) + (lv ? '&lv=' + Math.max(50, Math.ceil(lv / 10) * 10) : ''); })],     // 那一頁每 10 級一段
-    ['codex', '📘', '技能', function (a, n) { return a !== 'ADV' && n ? 'tools/action-codex/?job=' + e(n) : ''; }]
+    ['codex', '📘', '技能', function (a, n) { return a !== 'ADV' && n ? 'tools/action-codex/?job=' + e(n) : ''; }],
+    ['bar', '⌨️', '排快速鍵', function (a) { a = BASE[a] || a; return FIGHT.concat(HAND).indexOf(a) >= 0 ? 'tools/hotbar/?job=' + a : ''; }]
   ];
   var KIND = {
     map: { file: 'links-map.json', label: '這張地圖', list: MAP },

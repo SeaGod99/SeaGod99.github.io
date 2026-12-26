@@ -856,6 +856,14 @@
       "updated": "2026-12-26",
       "desc": "一個人能打的副本：迷宮、討伐戰與主線必經的副本，能不能和 NPC 打、隊友是誰、哪個任務開的",
       "source": "台服客戶端 DawnContent／DawnQuestMember／GcArmyCapture／Quest"
+    },
+    {
+      "name": "hotbar",
+      "file": "hotbar.json",
+      "count": 1157,
+      "updated": "2026-12-26",
+      "desc": "快速鍵規劃：每個職業放得上快速鍵的技能、練到幾級會被哪個技能取代、共通技能",
+      "source": "台服客戶端 Action／CraftAction／AozAction／ReplaceAction／Trait／GeneralAction"
     }
   ],
   "twClient": {

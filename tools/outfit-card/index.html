@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 穿搭卡產生器 — 放一張自己的截圖，選好裝備和染色，做成一張寫好裝備名稱的圖，直接貼到巴哈或 Discord。圖片只在你的瀏覽器裡處理，不會上傳">
+  <title>穿搭卡產生器 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, canvas:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .in { min-height: 42px; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 6px; max-width: 100%; }
+    .btn { min-height: 42px; padding: 0 1rem; font: inherit; font-size: 0.84rem; font-weight: 600; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 8px; cursor: pointer; }
+    .btn:hover:not(:disabled) { border-color: var(--gold); }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.pri { background: var(--gold); color: var(--bg-base); border-color: var(--gold); }
+    .btn.pri:hover:not(:disabled) { background: var(--gold-light); }
+    #guest { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.7rem 1rem; margin-bottom: 1rem; border: 1px solid var(--gold); border-radius: var(--radius-md); background: color-mix(in srgb, var(--gold) 9%, var(--bg-card)); font-size: 0.86rem; line-height: 1.6; }
+    #guest p { flex: 1 1 16rem; }
+
+    .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem 2.6rem; align-items: start; }
+    .pv { position: sticky; top: 62px; }
+    .stage { position: relative; }
+    #cv { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 230px); margin: 0 auto; border-radius: 10px; box-shadow: 0 2px 18px rgba(0, 0, 0, 0.28); touch-action: pan-y; }
+    #cv.has { cursor: grab; touch-action: none; } #cv.has:active { cursor: grabbing; }
+    .stage.over #cv { outline: 3px dashed var(--gold); outline-offset: 4px; }
+    .zoom { display: flex; align-items: center; gap: 0.8rem; margin: 0.8rem auto 0; max-width: 30rem; font-size: 0.82rem; color: var(--text-dim); }
+    .zoom input { flex: 1; min-width: 0; height: 32px; accent-color: var(--gold); }
+    .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.9rem; }
+
+    section > h2 { font-size: 1.02rem; margin-bottom: 0.6rem; } section + section { margin-top: 1.8rem; }
+    .hint { font-size: 0.8rem; color: var(--text-muted); line-height: 1.7; margin-top: 0.4rem; }
+    .find { position: relative; } #q { width: 100%; }
+    .hits { list-style: none; margin-top: 0.4rem; max-height: 21rem; overflow-y: auto; border: 1px solid var(--border-hover); border-radius: 8px; }
+    .hits li + li { border-top: 1px solid var(--border); }
+    .hit { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 50px; padding: 4px 10px; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 0.88rem; line-height: 1.35; text-align: left; cursor: pointer; }
+    .hit:hover, .hit:focus-visible { background: var(--bg-card); }
+    .hit img, .it img { width: 40px; height: 40px; border-radius: 6px; flex: none; }
+    .hit small { display: block; font-size: 0.74rem; color: var(--text-muted); }
+    .hits p { padding: 0.8rem 1rem; font-size: 0.84rem; color: var(--text-dim); line-height: 1.7; }
+    .its { list-style: none; margin-top: 0.8rem; }
+    .it { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0 0.8rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--border); }
+    .it .nm { font-size: 0.9rem; line-height: 1.4; overflow-wrap: anywhere; } .it .nm small { display: block; font-size: 0.74rem; color: var(--text-muted); }
+    .dy { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; margin-top: 0.3rem; }
+    .dy label { display: inline-flex; align-items: center; gap: 0.4rem; } .dy i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-hover); flex: none; }
+    .dy .in { min-height: 38px; font-size: 0.8rem; width: 9.4rem; }
+    .it .x { min-width: 40px; min-height: 40px; background: none; border: 0; color: var(--text-muted); font: inherit; cursor: pointer; } .it .x:hover { color: var(--red); }
+    .slots { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+    .slots button { min-height: 38px; padding: 0 0.8rem; background: transparent; border: 1px dashed var(--border-hover); border-radius: 8px; color: var(--text-dim); font: inherit; font-size: 0.8rem; cursor: pointer; }
+    .slots button:hover { color: var(--text); border-color: var(--gold); } .slots button[aria-pressed="true"] { border-style: solid; border-color: var(--gold); color: var(--text); font-weight: 700; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.7rem 1.2rem; align-items: center; }
+    .fl { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-dim); }
+    .fl.w { flex: 1 1 14rem; } .fl.w .in { flex: 1; min-width: 0; }
+    .seg { display: inline-flex; border: 1px solid var(--border-hover); border-radius: 8px; overflow: hidden; }
+    .seg button { min-height: 42px; padding: 0 0.9rem; background: transparent; color: var(--text-dim); border: 0; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .seg button + button { border-left: 1px solid var(--border-hover); }
+    .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--gold) 16%, var(--bg-card)); color: var(--text); font-weight: 700; }
+    .note { font-size: 0.76rem; color: var(--text-muted); line-height: 1.9; margin-top: 1.8rem; }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: minmax(0, 1fr); }
+      .pv { position: static; } #cv { max-height: 78vh; }
+    }
+    @media (max-width: 620px) { .wrap { padding: 0.6rem 1rem 2rem; } }
+    @media (pointer: coarse) { .btn, .dy .in, .slots button, .it .x { min-height: 44px; } .it .x { min-width: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F4F8; 穿搭卡產生器</h1>
+  <p class="tool-subtitle">放一張自己的截圖，選好裝備和染色，做成一張可以分享的圖</p>
+</div>
+
+<div class="wrap">
+  <div id="guest" role="status" hidden>
+    <p>這是從連結帶來的裝備，還沒存起來。</p>
+    <button type="button" class="btn pri" id="keep">存成我的</button>
+    <button type="button" class="btn" id="back">回到我自己的</button>
+  </div>
+
+  <div class="main">
+    <div class="pv">
+      <div class="stage" id="stage"><canvas id="cv" width="1080" height="1350" tabindex="0" role="img" aria-label="穿搭卡預覽"></canvas></div>
+      <label class="zoom" id="zoomBox" hidden>放大 <input type="range" id="zoom" min="1" max="4" step="0.02" value="1"></label>
+      <div class="acts">
+        <button type="button" class="btn pri" id="png">存成圖片</button>
+        <button type="button" class="btn" id="copy">複製圖片</button>
+        <button type="button" class="btn" id="share" hidden>分享</button>
+        <button type="button" class="btn" id="txt">複製文字</button>
+        <button type="button" class="btn" id="link">複製連結</button>
+      </div>
+    </div>
+
+    <div>
+      <section>
+        <h2>截圖</h2>
+        <button type="button" class="btn" id="choose">選一張圖片</button>
+        <input type="file" id="file" accept="image/*" hidden>
+        <p class="hint" id="photoHint">也可以直接貼上，或把檔案拖到預覽圖上。圖片只在這個瀏覽器裡處理，不會上傳，也不會存起來。</p>
+      </section>
+      <section>
+        <h2>裝備</h2>
+        <div class="find">
+          <input class="in" id="q" type="search" placeholder="打裝備名稱，例：夏令禮服" aria-label="搜尋裝備" autocomplete="off">
+          <div class="hits" id="hits" hidden></div>
+        </div>
+        <ul class="its" id="its"></ul>
+        <div class="slots" id="slots" role="group" aria-label="還沒選的部位"></div>
+      </section>
+      <section>
+        <h2>文字和版面</h2>
+        <div class="row">
+          <label class="fl w">標題 <input class="in" id="title" maxlength="24" autocomplete="off" placeholder="不填就不寫"></label>
+          <label class="fl w">署名 <input class="in" id="by" maxlength="30" autocomplete="off" placeholder="角色名、伺服器"></label>
+        </div>
+        <div class="row" style="margin-top:0.8rem">
+          <div class="seg" id="lay" role="group" aria-label="版面"><button type="button" data-v="top">上圖下文</button><button type="button" data-v="side">左圖右文</button><button type="button" data-v="over">疊在圖上</button></div>
+          <div class="seg" id="tone" role="group" aria-label="底色"><button type="button" data-v="dark">深色</button><button type="button" data-v="light">淺色</button></div>
+        </div>
+        <p class="hint">底色會跟著截圖的色調變。</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="note">裝備、染色和文字會記在這個瀏覽器裡，截圖不會。染劑的顏色是遊戲資料裡的色值，實際穿起來會隨材質和光線不同。找不到裝備叫什麼，可以用<a href="../look-alikes/">同外觀裝備查詢</a>或<a href="../glamour/">幻化配裝圖鑑</a>。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://xivapi.com" target="_blank" rel="noopener">XIVAPI</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/canvas-kit.js"></script>
+<script src="../../assets/js/patch-gate.js"></script>
+<script src="../look-alikes/look-data.js"></script>
+<script src="outfit-card.js"></script>
+</body>
+</html>

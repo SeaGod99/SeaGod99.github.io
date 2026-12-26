@@ -28,6 +28,7 @@
     { e: '🦊', n: '幻巧拼圖助手', p: 'tools/faux-hollows/', c: 'daily', k: 'faux hollows 幻巧戰 幻巧葉 狐狸 宗長 雙劍' },
     { e: '👗', n: '時尚品鑑推薦', p: 'tools/fashion-report/', c: 'daily', k: 'fashion report 時尚 品鑑 染色' },
     { e: '👘', n: '幻化配裝圖鑑', p: 'tools/glamour/', c: 'daily', k: 'glamour 幻化 配裝 mirapri 套裝' },
+    { e: '📸', n: '穿搭卡產生器', p: 'tools/outfit-card/', c: 'daily', k: 'outfit card glamour screenshot 穿搭 幻化 截圖 圖卡 分享 裝備清單 染色 巴哈 discord 拍照' },
     { e: '👯', n: '同外觀查詢', p: 'tools/look-alikes/', c: 'daily', k: 'look alike shared model 同模型 同外觀 同款 替身 一模一樣 幻化 投影 武器 防具 裝備 染色 配色' },
     { e: '🔎', n: '裝備查詢與比較', p: 'tools/gear-finder/', c: 'daily', k: 'gear equipment compare 裝備 比較 品級 屬性 暴擊 信念 直擊 武器 防具 飾品 ilvl' },
     { e: '🧥', n: 'NPC 服裝查詢', p: 'tools/npc-outfits/', c: 'daily', k: 'npc outfit clothes 服裝 衣服 穿什麼 同款 塔塔露 桑克瑞德 幻化 裝備 角色' },
@@ -42,6 +43,7 @@
     { e: '☄️', n: 'FATE 查詢', p: 'tools/fates/', c: 'battle', k: 'fate 危命任務 F.A.T.E. 練級 魂晶 優雷卡 博茲雅 新月島 惡名 頭目 座標' },
     { e: '📍', n: '小地名與傳送點查詢', p: 'tools/places/', c: 'daily', k: 'map place aetheryte coord 地圖 地名 座標 傳送 水晶 以太之光 乙太之光 修理 傳喚鈴 市場佈告板 在哪' },
     { e: '📘', n: '技能辭典', p: 'tools/action-codex/', c: 'battle', k: 'action codex 技能 辭典 特性 狀態 說明 威力 buff debuff' },
+    { e: '⌨️', n: '快速鍵規劃', p: 'tools/hotbar/', c: 'battle', k: 'hotbar crossbar xhb 快速鍵 十字快速鍵 熱鍵 快捷列 技能 排列 手把 巨集 macro 換職業' },
     { e: '📜', n: '巨集轉譯', p: 'tools/macro-translator/', c: 'daily', k: 'macro 巨集 轉譯 技能名 英文 日文 攻略 /ac 複製 貼上' },
     { e: '⌨️', n: '文字指令辭典', p: 'tools/text-commands/', c: 'daily', k: 'text command 文字指令 文本指令 巨集 macro 聊天指令 代名詞 等待 wait 標記 表情指令 快捷' },
     // 收藏 / 成就（c:'collect'）
@@ -85,6 +87,7 @@
     { e: '🧳', n: '雇員探險收益排行', p: 'tools/ventures/', c: 'life', k: 'retainer venture 雇員 探險 收益 識別力' },
     { e: '🎃', n: '季節活動商店', p: 'tools/seasonal-shop/', c: 'life', k: 'seasonal event 季節 活動 報酬管理人 票據 紅蓮祭 星芒祭 萬靈節' },
     { e: '🗺️', n: '藏寶圖採集點查詢', p: 'tools/treasure-maps/', c: 'life', k: 'treasure map 藏寶圖 挖寶' },
+    { e: '🧭', n: '挖寶排路線', p: 'tools/treasure-route/', c: 'life', k: 'treasure route 挖寶 藏寶圖 寶圖 路線 順序 組隊 八人 G17 傳送 寶物庫' },
     { e: '🌱', n: '園藝配種計算', p: 'tools/gardening/', c: 'life', k: 'gardening 園藝 配種 種植' },
     { e: '🐥', n: '陸行鳥染色計算', p: 'tools/chocobo-dye/', c: 'daily', k: 'chocobo dye color 陸行鳥 染色 羽毛 果實 沙果 漿果 油梨 青梅 醋栗 鳳梨 檸檬 顏色' },
     { e: '🎣', n: '釣魚紀錄追蹤', p: 'tools/fishing/', c: 'life', k: 'fishing 釣魚 大魚' },

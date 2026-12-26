@@ -263,6 +263,17 @@ body::before{ content:''; position:fixed; inset:0; pointer-events:none; z-index:
 /* ── Modal (Bootstrap base + FF14 skin) ── */
 .modal-content{ background:var(--card-bg); border:1px solid var(--border); }
 .modal-header,.modal-footer{ background:var(--panel-bg); border-color:var(--border); }
+/* 彈窗從站台頂列下面開始：頂列的 z-index 比較高，不讓開的話會蓋住標題和關閉鈕 */
+.modal{ top:54px; height:calc(100% - 54px); }
+.modal-header .btn{ white-space:nowrap; }
+.modal-header > .d-flex{ margin-left:auto; }
+@media (pointer:coarse){ #card-btn{ padding-top:.6rem; padding-bottom:.6rem; } }
+:root[data-theme="light"] .btn-close-white{ filter:none; }
+@media (max-width:767px){
+  #modal .modal-header{ position:relative; flex-direction:column; align-items:flex-start; gap:10px; padding-right:52px; }
+  #modal .modal-header > .d-flex{ flex-wrap:wrap; margin-left:0; }
+  #modal .btn-close{ position:absolute; top:16px; right:14px; margin:0; }
+}
 .modal-title{ font-size:1.3rem; font-weight:700; }
 .modal-subtitle{ font-size:.88rem; color:var(--muted); margin-top:2px; }
 #modal-img-col{ background:var(--panel-bg); display:flex; align-items:flex-start; justify-content:center; padding:20px; }
@@ -579,6 +590,7 @@ a.chip-mb{ text-decoration:none; } a.chip-mb:hover{ text-decoration:underline; }
           <!-- 分享圖卡：**只在資料齊全的套上長出來**（見 share-card.js 檔頭的量測）。
                資料不齊時整顆鈕隱藏，並把原因寫在 title 上，不長一顆按了會開天窗的鈕。 -->
           <button class="btn btn-sm btn-outline-light" id="share-btn" style="display:none">📤 分享圖卡</button>
+          <a class="btn btn-sm btn-outline-light" id="card-btn" style="display:none" title="把這套的裝備和染色帶過去，換上自己的截圖" data-zh="📸 做穿搭卡" data-en="📸 Outfit card">📸 做穿搭卡</a>
           <button type="button" class="btn-close btn-close-white" id="close-btn" aria-label="Close"></button>
         </div>
       </div>
@@ -881,6 +893,19 @@ function syncShareBtn(e) {
       alert("圖卡產生失敗：" + (err && err.message ? err.message : "不明錯誤"));
     }).finally(() => { btn.disabled = false; btn.textContent = old; });
   } : null;
+}
+
+/* 「做穿搭卡」：把整套的道具 id 和染色名帶去 /tools/outfit-card/，部位由那一頁自己判斷。
+   只有台服有的裝備那邊認得，所以沒有道具 id 或沒有台服名的不帶；一件都沒有就不長這顆鈕。 */
+function syncCardBtn(e) {
+  const a = document.getElementById("card-btn");
+  if (!a) return;
+  const ps = (e && (e.type === "mirapri" ? e.equipments : e.pieces) || []).filter(p => p && (p.iid || p.id) && p.zh);
+  a.style.display = ps.length ? "" : "none";
+  if (!ps.length) return;
+  const dye = d => d && d !== "—" ? encodeURIComponent(d) : "";
+  const title = e.type === "set" ? e.name_zh : e.type === "curated" ? e.name : "";
+  a.href = "../outfit-card/#g=" + ps.map(p => [p.iid || p.id, dye(p.dye1), dye(p.dye2)].join(".").replace(/\.+$/, "")).join("_") + (title ? "&t=" + encodeURIComponent(title) : "");
 }
 
 function syncModalFav() {
@@ -2080,6 +2105,7 @@ function openModal(globalIdx, hist) {
   }
   // 三個 render 函式各自填內容，分享鈕在這裡統一同步（少接一處就會留著上一套的狀態）
   syncShareBtn(e);
+  syncCardBtn(e);
   openModalId = String(e.id);
   modalShowing = true;
   closeAfterShown = false;

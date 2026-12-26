@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 快速鍵規劃 — 在網頁上把技能排到快速鍵或手把的十字快速鍵，產生可以貼進遊戲的巨集，換職業、換電腦不用重拉一次">
+  <title>快速鍵規劃 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .in { min-height: 42px; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 6px; }
+    .btn { min-height: 40px; padding: 0 0.9rem; font: inherit; font-size: 0.82rem; font-weight: 600; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 8px; cursor: pointer; }
+    .btn:hover:not(:disabled) { border-color: var(--gold); }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.pri { background: var(--gold); color: var(--bg-base); border-color: var(--gold); }
+    .btn.pri:hover { background: var(--gold-light); }
+
+    .bar { display: flex; flex-wrap: wrap; gap: 0.6rem 1.1rem; align-items: center; }
+    .fl { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-dim); }
+    #lv { width: 4.6rem; }
+    .seg { display: inline-flex; border: 1px solid var(--border-hover); border-radius: 8px; overflow: hidden; }
+    .seg button { min-height: 42px; padding: 0 0.9rem; background: transparent; color: var(--text-dim); border: 0; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .seg button + button { border-left: 1px solid var(--border-hover); }
+    .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--gold) 16%, var(--bg-card)); color: var(--text); font-weight: 700; }
+    #guest { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.7rem 1rem; margin-bottom: 1rem; border: 1px solid var(--gold); border-radius: var(--radius-md); background: color-mix(in srgb, var(--gold) 9%, var(--bg-card)); font-size: 0.86rem; line-height: 1.6; }
+    #guest p { flex: 1 1 16rem; }
+
+    .main { display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 1.2rem 2.2rem; align-items: start; margin-top: 0.8rem; }
+    .left { position: sticky; top: 60px; max-height: calc(100vh - 70px); overflow-y: auto; padding: 2px 4px 2px 2px; }
+    .hb { margin-bottom: 1rem; }
+    .hbh { display: flex; align-items: center; gap: 0.8rem; min-height: 32px; }
+    .hbh h2 { font-size: 0.84rem; font-weight: 600; color: var(--text-dim); }
+    .hbh button { margin-left: auto; min-height: 32px; padding: 0 0.5rem; background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 0.76rem; cursor: pointer; }
+    .hbh button:hover { color: var(--text); text-decoration: underline; }
+    .row12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
+    .sl { position: relative; display: block; width: 100%; aspect-ratio: 1; min-width: 0; padding: 0; background: var(--bg-surface); border: 1px solid var(--border-hover); border-radius: 7px; color: var(--text-muted); font: inherit; cursor: pointer; }
+    .sl img { display: block; width: 100%; height: 100%; border-radius: 6px; }
+    .sl .no { position: absolute; left: 3px; top: 1px; font-size: 0.66rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .sl img + .no { padding: 0 3px; left: 0; top: 0; border-radius: 6px 0 5px 0; background: rgba(8, 10, 14, 0.78); color: #e8eaf0; }
+    .sl:hover { border-color: var(--gold); }
+    .sl.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); z-index: 1; }
+    .sl.over { background: color-mix(in srgb, var(--gold) 30%, var(--bg-surface)); }
+    .sl.early img { opacity: 0.35; }
+    .sl .tx { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px 3px 3px; font-size: 0.62rem; line-height: 1.2; color: var(--text); overflow: hidden; overflow-wrap: anywhere; }
+
+    .xb { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; }
+    .side { flex: 0 1 auto; display: grid; grid-template-columns: auto auto; gap: 0 14px; }
+    .side > b { grid-column: 1 / -1; font-size: 0.74rem; font-weight: 600; color: var(--text-muted); margin-bottom: 2px; }
+    .dia { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 3px; }
+    .dia .sl:nth-child(1) { grid-area: 2 / 1; } .dia .sl:nth-child(2) { grid-area: 1 / 2; } .dia .sl:nth-child(3) { grid-area: 2 / 3; } .dia .sl:nth-child(4) { grid-area: 3 / 2; }
+
+    .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+    #tip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; min-height: 44px; font-size: 0.84rem; line-height: 1.5; }
+    #tip b { color: var(--gold-light); font-weight: 700; }
+    #tip .btn { min-height: 36px; }
+
+    .pal-h { position: sticky; top: 52px; z-index: 5; background: var(--bg-base); padding: 0.2rem 0 0.5rem; }
+    .pal-f { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+    #q { flex: 1 1 10rem; min-width: 0; }
+    .opt { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; font-size: 0.82rem; cursor: pointer; }
+    .opt input { width: 20px; height: 20px; accent-color: var(--gold); cursor: pointer; }
+    .pal h3 { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin: 0.9rem 0 0.4rem; }
+    .pal ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11.4rem, 1fr)); gap: 6px; }
+    .ac { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 48px; padding: 4px 8px 4px 5px; background: transparent; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font: inherit; font-size: 0.84rem; line-height: 1.3; text-align: left; cursor: pointer; }
+    .ac:hover { border-color: var(--gold); background: var(--bg-card); }
+    .ac img { width: 38px; height: 38px; border-radius: 6px; flex: none; }
+    .ac span { min-width: 0; overflow-wrap: anywhere; }
+    .ac small { display: block; font-size: 0.7rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .ac.used { border-style: dashed; } .ac.used span { color: var(--text-dim); } .ac.used small { color: var(--gold-light); }
+    .more { margin-top: 0.8rem; font-size: 0.8rem; color: var(--text-dim); line-height: 1.7; }
+
+    .out { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--border-hover); }
+    .out > h2 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+    .out ol { margin: 0.3rem 0 0.6rem 1.3rem; font-size: 0.84rem; line-height: 1.9; color: var(--text-dim); }
+    #warn { font-size: 0.84rem; color: var(--orange); line-height: 1.7; min-height: 0; }
+    .ms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem 1.4rem; margin-top: 0.8rem; }
+    .mh { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.4rem; font-size: 0.84rem; font-weight: 600; }
+    .mh small { font-weight: 400; color: var(--text-muted); } .mh .btn { margin-left: auto; }
+    .ms pre { max-height: 17rem; overflow: auto; padding: 0.6rem 0.8rem; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .empty { color: var(--text-dim); font-size: 0.86rem; line-height: 1.9; padding: 0.6rem 0; }
+    .note { font-size: 0.76rem; color: var(--text-muted); line-height: 1.9; margin-top: 1.4rem; }
+
+    @media (max-width: 1080px) {
+      .main { grid-template-columns: minmax(0, 1fr); }
+      .left { position: static; max-height: none; overflow: visible; }
+    }
+    @media (max-width: 620px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .row12 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+      .pal ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .xb { justify-content: center; }
+    }
+    @media (max-width: 380px) { .dia { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); } }
+    @media (pointer: coarse) { .btn, .opt, #tip .btn, .hbh button { min-height: 44px; } .hbh button { padding: 0 0.8rem; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/my-jobs.js"></script>
+  <script src="../../assets/js/patch-gate.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x2328;&#xFE0F; 快速鍵規劃</h1>
+  <p class="tool-subtitle">在網頁上排好技能，產生巨集貼進遊戲，按一下就排好</p>
+</div>
+
+<div class="wrap">
+  <div id="guest" role="status" hidden>
+    <p>這是別人分享的排法，還沒存起來。</p>
+    <button type="button" class="btn pri" id="keep">存成我的</button>
+    <button type="button" class="btn" id="back">回到我自己的</button>
+  </div>
+
+  <div class="bar">
+    <label class="fl">職業 <select class="in" id="job"></select></label>
+    <label class="fl">等級 <input class="in" id="lv" type="number" inputmode="numeric" min="1" max="100"></label>
+    <div class="seg" role="group" aria-label="操作方式">
+      <button type="button" id="mK">鍵盤快速鍵</button>
+      <button type="button" id="mX">手把十字快速鍵</button>
+    </div>
+  </div>
+  <div id="lvNote"></div>
+
+  <div class="main">
+    <section class="left" aria-label="快速鍵">
+      <div id="bars"></div>
+      <div class="acts">
+        <button type="button" class="btn" id="addBar">再加一列</button>
+        <button type="button" class="btn" id="fill">還沒放的依序排進去</button>
+        <button type="button" class="btn" id="undo" disabled>復原</button>
+      </div>
+    </section>
+
+    <section aria-label="技能">
+      <div class="pal-h">
+        <div id="tip" role="status"></div>
+        <div class="pal-f">
+          <input class="in" id="q" type="search" placeholder="搜尋技能、共通技能、情感動作、坐騎" aria-label="搜尋技能" autocomplete="off">
+          <label class="opt"><input type="checkbox" id="left">只看還沒放的</label>
+        </div>
+      </div>
+      <div class="pal" id="pal"><p class="empty">載入中…</p></div>
+    </section>
+  </div>
+
+  <section class="out">
+    <h2>貼進遊戲</h2>
+    <ol>
+      <li>在遊戲裡切到這個職業，待在不是 PvP 的地方</li>
+      <li>打開「用戶巨集指令」，每一份貼成一個巨集</li>
+      <li>依序執行，技能就會放到對應的格子</li>
+    </ol>
+    <label class="opt"><input type="checkbox" id="wipe">先清空有排到的那幾列</label>
+    <p id="warn" role="status"></p>
+    <div class="ms" id="macros"></div>
+    <div class="acts" style="margin-top:1.2rem">
+      <button type="button" class="btn" id="link">複製分享連結</button>
+      <button type="button" class="btn" id="png">存成圖片</button>
+    </div>
+  </section>
+
+  <nav class="xl" id="jobLinks" data-xl="job" data-id="" data-here="bar" style="margin-top:1.6rem"></nav>
+  <p class="note">指令的寫法照遊戲裡「/? 快速鍵」和「/? 十字快速鍵」的說明。一個巨集最多 15 行，超過會自動分成好幾份。遊戲裡設成「全職業共通」的那幾列，改了每個職業都會一起變。排好的內容存在這個瀏覽器裡，每個職業各一份。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://xivapi.com" target="_blank" rel="noopener">XIVAPI</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/canvas-kit.js"></script>
+<script src="../../assets/js/cross-links.js"></script>
+<script src="hotbar.js"></script>
+</body>
+</html>
