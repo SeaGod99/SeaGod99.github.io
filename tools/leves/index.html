@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FF14 製作理符試算 — 依職業與等級列出可接理符、交付物、EXP 與每點配額效率，一鍵帶材料去市場頁算成本或帶配方進模擬器">
+  <meta name="description" content="FF14 製作理符試算 — 到下一級、到目標等級要交幾張理符，每一段接哪張、交什麼、在哪接、用掉多少配額，一鍵帶材料去算成本或看去哪採">
   <title>製作理符試算 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
@@ -33,6 +33,8 @@
     }
     .f select:focus, .f input:focus { border-color: var(--gold); color: var(--text); }
     .f select { cursor: pointer; }
+    .f .num.xp { width: 8rem; }
+    .hint { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.6rem; line-height: 1.6; }
     .f .num { width: 5.5rem; text-align: right; font-variant-numeric: tabular-nums; }
 
     .status { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.7rem; }
@@ -43,7 +45,8 @@
       text-align: right; padding: 0.4rem 0.55rem; color: var(--text-muted);
       font-size: 0.73rem; font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap;
     }
-    thead th:first-child, thead th:nth-child(2), tbody td:first-child, tbody td:nth-child(2) { text-align: left; }
+    thead th:nth-child(-n+3), tbody td:nth-child(-n+3) { text-align: left; }
+    .exp, .gil { white-space: nowrap; }
     tbody td {
       padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border);
       text-align: right; font-variant-numeric: tabular-nums;
@@ -51,10 +54,21 @@
     tbody tr:hover { background: var(--bg-card-hover); }
     .lv-name { font-weight: 600; color: var(--text); }
     .turn { color: var(--text-dim); font-size: 0.78rem; }
+    .at { display: inline-flex; align-items: center; background: none; border: 0; padding: 0.25rem 0; font: inherit; font-size: 0.73rem; color: var(--text-muted); text-align: left; cursor: pointer; }
+    .at:hover { color: var(--text-dim); text-decoration: underline; }
+    .cnt { font-weight: 700; color: var(--text); white-space: nowrap; }
+
+    .plan h2 { font-size: 1rem; color: var(--gold-light); }
+    .plan .sum { font-size: 0.86rem; color: var(--text-dim); line-height: 1.8; margin-top: 0.2rem; }
+    .plan .sum b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .plan .plan-acts { justify-content: flex-start; margin-top: 0.5rem; }
+    .seg-list { list-style: none; margin-top: 0.6rem; }
+    .seg-row { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 0.1rem 0.9rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.82rem; }
+    .seg-lv { color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .exp { color: var(--gold-light); font-weight: 700; }
     .per { color: var(--green); font-weight: 700; }
     .x3 { font-size: 0.68rem; padding: 0.05rem 0.3rem; border-radius: 4px;
-          background: var(--purple-dim); color: var(--purple); border: 1px solid transparent; }
+          background: var(--purple-dim); color: var(--purple); border: 1px solid transparent; white-space: nowrap; }
     .acts { display: flex; gap: 0.3rem; justify-content: flex-end; flex-wrap: wrap; }
     .acts a {
       font-size: 0.72rem; color: var(--text-muted); text-decoration: none;
@@ -66,8 +80,19 @@
     .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1rem; }
     .note b { color: var(--text-dim); font-weight: 600; }
 
-    @media (max-width: 700px) { .table-wrap { overflow-x: auto; } table { min-width: 44rem; } }
-    @media (pointer: coarse) { .f select, .f input, .acts a { min-height: 44px; } }
+    /* 窄螢幕：每張理符一塊，欄名寫在數字前面（九欄的表在手機上只能橫向捲） */
+    @media (max-width: 760px) {
+      .seg-row { grid-template-columns: 1fr; }
+      .seg-row .acts { justify-content: flex-start; margin-top: 0.3rem; }
+      table, tbody { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border); }
+      tbody td { border: 0; padding: 0; text-align: left; }
+      tbody td.wide { flex: 1 0 100%; }
+      tbody td[data-l]::before { content: attr(data-l) ' '; color: var(--text-muted); font-weight: 400; font-size: 0.73rem; }
+      .acts { justify-content: flex-start; }
+    }
+    @media (pointer: coarse) { .f select, .f input, .acts a, .at { min-height: 44px; } }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
@@ -75,7 +100,7 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F4DC; 製作理符試算</h1>
-  <p class="tool-subtitle">依職業與等級列出可接的製作理符——交付什麼、給多少經驗、每點配額換多少，一鍵帶去算成本或開模擬器</p>
+  <p class="tool-subtitle">練到目標等級要交幾張製作理符：每一段接哪張、交什麼、在哪接、用掉多少配額</p>
 </div>
 
 <div class="wrap">
@@ -87,12 +112,39 @@
       </div>
       <div class="f">
         <label for="lvIn">目前等級</label>
-        <input class="num" id="lvIn" type="number" min="1" max="100" step="1" value="50">
+        <input class="num" id="lvIn" type="number" inputmode="numeric" min="1" max="100" step="1" value="50">
       </div>
       <div class="f">
-        <label for="modeSel">顯示</label>
+        <label for="xpIn">這一級已有經驗</label>
+        <input class="num xp" id="xpIn" type="number" inputmode="numeric" min="0" step="1" value="0">
+      </div>
+      <div class="f">
+        <label for="toIn">練到</label>
+        <input class="num" id="toIn" type="number" inputmode="numeric" min="2" max="100" step="1" value="60">
+      </div>
+      <div class="f">
+        <label for="bonusIn">經驗加成 %</label>
+        <input class="num" id="bonusIn" type="number" inputmode="numeric" min="0" max="900" step="1" value="0" aria-describedby="bonusHint">
+      </div>
+      <div class="f">
+        <label for="bySel">挑哪張</label>
+        <select id="bySel">
+          <option value="per" selected>配額最省</option>
+          <option value="item">做最少件</option>
+        </select>
+      </div>
+    </div>
+    <p class="hint" id="bonusHint">經驗加成：交一張，看實得經驗比表上多幾成就填多少（HQ 交付、料理、部隊特效都算在內）。</p>
+  </div>
+
+  <section class="panel plan"><div id="planSum" aria-live="polite"></div><div id="planList"></div></section>
+
+  <div class="panel">
+    <div class="fields">
+      <div class="f">
+        <label for="modeSel">列出</label>
         <select id="modeSel">
-          <option value="now" selected>目前接得到的（等級最接近的那批）</option>
+          <option value="now" selected>現在接得到、最划算的</option>
           <option value="all">這個職業全部</option>
         </select>
       </div>
@@ -111,26 +163,24 @@
 
   <div class="table-wrap"><table>
     <thead><tr>
-      <th>Lv</th><th>理符</th><th>交付</th><th>經驗</th><th>gil</th><th>配額</th>
-      <th title="單張經驗 ÷ 配額點數——理符配額是有限資源，這欄才是真正的效率">經驗／配額</th><th></th>
+      <th>Lv</th><th>理符</th><th>交付</th><th>經驗</th><th>金幣</th><th>配額</th>
+      <th title="一張交滿的總經驗 ÷ 配額點數">經驗／配額</th><th id="cntHead">到下一級</th><th aria-label="操作"></th>
     </tr></thead>
     <tbody id="tbody"></tbody>
   </table></div>
 
   <p class="note">
-    <b>經驗與 gil 是遊戲資料的原值。</b>
-    <b>本站不提供 HQ 交付的加成倍率</b>——那個倍率不在遊戲資料裡（`Leve.ExpFactor` 恆為 1），
-    憑印象寫的話你會照著算錯整條練級規劃。<br>
-    <b>「經驗／配額」才是效率</b>：理符配額是有限資源（每 12 小時回 3 點、上限 100），
-    單張經驗高但吃三點配額的，不一定比較划算。<br>
-    <b>三倍</b>標記代表那張可以一次交三份（經驗與 gil 跟著乘，配額只扣一次）——
-    標記來自資料的 <code>Repeats</code> 欄位。
+    <b>經驗與金幣是遊戲資料的原值</b>，張數以「每張都交滿」計算。
+    <b>HQ 交付的加成倍率不在遊戲資料裡</b>，所以沒有列出來；填進「經驗加成」就會算進張數。<br>
+    <b>可交 N 次</b>的理符，一張可以交 N 份，經驗與金幣每交一次給一次，配額只扣一次。
+    等級高於理符不會打折；例外是 Lv90 以後交 Lv90 以下的理符，只給 1,000 經驗。<br>
+    配額每 12 小時回 3 點、上限 100。Lv50 以後的理符要先到得了發放的城市。
   </p>
 </div>
 
 <footer class="page-footer">
   <div class="container">
-    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://xivapi.com" target="_blank">XIVAPI</a></p>
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://xivapi.com" target="_blank">XIVAPI</a>、<a href="https://ffxivteamcraft.com" target="_blank">Teamcraft</a></p>
     <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
   </div>
 </footer>
@@ -148,88 +198,172 @@
   }
   var fmt = function (n) { return Math.round(n).toLocaleString(); };
 
-  function rows() {
-    var job = $('jobSel').value;
-    var lv = Math.max(1, parseInt($('lvIn').value, 10) || 1);
-    var all = DB.data.filter(function (l) { return l.job === job; });
+  // ── 算 ──
+  // 一張交滿的量。repeats＝還能再交幾次（知識庫 §4.114）；Leve.ExpFactor 恆為 1，不用乘
+  function turns(l) { return l.repeats + 1; }
+  function fullExp(l) { return l.exp * turns(l); }
+  function pieces(l) { return l.turnIn.reduce(function (n, t) { return n + t.count; }, 0) * turns(l); }
+  function clamp(id, lo, hi, dflt) { var v = parseInt($(id).value, 10); return Math.min(hi, Math.max(lo, isNaN(v) ? dflt : v)); }
 
-    if ($('modeSel').value === 'now') {
-      /* 「目前接得到的」＝等級不超過你、而且**等級最高的那一檔**。
-         理符是一檔一檔開的（1／5／10…），列出所有低等級的沒有意義——
-         那些經驗早就不值得跑了。 */
-      var okLv = all.filter(function (l) { return l.level <= lv; }).map(function (l) { return l.level; });
-      if (!okLv.length) return [];
-      var top = Math.max.apply(null, okLv);
-      all = all.filter(function (l) { return l.level === top; });
+  function input() {
+    var lv = clamp('lvIn', 1, 100, 1), need = DB.expToNext[lv] || 0;
+    return { job: $('jobSel').value, lv: lv, need: need, xp: need ? clamp('xpIn', 0, need - 1, 0) : 0,
+      to: toTouched ? clamp('toIn', 1, 100, 1) : defaultTo(lv), bonus: clamp('bonusIn', 0, 900, 0), by: $('bySel').value };
+  }
+  // 沒指定目標時練到下一個整十級（理符的發放城市也是每十級換一次）
+  function defaultTo(lv) { return Math.min(100, Math.floor(lv / 10) * 10 + 10); }
+  function gain(l, bonus) { return fullExp(l) * (100 + bonus) / 100; }
+
+  /* 某個等級接得到的。**不可以只看等級最高的那一檔**：每一檔的經驗高低不一，
+     Lv60 檔每點配額最多 81 萬，Lv58 檔有 126 萬。等級高於理符不會打折，
+     唯一的例外是進了最後十級之後，交更早資料片的理符只給 1,000 經驗（Teamcraft 的算法）。 */
+  function lastTen() { return DB.expToNext.length - 10; }
+  function stale(l, lv) { return lv >= lastTen() && l.level < lastTen(); }
+  function open(job, lv) {
+    return DB.data.filter(function (l) { return l.job === job && l.level <= lv && !stale(l, lv); });
+  }
+  function best(list, by) {
+    var per = function (l) { return fullExp(l) / l.allowance; }, each = function (l) { return fullExp(l) / pieces(l); };
+    return list.slice().sort(function (a, b) {
+      return (by === 'item' ? each(b) - each(a) || per(b) - per(a) : per(b) - per(a) || each(b) - each(a)) || a.id - b.id;
+    })[0];
+  }
+  // 一次一次交：升級後多的經驗會留著，接得到更划算的就換
+  function plan(q) {
+    var lv = q.lv, xp = q.xp, segs = [];
+    while (lv < q.to) {
+      var l = best(open(q.job, lv), q.by), s = segs[segs.length - 1];
+      if (!s || s.l !== l) segs.push(s = { l: l, from: lv, n: 0 });
+      s.n++;
+      for (var i = 0; i < turns(l); i++) {
+        xp += stale(l, lv) ? 1000 : l.exp * (100 + q.bonus) / 100;
+        while (lv < 100 && xp >= DB.expToNext[lv]) { xp -= DB.expToNext[lv]; lv++; }
+      }
+      s.to = lv;
     }
+    return segs;
+  }
 
-    var key = $('sortSel').value;
-    return all.slice().sort(function (a, b) {
-      if (key === 'level') return a.level - b.level || a.id - b.id;
-      if (key === 'exp') return b.exp - a.exp || a.id - b.id;
-      return (b.exp / b.allowance) - (a.exp / a.allowance) || a.id - b.id;
+  // ── 畫 ──
+  function turnText(l, n) {
+    return l.turnIn.map(function (t) { return esc(t.name) + ' ×' + fmt(t.count * n); }).join('、');
+  }
+  function atHtml(l, full) {
+    var n = DB.npcs[l.at], xy = 'X ' + n[3].toFixed(1) + ' Y ' + n[4].toFixed(1);
+    return '<button type="button" class="at" data-at="' + l.at + '" title="' + xy + '，按一下看地圖">&#x1F4CD; ' + esc(n[2]) + '　' + esc(n[0]) + (full ? '（' + xy + '）' : '') + '</button>';
+  }
+  // 帶去市場頁：既有的 #craft= 連結（docs/deep-links.md §2.2）。那邊一次最多收 10 件
+  function toMarket(items, view) {
+    return '../market/' + (view ? '?view=' + view : '') + '#craft=' + items.map(function (t) { return t[0] + ':' + t[1]; }).join(',');
+  }
+  function actsHtml(items, recipeId, cls) {
+    return '<div class="acts' + (cls || '') + '"><a href="' + toMarket(items) + '">&#x1F4B0; 算成本</a><a href="' + toMarket(items, 'route') + '">&#x1F9ED; 材料去哪採</a>' +
+      (recipeId ? '<a href="../crafting-sim/#r=' + recipeId + '">&#x1F528; 模擬</a>' : '') + '</div>';
+  }
+
+  function renderPlan(q) {
+    var el = $('planSum'), ol = $('planList');
+    ol.innerHTML = '';
+    if (q.lv >= 100) { el.innerHTML = '<h2>已經滿級</h2>'; return; }
+    if (q.to <= q.lv) { el.innerHTML = '<h2>目標等級要比 Lv' + q.lv + ' 高</h2>'; return; }
+    var segs = plan(q), sheets = 0, allow = 0, made = 0, sum = new Map();
+    segs.forEach(function (s) {
+      sheets += s.n; allow += s.n * s.l.allowance; made += s.n * pieces(s.l);
+      s.l.turnIn.forEach(function (t) { sum.set(t.itemId, (sum.get(t.itemId) || 0) + t.count * turns(s.l) * s.n); });
     });
+    var items = [...sum];
+    el.innerHTML = '<h2>' + esc(q.job) + ' Lv' + q.lv + ' → Lv' + q.to + '</h2>' +
+      '<p class="sum">交 <b>' + fmt(sheets) + '</b> 張理符，用 <b>' + fmt(allow) + '</b> 點配額（' + fmt(Math.ceil(allow / 6)) + ' 天的回復量），做 <b>' + fmt(made) + '</b> 件。</p>';
+    ol.innerHTML = (items.length <= 10 ? actsHtml(items, null, ' plan-acts') : '') +
+      '<ol class="seg-list">' + segs.map(function (s) {
+        var n = s.n * turns(s.l);
+        return '<li class="seg-row"><span class="seg-lv">Lv' + s.from + ' → ' + s.to + '</span><div><span class="lv-name">' + esc(s.l.name) + '</span> <span class="cnt">' + fmt(s.n) + ' 張</span>' +
+          (s.l.allowance > 1 ? ' <span class="x3">每張 ' + s.l.allowance + ' 點配額</span>' : '') +
+          '<div class="turn">交 ' + turnText(s.l, n) + '</div>' + atHtml(s.l, true) + '</div>' +
+          actsHtml(s.l.turnIn.map(function (t) { return [t.itemId, t.count * n]; }), s.l.turnIn[0].recipeId) + '</li>';
+      }).join('') + '</ol>';
+  }
+
+  function rows(q) {
+    var key = $('sortSel').value;
+    var by = {
+      level: function (a, b) { return a.level - b.level || a.id - b.id; },
+      exp: function (a, b) { return fullExp(b) - fullExp(a) || a.id - b.id; },
+      per: function (a, b) { return fullExp(b) / b.allowance - fullExp(a) / a.allowance || a.id - b.id; }
+    };
+    if ($('modeSel').value === 'all') return DB.data.filter(function (l) { return l.job === q.job; }).sort(by[key]);
+    // 接得到的可能上百張：留最划算的 12 張，再照選的順序排
+    return open(q.job, q.lv).sort(key === 'exp' ? by.exp : by.per).slice(0, 12).sort(by[key]);
   }
 
   function render() {
     if (!DB) return;
-    var list = rows();
-    var job = $('jobSel').value;
-    var total = DB.data.filter(function (l) { return l.job === job; }).length;
-
-    if (!list.length) {
-      $('status').textContent = '這個等級還接不到 ' + job + ' 的製作理符（最低要 Lv' +
-        Math.min.apply(null, DB.data.filter(function (l) { return l.job === job; }).map(function (l) { return l.level; })) + '）。';
-      $('tbody').innerHTML = '';
-      return;
-    }
-    var lvs = [...new Set(list.map(function (l) { return l.level; }))];
-    $('status').innerHTML = job + '：顯示 <b>' + list.length + '</b> 張' +
-      ($('modeSel').value === 'now' ? '（Lv' + lvs[0] + ' 這一檔）' : '（全部 ' + total + ' 張）') +
-      '　最高每點配額 <b>' + fmt(Math.max.apply(null, list.map(function (l) { return l.exp / l.allowance; }))) + '</b> 經驗';
+    var q = input(), list = rows(q);
+    if (!toTouched) $('toIn').value = q.to;
+    $('xpIn').max = Math.max(0, q.need - 1);
+    renderPlan(q);
+    var next = q.need ? '到 Lv' + (q.lv + 1) : '';
+    $('cntHead').textContent = next || '已滿級';
+    $('status').innerHTML = $('modeSel').value === 'now' ? esc(q.job) + ' Lv' + q.lv + ' 接得到的，列出最划算的 <b>' + list.length + '</b> 張' : esc(q.job) + '全部 <b>' + list.length + '</b> 張';
 
     $('tbody').innerHTML = list.map(function (l) {
-      var turn = l.turnIn.map(function (t) { return esc(t.name) + ' ×' + t.count; }).join('、');
-      // 帶去市場頁算成本：走既有的 #craft= 深連結（見 CLAUDE.md 的工作流）
-      var craftHref = '../../tools/market/#craft=' +
-        l.turnIn.map(function (t) { return t.itemId + ':' + t.count * (l.repeats > 0 ? 3 : 1); }).join(',');
-      var simHref = l.turnIn[0] && l.turnIn[0].recipeId
-        ? '../../tools/crafting-sim/#r=' + l.turnIn[0].recipeId : null;
+      var cnt = !next ? '—' : l.level > q.lv ? 'Lv' + l.level + ' 才能接' : stale(l, q.lv) ? '只給 1,000 經驗' : fmt(Math.ceil((q.need - q.xp) / gain(l, q.bonus))) + ' 張';
       return '<tr>' +
-        '<td>' + l.level + '</td>' +
-        '<td><span class="lv-name">' + esc(l.name) + '</span>' +
-          (l.repeats > 0 ? ' <span class="x3">三倍</span>' : '') + '</td>' +
-        '<td class="turn">' + turn + '</td>' +
-        '<td class="exp">' + fmt(l.exp) + '</td>' +
-        '<td>' + fmt(l.gil) + '</td>' +
-        '<td>' + l.allowance + '</td>' +
-        '<td class="per">' + fmt(l.exp / l.allowance) + '</td>' +
-        '<td><div class="acts">' +
-          '<a href="' + craftHref + '" title="把交付物帶到市場頁的製作計畫算成本">&#x1F4B0; 算成本</a>' +
-          (simHref ? '<a href="' + simHref + '" title="在製作模擬器開這個配方">&#x1F528; 模擬</a>' : '') +
-        '</div></td>' +
+        '<td data-l="Lv">' + l.level + '</td>' +
+        '<td class="wide"><span class="lv-name">' + esc(l.name) + '</span>' +
+          (l.repeats > 0 ? ' <span class="x3">可交 ' + turns(l) + ' 次</span>' : '') + '<br>' + atHtml(l) + '</td>' +
+        '<td class="turn wide">' + turnText(l, 1) + '</td>' +
+        '<td class="exp" data-l="經驗">' + fmt(l.exp) + (l.repeats > 0 ? ' ×' + turns(l) : '') + '</td>' +
+        '<td class="gil" data-l="金幣">' + fmt(l.gil) + (l.repeats > 0 ? ' ×' + turns(l) : '') + '</td>' +
+        '<td data-l="配額">' + l.allowance + '</td>' +
+        '<td class="per" data-l="經驗／配額">' + fmt(fullExp(l) / l.allowance) + '</td>' +
+        '<td class="cnt"' + (next ? ' data-l="' + next + '"' : '') + '>' + cnt + '</td>' +
+        '<td class="wide">' + actsHtml(l.turnIn.map(function (t) { return [t.itemId, t.count * turns(l)]; }), l.turnIn[0].recipeId) + '</td>' +
       '</tr>';
     }).join('');
     syncURL();
   }
 
+  // 發放地點：按了才載地圖
+  var mapReady = null;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-at]');
+    if (!b) return;
+    var n = DB.npcs[b.dataset.at];
+    if (!mapReady) mapReady = Promise.all([import('../../assets/js/map-modal.js'), fetch('../../data/maps.json').then(function (r) { return r.json(); })])
+      .then(function (x) { x[0].initMapModal({ mapsData: x[1].data, base: '../..' }); return x[0]; });
+    mapReady.then(function (m) {
+      m.openMapModal({ mapId: n[1], x: n[3], y: n[4], title: n[0], sub: n[2] + '　發放製作理符', flagText: '/coord ' + n[3].toFixed(1) + ' ' + n[4].toFixed(1) + ' ' + n[2] });
+    }).catch(function () { mapReady = null; $('status').textContent = '地圖載入失敗，再按一次試試。'; });
+  });
+
   /* 網址狀態。⚠ 進站參數要在模組載入時就存起來——`syncURL()` 會改寫網址，
      之後再讀 `location.search` 就讀到自己剛寫的值（知識庫 §3.17／§4.60）。 */
   var INITIAL_QUERY = location.search;
   var applying = false;
+  var toTouched = false;      // 使用者自己指定過目標等級
   function syncURL() {
     if (applying) return;
     var p = new URLSearchParams();
     p.set('job', $('jobSel').value);
     p.set('lv', $('lvIn').value);
+    if (+$('xpIn').value > 0) p.set('xp', $('xpIn').value);
+    if (toTouched) p.set('to', $('toIn').value);
+    if (+$('bonusIn').value > 0) p.set('b', $('bonusIn').value);
+    if ($('bySel').value !== 'per') p.set('by', $('bySel').value);
     if ($('modeSel').value !== 'now') p.set('m', $('modeSel').value);
     if ($('sortSel').value !== 'per') p.set('s', $('sortSel').value);
     history.replaceState(null, '', '?' + p.toString());
   }
 
   ['change', 'input'].forEach(function (ev) {
-    ['jobSel', 'lvIn', 'modeSel', 'sortSel'].forEach(function (id) {
-      $(id).addEventListener(ev, render);
+    ['jobSel', 'lvIn', 'xpIn', 'toIn', 'bonusIn', 'bySel', 'modeSel', 'sortSel'].forEach(function (id) {
+      $(id).addEventListener(ev, function () {
+        if (id === 'toIn') toTouched = $('toIn').value !== '';
+        // 換職業或等級，上一格的「已有經驗」就不算數了
+        if ((id === 'jobSel' || id === 'lvIn') && !applying) $('xpIn').value = 0;
+        render();
+      });
     });
   });
 
@@ -247,6 +381,10 @@
       var p = new URLSearchParams(INITIAL_QUERY);
       if (p.get('job') && jobs.indexOf(p.get('job')) >= 0) $('jobSel').value = p.get('job');
       if (p.get('lv')) $('lvIn').value = p.get('lv');
+      if (p.get('xp')) $('xpIn').value = p.get('xp');
+      if (p.get('to')) { $('toIn').value = p.get('to'); toTouched = true; }
+      if (p.get('b')) $('bonusIn').value = p.get('b');
+      if (p.get('by') === 'item') $('bySel').value = 'item';
       if (p.get('m')) $('modeSel').value = p.get('m');
       if (p.get('s')) $('sortSel').value = p.get('s');
       applying = false;
@@ -260,6 +398,7 @@
   var keys = [{ keys: 'j', label: '切到下一個職業', run: function () {
     var s = $('jobSel');
     s.selectedIndex = (s.selectedIndex + 1) % s.options.length;
+    $('xpIn').value = 0;
     render();
   } }];
   if (window.SGT_SHORTCUTS) window.SGT_SHORTCUTS.register(keys);

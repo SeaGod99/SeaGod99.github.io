@@ -1294,6 +1294,15 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - `targets[]`：`x`／`y` 沒有就是沒有座標資料；`f`＝要在這個 FATE 裡打；`r`＝精英（出現點看 `data[]`，不給單一座標）。
 - 出現點來自 HuntHelper（MIT）。**重建怪物庫後要重跑這支**（一般怪的座標取自 `monsters.json`）。
 
+### 2.32 craft-leves（製作理符）
+
+`node scripts/build-craft-leves.mjs --apply`。前端：`/tools/leves/`；`build-item-uses.mjs` 也吃。
+
+- `data[]`：`{ id, name, job, level, exp, gil, allowance, repeats, at, turnIn: [{ itemId, name, count, recipeId }] }`。
+  `exp`／`gil` 是**交一次**的量；`repeats`＝還能再交幾次（0／2／5），一張的總量＝ `exp × (repeats + 1)`，配額只扣一次。同一件不會拆成好幾格。
+- `expToNext[等級]`：升到下一級要的經驗（索引 1–99，第 0 格不用），來源是台服客戶端 `ParamGrow`。
+- `npcs[at]`：`[發放人, mapId, 地圖名, x, y]`。
+
 ## 3. 前端載入慣例
 
 ```js

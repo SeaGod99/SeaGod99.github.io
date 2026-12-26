@@ -134,7 +134,7 @@
       "name": "製作理符",
       "file": "craft-leves.json",
       "count": 1120,
-      "updated": "2026-11-17",
+      "updated": "2026-12-26",
       "desc": "八大製作職的製作理符 1,120 張（交付物、經驗、gil、配額、可否三倍），來源 XIVAPI Leve + CraftLeve"
     },
     {
@@ -648,7 +648,7 @@
       "file": "item-uses/_index.json",
       "desc": "物品 → 會用掉它的地方（NPC 兌換成本、任務交付、製作理符、軍需品、部隊工房、收藏品；依 itemId >> 10 分片）；市場頁物品詳情按需載入",
       "source": "scripts/build-item-uses.mjs",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "count": 7528
     },
     {

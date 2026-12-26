@@ -14,6 +14,14 @@
 //
 // 採集理符與戰鬥理符不收（提案就砍掉了）：只留 ClassJobCategory 是八大製作職的。
 //
+// ── `Repeats` 是「還能再交幾次」────────────────────────────────────
+// 2 → 一張最多交 3 次、5 → 6 次；經驗與金幣每交一次給一次，配額只扣一次。
+// 所以一張的總量是 exp × (repeats + 1)。2026-12-26 以前頁面沒乘，效率欄與預設排序都是錯的。
+//
+// ── 每級所需經驗與發放地點（2026-12-26）────────────────────────────
+// expToNext 取自台服客戶端 ParamGrow；發放人走 Leve.LevelLevemete → Level.Object → npcs.json，
+// 並拿 Level 自己的地圖核對，不同就中止。
+//
 // 執行（repo 根目錄）：
 //   node scripts/build-craft-leves.mjs            # dry-run
 //   node scripts/build-craft-leves.mjs --apply    # 寫入
@@ -26,6 +34,7 @@ import { xiv } from "./lib/xivapi.mjs";
 import { loadTwLocales, twName } from "./lib/tw-locales.mjs";
 import { isTw } from "./lib/tw-text.mjs";
 import { jobName } from "./lib/official-terms.mjs";
+import { loadTcSheet } from "./lib/tc-datamining.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -40,8 +49,8 @@ const CRAFT_JOBS = Object.fromEntries(["CRP", "BSM", "ARM", "GSM", "LTW", "WVR",
 async function main() {
   const leves = await xiv.sheet(
     "Leve",
-    "ClassJobLevel,ExpReward,GilReward,AllowanceCost,DataId@as(raw),ClassJobCategory.Name",
-    { limit: 500, cache: "out_data/cache/leve.json", offline, label: "  Leve：" }
+    "ClassJobLevel,ExpReward,GilReward,AllowanceCost,DataId@as(raw),LevelLevemete@as(raw),ClassJobCategory.Name",
+    { limit: 500, cache: "out_data/cache/leve-craft.json", offline, label: "  Leve：" }
   );
   const crafts = await xiv.sheet(
     "CraftLeve",
@@ -94,6 +103,9 @@ async function main() {
       const it = byId.get(id);
       if (!it) { stat.noItem++; return; }
       if (!isTw(it.name)) { stat.noItemTw++; return; }
+      // 大規模理符把同一件拆成三格（各 1 個）：合併成 ×3，不然畫面會把同一件列三次
+      const same = turnIn.find((t) => t.itemId === id);
+      if (same) { same.count += counts[i] || 1; return; }
       const rec = recipeOf.get(id);
       turnIn.push({
         itemId: id, name: it.name, count: counts[i] || 1,
@@ -110,12 +122,32 @@ async function main() {
       exp: l.f.ExpReward || 0,
       gil: l.f.GilReward || 0,
       allowance: l.f.AllowanceCost || 1,
-      repeats: cl.Repeats || 0,        // 0＝不可三倍交付；>0＝可以
+      repeats: cl.Repeats || 0,        // 還能再交幾次（0／2／5）；一張的總量＝ exp × (repeats + 1)
+      at: l.f["LevelLevemete@as(raw)"],   // 先放 Level 的列號，下面換成 npcs.json 的 id
       turnIn,
     });
   }
 
   out.sort((a, b) => a.level - b.level || a.job.localeCompare(b.job, "zh-Hant") || a.id - b.id);
+
+  // 發放人
+  const levels = await xiv.rows("Level", out.map((l) => l.at), "Map@as(raw),Object@as(raw)", { offline, cache: "out_data/cache/leve-level.json" });
+  const npcById = new Map(JSON.parse(await readFile(join(DATA, "npcs.json"), "utf8")).data.map((n) => [n.id, n]));
+  const mapName = new Map(JSON.parse(await readFile(join(DATA, "maps.json"), "utf8")).data.map((m) => [m.id, m.name]));
+  const npcs = {};
+  for (const l of out) {
+    const lv = levels.get(l.at), n = lv && npcById.get(lv["Object@as(raw)"]);
+    if (!n || !n.coords || !isTw(n.name) || !isTw(mapName.get(n.coords.mapId) || "")) throw new Error(`理符 ${l.id}：發放人查不到名字或座標`);
+    if (n.coords.mapId !== lv["Map@as(raw)"]) throw new Error(`理符 ${l.id}：發放人 ${n.name} 的地圖對不上（npcs.json ${n.coords.mapId}、Level ${lv["Map@as(raw)"]}）`);
+    npcs[n.id] = [n.name, n.coords.mapId, mapName.get(n.coords.mapId), n.coords.x, n.coords.y];
+    l.at = n.id;
+  }
+
+  // 每級所需經驗：索引＝等級（0 不用），最後一格是滿級前一級
+  const grow = new Map((await loadTcSheet("ParamGrow", { offline })).map((r) => [r.id, Number(r.ExpToNext)]));
+  const expToNext = [0];
+  for (let i = 1; i < 100; i++) expToNext.push(grow.get(i));
+  if (!expToNext.slice(1).every((v, i, a) => v > 0 && (!i || v > a[i - 1]))) throw new Error("ParamGrow 的 1–99 級經驗不是逐級遞增，欄位可能錯位");
 
   const byJob = {};
   for (const l of out) byJob[l.job] = (byJob[l.job] || 0) + 1;
@@ -123,7 +155,8 @@ async function main() {
   console.log(`\n收錄 ${out.length} 張製作理符`);
   console.log(`  各職業：${Object.entries(byJob).map(([j, n]) => `${j} ${n}`).join("、")}`);
   console.log(`  等級 ${lv[0]}–${lv[lv.length - 1]}，共 ${lv.length} 個等級檔`);
-  console.log(`  可三倍交付 ${out.filter((l) => l.repeats > 0).length} 張`);
+  console.log(`  可以多交幾次的 ${out.filter((l) => l.repeats > 0).length} 張（總次數 ${[...new Set(out.map((l) => l.repeats + 1))].sort((a, b) => a - b).join("／")}）`);
+  console.log(`  發放人 ${Object.keys(npcs).length} 位；升到 100 級共要 ${expToNext.reduce((a, b) => a + b, 0).toLocaleString()} 經驗`);
   const withRecipe = out.filter((l) => l.turnIn.every((t) => t.recipeId)).length;
   console.log(`  交付物都查得到配方 ${withRecipe}/${out.length} 張（模擬器深連結用）`);
   console.log(`  略過：非製作職 ${stat.notCraft}、無 CraftLeve ${stat.noData}、無台服理符名 ${stat.noTwName}`);
@@ -135,9 +168,11 @@ async function main() {
   const db = {
     schema: "craft-leves",
     updated: new Date().toISOString().slice(0, 10),
-    source: "XIVAPI v2 Leve + CraftLeve ＋ data/items.json ＋ tw-locales.leves",
-    note: "exp／gil 是遊戲資料的原值。**HQ 交付的加成倍率不在遊戲資料裡，本站不提供**（Leve.ExpFactor 恆為 1）。repeats > 0 代表可以三倍交付。",
+    source: "XIVAPI v2 Leve + CraftLeve ＋ 台服客戶端 ParamGrow ＋ data/items.json ＋ data/npcs.json ＋ tw-locales.leves",
+    note: "exp／gil 是遊戲資料的原值。**HQ 交付的加成倍率不在遊戲資料裡，本站不提供**（Leve.ExpFactor 恆為 1）。repeats＝還能再交幾次，一張的總經驗＝ exp × (repeats + 1)，配額只扣一次。expToNext[等級]＝升到下一級要的經驗；npcs[at]＝[發放人, mapId, 地圖名, x, y]。",
     count: out.length,
+    expToNext,
+    npcs,
     data: out,
   };
   await writeFile(join(DATA, "craft-leves.json"), JSON.stringify(db));
