@@ -8,22 +8,27 @@
 // 來源：
 //   thewakingsands BNpcName.csv（cn） row_id 宇集（只取 id）
 //   Teamcraft mobs.json              baseid(=BNpcName row_id) → { en, ja }
-//   Teamcraft monsters.json          monsterId → { baseid, positions[{map,zoneid,level,hp,x,y,z}] }
-//   Teamcraft drop-sources.json      monsterId → itemId[]
+//   Teamcraft monsters.json          **BNpcName row_id** → { baseid(=BNpcBase), positions[{map,zoneid,level,hp,x,y,z,fate}] }
+//   Teamcraft drop-sources.json      itemId → BNpcName row_id[]
+//
+// ⚠ monsters.json 的**鍵**才是 BNpcName row_id（與 mobs.json 同一套）；它的 `baseid` 欄是 BNpcBase，
+//   另一張表的 id。2026-12-26 以前這支拿 `baseid` 當 BNpcName 去接，每一筆的座標與掉落因此
+//   都掛在「號碼剛好相同的另一隻怪」身上：討伐筆記 116 個座標有 83 個指到錯的地圖、
+//   SS 級「得到寬恕的叛亂」的座標是紅玉海 Lv70。名字是對的、不報錯，所以半年沒人發現（知識庫 §4.110）。
 //   data/items.json                  itemId → 繁中名（掉落物對照）
 //   thewakingsands MobHuntTarget.csv + MobHuntOrder.csv → baseId → rank
 //   名稱與座標地名                   patch-monster-names.mjs 的 applyMonsterNames()（建完直接呼叫，不必另外跑）：
 //                                    台服客戶端 BNpcName → Teamcraft tw-mobs → null；地名 maps.json → 客戶端 Map/PlaceName
 //
 // 輸出欄位（每筆）：
-//   id          - Teamcraft monsterId（無座標資料時為 null）
-//   baseId      - BNpcName row_id
+//   id          - Teamcraft 有這隻怪的資料時＝baseId，沒有則 null（只是「有沒有座標／掉落資料」的旗標）
+//   baseId      - BNpcName row_id（欄名是歷史因素，**不是** BNpcBase；四個消費端都靠它查名字，不改名）
 //   name        - 台服名（查不到＝台服未開放 → null，不用簡轉繁補）
 //   nameSource  - "client" | "tw-mobs" | "none"
 //   nameEn      - 英文名（來自 mobs.json，無則 null）
 //   nameJa      - 日文名（來自 mobs.json，無則 null）
 //   huntRank    - null | "SS" | "S" | "A" | "B"（討伐怪等級）
-//   positions   - [{ mapId, mapName, level, hp, x, y, z }]（戶外怪才有）
+//   positions   - [{ mapId, mapName, level, hp, x, y, z, fate? }]（戶外怪才有；fate＝只在那個 FATE 期間出現）
 //   drops       - [{ itemId, name }]（有繁中名的才放）
 //
 // 執行（repo 根目錄）：node scripts/build-monsters.mjs
@@ -252,13 +257,14 @@ async function main() {
     }
   }
 
-  // 3. 建立 baseId → monsterIds 的反向索引（一個 baseId 可對應多個 monsterId）
-  const baseToMonsterIds = new Map();
-  for (const [idStr, monster] of Object.entries(tcMonsters)) {
-    const monsterId = Number(idStr);
-    const baseId = monster.baseid;
-    if (!baseToMonsterIds.has(baseId)) baseToMonsterIds.set(baseId, []);
-    baseToMonsterIds.get(baseId).push(monsterId);
+  // 3. 接法的哨兵：鍵如果不是 BNpcName row_id，這三隻的座標會落在別的地圖（見檔頭 ⚠）。
+  //    得到寬恕的叛亂＝漆黑的 SS 級（安穆・艾蘭…伊爾美格那幾張圖，Lv80）、
+  //    腐屍貴族＝東薩納蘭、第二大隊劍鬥士＝東拉諾西亞（後兩隻的官方出沒地在 MonsterNoteTarget）。
+  for (const [nameId, okMaps] of [[8915, [491, 492, 493, 494, 495, 496]], [322, [22]], [1821, [17]]]) {
+    const got = [...new Set((tcMonsters[nameId]?.positions || []).map((p) => p.map))];
+    if (!got.some((m) => okMaps.includes(m))) {
+      throw new Error(`Teamcraft monsters.json 的鍵對不上 BNpcName：${nameId} 的座標在地圖 ${got.join("/") || "（無）"}，應在 ${okMaps.join("/")}`);
+    }
   }
 
   // 4. 組合（以 BNpcName.csv 為主表）
@@ -274,45 +280,34 @@ async function main() {
 
     const huntRank = huntTargets.get(baseId) ?? null;
 
-    // 取所有對應的 monsterId 的座標（去重）
-    const monsterIds = baseToMonsterIds.get(baseId) ?? [];
+    // 座標（去重）：兩張表都用 BNpcName row_id 當鍵，直接取
+    const monster = tcMonsters[baseId] ?? null;
     const posSet = new Set();
     const positions = [];
-    for (const monsterId of monsterIds) {
-      const monster = tcMonsters[monsterId];
-      if (!monster) continue;
-      for (const p of (monster.positions || [])) {
-        const key = `${p.map}|${p.x}|${p.y}|${p.z}`;
-        if (posSet.has(key)) continue;
-        posSet.add(key);
-        positions.push({
-          mapId: p.map,
-          mapName: null,          // applyMonsterNames() 依 maps.json 補
-          level: p.level ?? null,
-          hp: p.hp ?? null,
-          x: p.x ?? null,
-          y: p.y ?? null,
-          z: p.z ?? null,
-        });
-      }
+    for (const p of (monster?.positions || [])) {
+      const key = `${p.map}|${p.x}|${p.y}|${p.z}`;
+      if (posSet.has(key)) continue;
+      posSet.add(key);
+      positions.push({
+        mapId: p.map,
+        mapName: null,          // applyMonsterNames() 依 maps.json 補
+        level: p.level ?? null,
+        hp: p.hp ?? null,
+        x: p.x ?? null,
+        y: p.y ?? null,
+        z: p.z ?? null,
+        ...(p.fate ? { fate: p.fate } : {}),
+      });
     }
 
-    // 掉落物：合併所有 monsterId 的掉落
-    const dropItemIdSet = new Set();
-    for (const monsterId of monsterIds) {
-      for (const itemId of (monsterDrops.get(monsterId) || [])) {
-        dropItemIdSet.add(itemId);
-      }
-    }
-    const drops = [...dropItemIdSet]
+    const drops = [...new Set(monsterDrops.get(baseId) || [])]
       .map((itemId) => {
         const name = itemMap.get(itemId);
         return name ? { itemId, name } : null;
       })
       .filter(Boolean);
 
-    // 代表 monsterId（取第一個，無則 null）
-    const id = monsterIds.length > 0 ? monsterIds[0] : null;
+    const id = monster ? baseId : null;
 
     // 名稱與座標地名由 applyMonsterNames() 統一填（客戶端 → tw-mobs → null），這裡先留空
     const entry = {
@@ -349,9 +344,10 @@ async function main() {
   const fromClient = data.filter((d) => d.nameSource === "client").length;
   const withPos = data.filter((d) => d.positions.length > 0).length;
 
+  const { gamePatch } = JSON.parse(await readFile(join(DATA, "_meta.json"), "utf8"));
   const out = {
     schema: "monsters",
-    patch: "7.2",
+    patch: gamePatch,
     updated: new Date().toISOString().slice(0, 10),
     source: "BNpcName(台服客戶端)+tw-mobs+teamcraft+xivapi+items",
     count: data.length,
@@ -367,7 +363,7 @@ async function main() {
     const ws = createWriteStream(TMP, { encoding: "utf8", flags: "w" });
     ws.on("error", reject);
     ws.on("finish", resolve);
-    ws.write('{"schema":"monsters","patch":"7.2","updated":"' + out.updated + '","source":"' + out.source + '","count":' + data.length + ',"data":[');
+    ws.write('{"schema":"monsters","patch":"' + out.patch + '","updated":"' + out.updated + '","source":"' + out.source + '","count":' + data.length + ',"data":[');
     for (let i = 0; i < data.length; i++) {
       ws.write(JSON.stringify(data[i]));
       if (i < data.length - 1) ws.write(",");

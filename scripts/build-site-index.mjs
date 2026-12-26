@@ -212,6 +212,25 @@ async function main() {
     for (const [id, name] of zones) rows.push([name, ti, qs({ zone: id })]);
     report.push(`天氣地區 ${zones.length}`);
 
+    /* 地圖待辦（2026-12-26）：?m=<mapId>。哪些圖有東西可列由那頁自己的 buildZones() 決定，這裡直接呼叫它，
+       不另抄規則——抄了就會連到「沒有這張圖」而退回清單。同名的圖（烏爾達哈來生回廊 14／73）只收編號小的。 */
+    {
+      const { buildZones } = await import("../tools/zone/zone-data.js");
+      const db = async (f) => JSON.parse(await readFile(join(DATA, f + ".json"), "utf8"));
+      const gi = await db("items-gathering");
+      const z = buildZones({
+        maps: (await db("maps")).data, aether: (await db("aether-currents")).zones, explog: (await db("exploration-log")).data,
+        hunting: (await db("hunting-log")).data, triad: (await db("triple-triad")).data, nodes: (await db("gathering")).data,
+        gatherItems: gi.data || gi, fishes: (await db("fishes")).data, spots: (await db("fishing-spots")).data, released,
+      }).zones;
+      ti = types.length;
+      types.push({ label: "地圖待辦", path: "tools/zone/", qs: true });
+      const seen = new Set();
+      for (const { map } of z) if (!seen.has(map.name)) { seen.add(map.name); rows.push([map.name, ti, qs({ m: map.id })]); }
+      if (seen.size < 70) { console.error(`✗ 地圖待辦只收到 ${seen.size} 張圖，資料可能壞了`); process.exit(1); }
+      report.push(`地圖待辦 ${seen.size}`);
+    }
+
     /* 無人島動物（2026-12-14，第八輪 ②）：12-13 起動物可以 ⭐ 追蹤、有出現提醒，但打「黃金背魔鳥」搜不到。
        深連結＝無人島頁的 ?t=an&an=<動物名>（「現在能做什麼」連過去也是這條；那頁把名字填進搜尋框，
        名稱完全相同的排第一）。名字取台服客戶端 BNpcName（build-island.mjs），社群舊名放第 4 欄當別名——

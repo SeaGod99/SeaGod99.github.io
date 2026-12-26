@@ -389,7 +389,7 @@ import {
 import { initMapModal, openMapModal } from '../../assets/js/map-modal.js';
 import { createMapExplorer } from '../../assets/js/map-explorer.js';
 import { mountEtBar } from '../../assets/js/et-bar.js';
-import { nextWindows as wcNextWindows } from '../../assets/js/window-calc.js';
+import { nextWindows as wcNextWindows, fmtEtHour } from '../../assets/js/window-calc.js';
 
 const esc = CollectionTracker.esc;
 const LS_KEY     = 'ffxiv_fishing_owned';
@@ -780,8 +780,8 @@ function fishCardHTML(f) {
 
     const timeStr = timed
       ? (f.endHour < f.startHour
-          ? `${f.startHour}:00–翌${f.endHour}:00`
-          : `${f.startHour}:00–${f.endHour}:00`)
+          ? `${fmtEtHour(f.startHour)}–翌${fmtEtHour(f.endHour)}`
+          : `${fmtEtHour(f.startHour)}–${fmtEtHour(f.endHour)}`)
       : '全天';
 
     const wxStr   = wxLabel(f.weatherSet);
@@ -902,7 +902,7 @@ function openFishDetail(id, keepSpot) {
   ].join('');
 
   const timeStr = timed
-    ? (f.endHour < f.startHour ? `${f.startHour}:00–翌${f.endHour}:00 ET` : `${f.startHour}:00–${f.endHour}:00 ET`)
+    ? (f.endHour < f.startHour ? `${fmtEtHour(f.startHour)}–翌${fmtEtHour(f.endHour)} ET` : `${fmtEtHour(f.startHour)}–${fmtEtHour(f.endHour)} ET`)
     : '全天';
   const wxStr = wxLabel(f.weatherSet) || '無限制';
   const prevStr = wxLabel(f.previousWeatherSet);

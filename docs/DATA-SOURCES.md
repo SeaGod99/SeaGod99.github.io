@@ -46,7 +46,7 @@ README 的「資料來源」表為總覽；本表為這幾次回填實際用到�
 
 更新做法：升台服版本時改 `patch-backfill.mjs` 的 `TW_PATCH`（它會把 `_meta.json` 的 gamePatch 一起寫掉）；補新內容 patch 重跑上述三支（皆 dry-run 預設、`--apply` 寫入、fill-only 不覆蓋既有、保留檔案 minified/pretty 格式）。**跑這三支之前要先刷新繁中名快照**（見 §4 流程），否則新開放的條目會缺繁中名。
 
-**已知殘留（無對應，正常）**：monsters 僅約 10%（雜魚無逐隻 patch datamining）、maps 18（特殊區）、recipes/dungeons/mounts/minions 少量（台服未開放或特殊條目）。
+**已知殘留（無對應，正常）**：monsters 僅約 17%（雜魚無逐隻 patch datamining）、maps 18（特殊區）、recipes/dungeons/mounts/minions 少量（台服未開放或特殊條目）。
 
 ---
 
@@ -97,7 +97,7 @@ ffxivcollect 的 source `text` 是英文，無簡中可 OpenCC，故 detail 採�
 | mounts 缺 `id` 的舊條目 | 22（+1 同名 `黑陸行鳥`） | 只有繁中名，無 `id`/`nameEn`/`itemId` → 無 join key 對 ffxivcollect/XIVAPI（build-mounts 當初即未匹配） | 不影響顯示與追蹤（前端 `keyOf` 以 `name:` 退化）；屬 SCHEMA 1.3 純度缺口。補法：人工以繁中名對 Mount sheet row id |
 | sources 仍空 | orchestrion 4、mounts 14、minions 9 | ffxivcollect 無對應（多為台服特殊/舊條目） | 該筆無取得方式；前端顯示「待補充」 |
 | 來源列 `detail` 空 | minions ~289、mounts ~222、barding ~94 | ffxivcollect 來源文字為英文且多為 NPC 兌換，無簡中可 OpenCC；可推的（副本名）實測僅 ~1 筆 | type 已足以篩選；detail 空屬可接受（前端 `filter(Boolean)` 略過） |
-| monsters patch | 約 90% 無 | 無逐隻雜魚 patch datamining（Teamcraft 僅追 9% 具名怪） | monsters 非收藏隱藏用，影響小 |
+| monsters patch | 約 83% 無 | 無逐隻雜魚 patch datamining（Teamcraft 僅追 9% 具名怪） | monsters 非收藏隱藏用，影響小 |
 | maps patch | 18 筆（特殊區 `？？？？`） | region 表無對應 | 邊緣 |
 | barding 英文名 | 6（ARR GC/職業鞍） | 無 `itemId`、tw-items 查無 → 無台服官方譯名來源 | 已被前端繁中漢字 filter 隱藏（符合嚴格政策） |
 

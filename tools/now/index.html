@@ -159,7 +159,7 @@
    要算出「下次該收成」得把 `tools/gardening/gardening.js` 裡的配種鏈與時數邏輯搬過來。
    那等於再開一份會漂的實作（正是 window-calc 當初要消滅的東西）。
    要做的話得先把那段抽成共用模組，那比這頁本身大。 */
-import { nextWindows, statusOf, EORZEA_MULT } from '../../assets/js/window-calc.js';
+import { nextWindows, statusOf, etMinuteOf, fmtEtHour } from '../../assets/js/window-calc.js';
 /* 天氣窗要算得出來，必須先載地圖的天氣表；`weatherKeys()` 把 `fishes.json` 的
    `[{name:'Fog'}]` 轉成本站用的 key（那張對照表是共用的，不要在這裡再抄一份）。 */
 import { initWeatherTables, weatherKeys, weatherKeyOfName, WEATHER_INFO, getMapsData } from '../../assets/js/eorzea-weather.js';
@@ -190,9 +190,6 @@ function esc(s) {
 function readSet(key) {
   try { return new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch (e) { return new Set(); }
 }
-function readObj(key) {
-  try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; }
-}
 
 function fmtWait(secs) {
   if (!isFinite(secs)) return '—';
@@ -201,7 +198,6 @@ function fmtWait(secs) {
   if (h > 0) return h + ' 小時 ' + (m % 60) + ' 分';
   return m + ' 分 ' + (secs % 60) + ' 秒';
 }
-const etHour = (ms) => Math.floor(ms * EORZEA_MULT / 3600000) % 24;
 
 let ITEMS = [];   // { kind, name, at, cond, spec, href }
 
@@ -209,7 +205,9 @@ async function load() {
   const wantFish = readSet(KEYS.fish);
   const wantNode = readSet(KEYS.node);
   const wantIsland = new Set([...readSet(KEYS.island)].map(Number));
-  const doneLog = readObj(KEYS.explog);
+  /* 探索筆記頁存的是**鍵的陣列**（['id:12', …]，見該頁的 keyOf）。2026-12-26 前這裡當成物件用 id 取值：
+     勾過的照樣列成未完成，而陣列有幾個元素，編號 1 起的那幾筆就被當成已完成。兩邊都不報錯。 */
+  const doneLog = readSet(KEYS.explog);
 
   /* 沒標目標魚就不載魚與釣場（約 800KB）、沒追蹤節點就不載採集表（約 200KB）。
      探索筆記**一律要載**：那一類列的是「還沒完成」的，什麼都沒勾的人反而最多。 */
@@ -226,6 +224,8 @@ async function load() {
   ]).then((a) => a.slice(1));
   const gp = meta.gamePatch;
   const spotById = new Map((spots.data || []).map((s) => [s.id, s]));
+  // 地圖名取自 initWeatherTables 已經載好的那份（getMapsData **直接回陣列**，不是信封），不要為了名字再抓一次 maps.json
+  const mapName = new Map((getMapsData() || []).map((m) => [m.id, m.name]));
 
   // ── 目標魚 ──────────────────────────────────────────
   for (const f of fishes.data || []) {
@@ -238,7 +238,7 @@ async function load() {
     const spot = spotById.get(f.spotId);
     const mapId = spot && spot.coords ? spot.coords.mapId : null;
     const cond = [];
-    if (timed) cond.push('ET ' + f.startHour + ':00–' + f.endHour + ':00');
+    if (timed) cond.push('ET ' + fmtEtHour(f.startHour) + '–' + fmtEtHour(f.endHour));
     const wxName = (k) => (WEATHER_INFO[k] ? WEATHER_INFO[k].name : k);
     if (wk.length) cond.push('天氣 ' + wk.map(wxName).join('／'));
     if (pk.length) cond.push('前一時段 ' + pk.map(wxName).join('／'));
@@ -258,7 +258,7 @@ async function load() {
     ITEMS.push({
       kind: '⛏️ 追蹤節點',
       name: (n.typeName || '節點') + ' Lv' + (n.level || '?'),
-      at: (n.coords && n.coords.mapName) || '',
+      at: n.coords ? (mapName.get(n.coords.mapId) || '') : '',      // gathering.json 只有 mapId，沒有地名
       // ⚠ `duration` 的單位是 **ET 分鐘**（120／180／240），不是小時
       cond: 'ET ' + n.spawns.map((h) => h + ':00').join('／') + ' 開，持續 ' +
         ((n.duration || 0) / 60) + ' 小時',
@@ -301,7 +301,7 @@ async function load() {
      合併之後每個窗只有一列，而且更貼近實際玩法：時間到了一次去做好幾個。 */
   const logByWindow = new Map();
   for (const e of explog.data || []) {
-    if (doneLog[e.id] || doneLog[String(e.id)]) continue;
+    if (doneLog.has('id:' + e.id)) continue;
     if (e.timeStart == null || e.timeEnd == null) continue;
     if (!PatchGate.released(e.patch, gp)) continue;
     const k = e.timeStart + '-' + e.timeEnd;
@@ -318,9 +318,6 @@ async function load() {
       const raw = JSON.parse(localStorage.getItem(KEYS.weather) || '[]');
       if (Array.isArray(raw)) list = raw;
     } catch (e) {}
-    // 地圖名取自 initWeatherTables 已經載好的那份（getMapsData），不要為了名字再抓一次 maps.json
-    const mapsData = getMapsData() || {};
-    const mapName = new Map(((mapsData.data) || []).map((m) => [m.id, m.name]));
     for (const w of list) {
       const zone = Number(w && w.zone);
       const keys = (w && Array.isArray(w.w) ? w.w : []).filter(Boolean);
@@ -400,10 +397,10 @@ function render() {
       '<span class="band-name">' + b.label + '</span>' +
       '<span class="band-n">' + list.length + ' 項</span></div><div class="rows">' +
       list.map(function (r) {
-        const openAt = r.st.window ? etHour(r.st.window.ws) : null;
+        const openAt = r.st.window ? fmtEtHour(etMinuteOf(r.st.window.ws + 500) / 60) : null;   // +500ms：避開浮點誤差少算一分
         const cd = r.st.state === 'open'
           ? '剩 ' + fmtWait(r.st.secsLeft)
-          : fmtWait(r.st.secsLeft) + '後' + (openAt != null ? '（ET ' + openAt + ':00）' : '');
+          : fmtWait(r.st.secsLeft) + '後' + (openAt != null ? '（ET ' + openAt + '）' : '');
         return '<div class="row">' +
           '<span class="kind">' + esc(r.it.kind) + '</span>' +
           '<span class="nm">' + esc(r.it.name) + '</span>' +

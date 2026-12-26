@@ -6,14 +6,14 @@
 // 資料來源：
 //   XIVAPI v2 MonsterNote        每一條討伐項目（怪的目標列 ×4、各自要打幾隻、獎勵經驗）
 //   XIVAPI v2 MonsterNoteTarget  目標列 → BNpcName ＋ 出沒地（PlaceNameZone／Location 各 3 組）
-//   data/monsters.json           BNpcName **對 `baseId` 不是 `id`**（§4.14）→ 拿座標
+//   data/monsters.json           BNpcName row_id＝那份的 `baseId` → 座標（挑點規則在 lib/mob-spot.mjs）
 //   怪名                         台服客戶端 BNpcName → Teamcraft tw-mobs（lib/client-names.mjs，2026-10-11 起客戶端優先）
 //   地名                         台服客戶端 PlaceName → out_data/places.msgpack 的 twPlaces（**不可用 OpenCC 簡轉繁**）
 //   data/equip.json 的 names     職業台服名（ACN→巴術士…）
 //
 // 實測（2026-09-23）：MonsterNote 600 列（9 職業＋3 大國防聯軍各 50）、被引用的目標列 362，
-// BNpcName→baseId 362/362、台服怪名 362/362。座標是加分項（monsters.json 只有 1,424 隻有
-// positions），沒有就只顯示地名。
+// BNpcName→baseId 362/362、台服怪名 362/362。座標是加分項：只給落在官方出沒地那張圖上的點，
+// 查不到就只顯示地名（2026-12-26 修 monsters.json 的接法後 255/362，之前 116 個有 83 個在錯的圖）。
 //
 // 執行（repo 根目錄）：
 //   node scripts/build-hunting-log.mjs            # dry-run，印覆蓋率
@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { decode } from "@msgpack/msgpack";
 import { loadTwLocales, twName } from "./lib/tw-locales.mjs";
 import { preferClient, logStats } from "./lib/client-names.mjs";
+import { mobSpot } from "./lib/mob-spot.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = join(ROOT, "data");
@@ -83,8 +84,9 @@ async function main() {
   logStats("怪名", mobs);
 
   const mapById = new Map(maps.map((m) => [m.id, m]));
+  const fieldId = new Map(maps.filter((m) => m.type === "field").reverse().map((m) => [m.name, m.id]));   // 同名取編號小的
   const itemName = new Map(items.map((i) => [i.id, i.name]));
-  // BNpcName → monsters.json：**用 baseId**（§4.14：monsters.id 是逐隻實例，baseId 才是種類）
+  // BNpcName → monsters.json 的 baseId（那一欄就是 BNpcName row_id，§4.110）
   const byBase = new Map();
   for (const m of monsters) if (m.baseId != null && !byBase.has(m.baseId)) byBase.set(m.baseId, m);
 
@@ -127,20 +129,16 @@ async function main() {
     for (let i = 0; i < Math.max(zs.length, ls.length); i++) {
       const zoneName = place(zs[i]);
       if (!zoneName) continue;
-      zones.push({ zone: zoneName, spot: place(ls[i]) || null });
+      /* mapId／x／y：地圖待辦頁（tools/zone/）要知道「這張圖有哪些怪」，而一隻怪最多有三個出沒地，
+         只靠下面的 at（代表座標）會漏掉另外兩張圖。查不到座標的出沒地只有 mapId。 */
+      const p = mobSpot(byBase.get(baseId)?.positions, [zoneName], mapById);
+      zones.push({ zone: zoneName, spot: place(ls[i]) || null, mapId: p?.mapId ?? fieldId.get(zoneName) ?? null, ...(p ? { x: p.x, y: p.y } : {}) });
     }
     if (zones.length && firstTime) stats.zone++;
 
-    // 座標：monsters.json 只有 1,424 隻有 positions，沒有就只給地名（不猜）
-    const mon = byBase.get(baseId);
-    let at = null;
-    if (mon?.positions?.length) {
-      const p = mon.positions[0];
-      if (mapById.has(p.mapId)) {
-        at = { mapId: p.mapId, mapName: mapById.get(p.mapId).name, x: p.x, y: p.y, level: p.level ?? null };
-        if (firstTime) stats.coords++;
-      }
-    }
+    // 座標：只給官方出沒地那張圖上的點（規則在 lib/mob-spot.mjs），查不到就只給地名（不猜）
+    const at = mobSpot(byBase.get(baseId)?.positions, zones.map((z) => z.zone), mapById);
+    if (at && firstTime) stats.coords++;
     return { baseId, name, count, zones, ...(at ? { at } : {}) };
   }
 
@@ -174,7 +172,7 @@ async function main() {
   console.log(`\n產出 ${out.length} 組、${stats.entries} 條討伐項目、${stats.occurrences} 列目標（${stats.targetRows} 隻相異怪）`);
   console.log(`  台服怪名   ${pct(stats.mobTw, stats.targetRows)}`);
   console.log(`  有出沒地名 ${pct(stats.zone, stats.targetRows)}`);
-  console.log(`  有座標     ${pct(stats.coords, stats.targetRows)}（monsters.json 只有部分怪有 positions，缺的只顯示地名）`);
+  console.log(`  有座標     ${pct(stats.coords, stats.targetRows)}（只算落在官方出沒地那張圖上的，其餘只顯示地名）`);
   if (stats.noTarget) console.log(`  無目標而略過的列：${stats.noTarget}`);
   if (stats.mobMiss.length) console.log(`  無台服名的 BNpcName：${[...new Set(stats.mobMiss)].join(", ")}`);
   console.log("\n各組：");

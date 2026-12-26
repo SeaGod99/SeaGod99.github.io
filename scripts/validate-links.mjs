@@ -79,6 +79,26 @@ const fishItemIds = new Set(fishes.map((f) => f.itemId));
   report("monsters.positions[].mapName ＝ maps.name", broken, total, ex.size ? [...ex].join("、") + "（跑 patch-monster-names.mjs --apply）" : "");
 }
 {
+  /* 討伐筆記的座標要在官方出沒地那張圖上（2026-12-26）。monsters.json 曾整批把座標接到別隻怪身上，
+     名字是對的、mapId 也存在，所以上面兩條都是綠的，而 116 個座標有 83 個指到錯的地圖（知識庫 §4.110）。
+     文書那份同一條在 validate-relic-note.mjs。 */
+  const seen = new Set(), ex = [];
+  let broken = 0;
+  for (const g of await loadDB("hunting-log")) for (const e of g.entries) for (const t of e.targets) {
+    if (!t.at || seen.has(t.baseId)) continue;
+    seen.add(t.baseId);
+    if (!t.zones.some((z) => z.zone === t.at.mapName)) { broken++; if (ex.length < 3) ex.push(`${t.name}：${t.zones.map((z) => z.zone).join("／")}→${t.at.mapName}`); }
+  }
+  report("hunting-log 的座標在官方出沒地那張圖上", broken, seen.size, ex.join("、"));
+  const nameOf = new Map(maps.map((m) => [m.id, m.name]));
+  let badZone = 0, nZone = 0;
+  for (const g of await loadDB("hunting-log")) for (const e of g.entries) for (const t of e.targets) for (const z of t.zones) {
+    nZone++;
+    if (nameOf.get(z.mapId) !== z.zone) badZone++;
+  }
+  report("hunting-log.zones[].mapId → maps（地名也要相同）", badZone, nZone);
+}
+{
   let broken = 0, zero = 0;
   for (const g of gathering) {
     const id = g.coords?.mapId;

@@ -82,6 +82,43 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
     /^\s*fetch\('\.\.\/\.\.\/data\/exploration-log\.json'\)/m.test(HTML), '');
 }
 
+// ── 把頁面的 load() 真的跑起來（2026-12-26）─────────────────
+/* 上面幾條比的是原始碼字串，抓不到「讀得到、但讀法不對」。這段抓到過三個：
+   · 探索筆記的進度是陣列 ['id:12', …]，卻當成物件用 id 取值——勾過的照樣列、沒勾的 1、2、3 號反而不見
+   · 天氣目標顯示「地圖 15」：getMapsData() 直接回陣列，卻去讀它的 .data
+   · 追蹤節點沒有地名：gathering.json 只有 mapId */
+{
+  const ez = await import('../assets/js/eorzea-weather.js');
+  const wc = await import('../assets/js/window-calc.js');
+  const gate = {}; new Function('window', readFileSync(join(ROOT, 'assets/js/patch-gate.js'), 'utf8'))(gate);
+  const src = HTML.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  const body = src.slice(0, src.indexOf('load().then(function () {')).replace(/^import .*$/gm, '');
+  const runPage = async (ls) => {
+    const fetchFile = async (u) => ({ ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, String(u).replace(/^(\.\.\/)+/, '')), 'utf8')) });
+    globalThis.fetch = fetchFile;
+    const names = { ...ez, ...wc, PatchGate: gate.PatchGate, fetch: fetchFile, mountEtBar() {}, mountRoutine: () => ({ tick() {} }), setInterval() {},
+      document: { getElementById: () => null }, window: {}, localStorage: { getItem: (k) => (k in ls ? JSON.stringify(ls[k]) : null) } };
+    return new Function(...Object.keys(names), body + '\nreturn load().then(() => ITEMS);')(...Object.values(names));
+  };
+  const timed = EXPLOG.filter((e) => e.timeStart != null && e.timeEnd != null);
+  const count = (items) => items.filter((i) => i.kind === '🔭 未完成探索筆記').reduce((s, i) => s + parseInt(i.name, 10), 0);
+  const none = count(await runPage({}));
+  const done = timed.slice(5, 15);
+  // 存檔格式照探索筆記頁的 keyOf（字串 'id:<id>' 的陣列）
+  const EH = readFileSync(join(ROOT, 'collections/exploration-log/index.html'), 'utf8');
+  push('探索筆記頁沒有自訂 keyOf（引擎預設是 id:<id>）', !/^\s*keyOf\s*:/m.test(EH), '');
+  const some = count(await runPage({ ffxiv_exploration_log_done: done.map((e) => 'id:' + e.id) }));
+  push('  在探索筆記頁勾完 10 處 → 這裡少列 10 處', none > 50 && some === none - 10, `${none} → ${some}`);
+  const node = NODES.find((n) => n.spawns && n.spawns.length && n.coords.mapId === 53);
+  const fishes = JSON.parse(readFileSync(join(ROOT, 'data/fishes.json'), 'utf8')).data;
+  const cup = fishes.find((f) => f.name === '船長聖杯');
+  const items = await runPage({ ffxiv_weather_watch: [{ zone: 15, w: ['clearSkies'] }], ffxiv_gathering_tracked: [node.id], ffxiv_fishing_targets: [cup.itemId] });
+  const by = (k) => items.find((i) => i.kind.includes(k)) || {};
+  push('  天氣目標顯示地名，不是「地圖 15」', by('天氣目標').at === '中拉諾西亞', by('天氣目標').at);
+  push('  追蹤節點有地名', by('追蹤節點').at === '庫爾札斯中央高地', by('追蹤節點').at);
+  push('  半點制的時段寫成 23:30–1:05（不是 23.5:00）', /ET 23:30–1:05/.test(by('目標魚').cond), by('目標魚').cond);
+}
+
 // ── 無人島動物（2026-12-13）──────────────────────────────
 /* 無人島頁的 ⭐。三件事各自錯了都不報錯：讀錯 key（永遠是空的）、endHour 0 沒換成 24、
    沒追蹤也去抓 island-animals.json。spec 要與無人島頁 specOf() 算出來的視窗一致——直接拿那支函式比。 */

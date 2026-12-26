@@ -50,11 +50,12 @@ const DUNGEONS = JSON.parse(readFileSync(join(ROOT, 'data/dungeons.json'), 'utf8
   push('  理符有等級與發布地', DB.data.every((b) => b.leves.every((l) => l.lv > 0 && l.issued)),
     '例：' + DB.data[0].leves[0].name + ' Lv' + DB.data[0].leves[0].lv + '＠' + DB.data[0].leves[0].issued);
 
-  /* 座標是加分項：monsters.json 只有部分怪有 positions。
-     這裡只確認「有座標的那些確實對得到地圖」，不要求覆蓋率——要求 100% 會逼人去臆造。 */
+  /* 座標是加分項：這裡只確認「有座標的那些確實在官方出沒地那張圖上」，不要求覆蓋率——要求 100% 會逼人去臆造。
+     （2026-12-26 前只驗「有地圖名」：27 個座標有 20 個指到錯的地圖，照樣全綠。知識庫 §4.110） */
   const withAt = DB.data.flatMap((b) => b.mobs).filter((m) => m.at);
-  push('  有座標的怪，地圖名都填得出來', withAt.every((m) => m.at.mapName && m.at.mapId > 0),
-    withAt.length + ' 隻有座標（共 90，其餘只顯示地名）');
+  const off = withAt.filter((m) => !(m.at.mapId > 0) || !m.zones.some((z) => z.zone === m.at.mapName));
+  push('  有座標的怪，座標都在官方出沒地那張圖上', withAt.length > 60 && off.length === 0,
+    off.slice(0, 3).map((m) => `${m.name}：${m.zones.map((z) => z.zone).join('／')}→${m.at.mapName}`).join('、') || withAt.length + ' 隻有座標（共 90，其餘只顯示地名）');
 }
 
 // ── 同名副本不給連結 ────────────────────────────────────
@@ -92,7 +93,7 @@ const DUNGEONS = JSON.parse(readFileSync(join(ROOT, 'data/dungeons.json'), 'utf8
   push('    並註明這條是站主提供、不是查資料得到的',
     /由站主提供/.test(HTML) && /查不到武器與書的關聯/.test(HTML), '');
   push('  講明同名副本不給連結的規則', /同名/.test(HTML) && /打錯副本/.test(HTML), '');
-  push('  講明座標為什麼只有一部分', /不臆造座標/.test(HTML), '');
+  push('  講明座標為什麼只有一部分', /只給官方出沒地那張圖上的/.test(HTML), '');
   /* 建置腳本要把「為什麼只做到這裡」寫下來。沒有這段的話，
      下一個人會以為是漏掉的，然後憑印象把階段鏈補上去。 */
   push('  建置腳本記下了範圍的依據（兩張表是空殼、Quest 全是 0）',

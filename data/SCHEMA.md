@@ -563,6 +563,17 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 `no`：青魔法手帳編號（1–248…）。`learnFrom` 為習得怪物與地點。來源優先 Teamcraft。
 
+### 2.8b monsters（怪物）與 hunting-log 的出沒地
+
+`monsters.json` 每筆 `{id, baseId, name, nameEn, nameJa, huntRank, positions[], drops[], nameSource, patch}`：
+
+- `baseId`＝**BNpcName 的 row id**（歷史命名，不是 BNpcBase；知識庫 §4.110），每筆都有，查名字用它。
+- `id`＝同一個值，但只有「有座標或掉落資料」的怪才有，其餘 null。
+- `positions[]`：`{mapId, mapName, level, x, y, z}`，另可能帶 `hp`；只在 FATE 裡出現的點帶 `fate`。
+
+`hunting-log.json` 的 `zones[]`：每個官方出沒地一筆，有座標時帶 `mapId`、`x`、`y`，沒有座標只有 `mapId`。
+座標一定在那張圖上（`validate-links` 有驗）。`at` 是代表座標，給只想顯示一處的頁面用。
+
 ### 2.9 exploration-log（探索筆記／探索手帳）
 
 ```json

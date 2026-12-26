@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 地圖待辦 — 選一張地圖，列出那裡還沒完成的風脈泉、探索筆記、討伐筆記、幻卡對戰、採集與釣魚，標在地圖上，就地打勾">
+  <title>地圖待辦 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- 頁尾定義在 common.css，必須排在下面的 <style> 之前（它有 body／html 的全域規則） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    .wrap { max-width: var(--w-wide); margin: 0 auto; padding: 0.4rem 1.5rem 2.5rem; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    [hidden] { display: none !important; }
+
+    /* ── 控制列 ── */
+    .z-ctl { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-bottom: 1rem; }
+    .z-cats { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .z-opts { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-left: auto; }
+    .z-cat, .z-tog, .z-hl select {
+      font: inherit; font-size: 0.8rem; min-height: 40px; padding: 0.35rem 0.75rem;
+      background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      cursor: pointer; transition: border-color var(--transition), color var(--transition), background var(--transition);
+    }
+    .z-cat:hover, .z-tog:hover, .z-hl select:hover { border-color: var(--border-hover); color: var(--text); }
+    .z-cat b { font-variant-numeric: tabular-nums; margin-left: 0.15rem; }
+    .z-cat[aria-pressed="true"] { color: var(--text); border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 10%, var(--bg-card)); }
+    .z-cat[aria-pressed="false"] { text-decoration: line-through; }
+    .z-tog[aria-pressed="true"] { color: var(--gold-light); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); }
+    .z-tog[aria-pressed="true"]::before { content: "✓ "; }
+    .z-hl { font-size: 0.78rem; color: var(--text-dim); display: inline-flex; align-items: center; gap: 0.4rem; }
+
+    /* ── 地圖清單 ── */
+    .z-searchrow { margin-bottom: 0.4rem; }
+    .z-search {
+      width: 100%; max-width: 26rem; font: inherit; font-size: 0.85rem; min-height: 44px; padding: 0.4rem 0.8rem;
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+    .z-gname { font-size: 0.95rem; font-weight: 700; margin: 1.3rem 0 0.6rem; }
+    .z-gname span { font-size: 0.74rem; font-weight: 400; color: var(--text-muted); margin-left: 0.3rem; }
+    .z-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.6rem; }
+    .z-tile {
+      display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.6rem; align-content: start; padding: 0.7rem 0.85rem;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text); text-decoration: none;
+      transition: border-color var(--transition), background var(--transition);
+    }
+    .z-tile:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+    .z-tname { font-size: 0.9rem; font-weight: 600; }
+    .z-treg { font-size: 0.74rem; color: var(--text-muted); }
+    .z-tneed { grid-column: 2; grid-row: 1; font-size: 0.76rem; color: var(--text-dim); white-space: nowrap; }
+    .z-tneed b { color: var(--gold-light); font-variant-numeric: tabular-nums; }
+    .z-tile.full .z-tneed { color: var(--green); }
+    .z-tcats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; margin-top: 0.3rem; font-size: 0.76rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .z-tcats > span { position: relative; }
+    .z-tcats i { font-style: normal; }
+    .z-empty { color: var(--text-dim); font-size: 0.85rem; padding: 2rem 0; }
+
+    /* ── 一張圖 ── */
+    .z-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
+    .z-back { color: var(--text-dim); text-decoration: none; font-size: 0.8rem; display: inline-flex; align-items: center; min-height: 44px; }
+    .z-back:hover { color: var(--gold); }
+    .z-title { font-size: 1.25rem; font-weight: 700; color: var(--gold-light); outline: none; }
+    .z-step { margin-left: auto; display: inline-flex; gap: 0.5rem; }
+    .z-step button {
+      width: 44px; height: 44px; font: inherit; font-size: 1.1rem; background: var(--bg-card); color: var(--text-dim);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
+    }
+    .z-step button:hover:not(:disabled) { border-color: var(--border-hover); color: var(--text); }
+    .z-step button:disabled { opacity: 0.35; cursor: default; }
+    .z-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.4rem; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.8rem; min-height: 1.6rem; }
+    .z-info a, .z-shead a, .z-timed a, .z-link { color: var(--blue); text-decoration: none; }
+    .z-info a:hover, .z-shead a:hover, .z-timed a:hover, .z-link:hover { text-decoration: underline; }
+    .z-info a { display: inline-flex; align-items: center; min-height: 32px; }
+    .z-wx { font-variant-numeric: tabular-nums; }
+
+    .z-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1.4rem; align-items: start; }
+    /* top 58px＝全站固定頂列 46px＋留白（知識庫 §2.6）；地圖是正方形，矮視窗要縮到整張看得到 */
+    .z-mapcol { position: sticky; top: 58px; }
+    .z-canvas {
+      position: relative; width: 100%; max-width: calc(100vh - 74px); aspect-ratio: 1; margin: 0 auto;
+      border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-surface);
+    }
+    .z-canvas img { display: block; width: 100%; height: 100%; user-select: none; }
+    .z-canvas.noimg::before { content: "這張圖沒有底圖"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: 0.85rem; }
+    .z-pins { position: absolute; inset: 0; }
+    /* 圖釘與列上的編號是同一套：同號、同色。底圖兩種主題都一樣，所以釘子用固定的亮色底配深色字，
+       不跟著亮色主題變暗（tokens 的亮色版在底圖上六類分不出來） */
+    .z-pin, .z-no {
+      display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px;
+      font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+    }
+    .z-pin {
+      position: absolute; transform: translate(-50%, -50%); cursor: pointer; color: #10141c; background: var(--c);
+      border: 2px solid #10141c; box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    }
+    .z-pin.ac { --c: #4ade80; } .z-pin.ex { --c: #b9a3fc; } .z-pin.hl { --c: #f87171; }
+    .z-pin.tt { --c: #f3dc9b; } .z-pin.ga { --c: #fb923c; } .z-pin.fi { --c: #4fc3f7; }
+    .z-pin:hover, .z-pin.hot { z-index: 5; border-color: #fff; transform: translate(-50%, -50%) scale(1.4); }
+    .z-pin.done { opacity: 0.35; }
+    .z-pin.done.hot { opacity: 1; }
+    .z-no { flex: none; color: var(--text); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+
+    .z-rows .z-sec + .z-sec { margin-top: 1.4rem; }
+    .z-shead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; padding-bottom: 0.35rem; margin-bottom: 0.45rem; border-bottom: 2px solid color-mix(in srgb, var(--c) 45%, transparent); }
+    .z-shead h3 { font-size: 0.95rem; font-weight: 700; }
+    .z-scnt { font-size: 0.78rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .z-shead a { margin-left: auto; font-size: 0.76rem; display: inline-flex; align-items: center; min-height: 28px; }
+    .z-done { font-size: 0.82rem; color: var(--green); padding: 0.4rem 0; }
+
+    .z-row { display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid var(--border); }
+    .z-row:hover { background: var(--bg-card-hover); }
+    .z-row.multi { align-items: flex-start; padding: 0.6rem 0; }
+    .z-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.4rem 0; cursor: pointer; }
+    .z-pick input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .z-txt { flex: 1; min-width: 0; }
+    .z-name { font-size: 0.86rem; color: var(--text); font-weight: 600; margin-right: 0.5rem; }
+    .z-meta { font-size: 0.76rem; color: var(--text-dim); line-height: 1.6; }
+    .z-live { display: block; font-size: 0.76rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .z-live.open { color: var(--green); font-weight: 600; }
+    .z-live.soon { color: var(--orange); }
+    .z-row.done .z-name { text-decoration: line-through; }
+    .z-row.done .z-name, .z-row.done .z-meta { color: var(--text-muted); }
+    .z-row.done .z-live { display: none; }
+    .z-link { flex: none; font-size: 0.76rem; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.3rem; }
+    .z-coord {
+      flex: none; font-family: var(--font-mono); font-size: 0.72rem; min-height: 36px; padding: 0.2rem 0.55rem; white-space: nowrap;
+      background: none; color: var(--text-dim); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
+    }
+    .z-coord span + span { margin-left: 0.4rem; }
+    .z-coord:hover { border-color: var(--gold); color: var(--gold-light); }
+    .z-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+    .z-chip {
+      font: inherit; font-size: 0.78rem; min-height: 32px; padding: 0.2rem 0.65rem; background: var(--bg-card); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: border-color var(--transition);
+    }
+    .z-chip:hover { border-color: var(--border-hover); }
+    .z-chip[aria-pressed="true"] { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); background: var(--green-dim); }
+    .z-chip[aria-pressed="true"]::before { content: "✓ "; }
+    .z-timed { list-style: none; margin-top: 0.4rem; font-size: 0.76rem; color: var(--text-dim); }
+    .z-timed li { padding: 0.15rem 0; line-height: 1.6; }
+    .z-timed .z-live { display: inline-block; margin-left: 0.3rem; }
+    .z-row.hit { animation: z-hit 1.6s ease-out; }
+    @keyframes z-hit { from { background: var(--gold-dim); } }
+    @media (prefers-reduced-motion: reduce) { .z-row.hit { animation: none; background: var(--gold-dim); } }
+
+    .note { font-size: 0.75rem; color: var(--text-muted); line-height: 1.85; margin-top: 2rem; max-width: 60rem; }
+    .note b { color: var(--text-dim); font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .z-cols { grid-template-columns: minmax(0, 1fr); }
+      .z-mapcol { position: static; }
+      .z-opts { margin-left: 0; }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding-left: 1rem; padding-right: 1rem; }
+      .z-tiles { grid-template-columns: minmax(0, 1fr); }
+      .z-coord span { display: block; line-height: 1.45; }
+      .z-coord span + span { margin-left: 0; }
+      .z-pin { min-width: 20px; height: 20px; font-size: 10px; padding: 0 2px; border-width: 1.5px; }
+    }
+    @media (pointer: coarse) {
+      .z-cat, .z-tog, .z-hl select, .z-chip, .z-coord, .z-info a, .z-shead a { min-height: 44px; }
+      .z-timed a { display: inline-flex; align-items: center; min-height: 44px; }
+    }
+  </style>
+  <script src="../../assets/js/patch-gate.js"></script>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/collection-owned.js"></script>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F9ED; 地圖待辦</h1>
+  <p class="tool-subtitle">一張地圖上還沒完成的風脈泉、探索筆記、討伐、幻卡、採集與釣魚</p>
+  <div class="header-divider"></div>
+</div>
+
+<div class="wrap">
+  <div id="zone"><p class="z-empty">載入資料中…</p></div>
+  <p class="note">
+    勾選與<b>各追蹤頁是同一份進度</b>：在這裡勾，那一頁就是已完成，反過來也一樣。<br>
+    <b>討伐筆記</b>的座標只給官方出沒地那張圖上的，沒有座標的列只寫出沒的地點名。同一隻怪有好幾個出沒地時，每張圖都會列，打一處就算。<br>
+    <b>幻卡</b>只列打贏能拿到卡的對戰 NPC。<b>採集</b>不含碎晶、水晶、晶簇。<span id="unplaced"></span>
+  </p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://xivapi.com" target="_blank" rel="noopener">XIVAPI</a>、<a href="https://ffxivteamcraft.com" target="_blank" rel="noopener">Teamcraft</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script type="module">
+import { initWeatherTables, getMapsData } from '../../assets/js/eorzea-weather.js';
+import { mountZone } from './zone.js';
+
+const D = '../../data/';
+const get = (f) => fetch(D + f + '.json').then((r) => { if (!r.ok) throw new Error(f + ' HTTP ' + r.status); return r.json(); });
+const shops = {};
+const host = document.getElementById('zone');
+
+Promise.all([
+  initWeatherTables(D + 'maps.json'), PatchGate.loadGamePatch(D + '_meta.json'),
+  get('aether-currents'), get('exploration-log'), get('hunting-log'), get('triple-triad'),
+  get('gathering'), get('items-gathering'), get('fishes'), get('fishing-spots'),
+  get('npc-shops/_index').catch(() => ({ maps: [] })),     // 只影響「商店賣的收藏品」那個連結
+]).then(([, gp, ac, ex, hl, tt, ga, gi, fi, sp, si]) => {
+  const page = mountZone(host, {
+    data: {
+      maps: getMapsData(), aether: ac.zones, explog: ex.data, hunting: hl.data, triad: tt.data,
+      nodes: ga.data, gatherItems: gi.data || gi, fishes: fi.data, spots: sp.data,
+      released: (p) => PatchGate.released(p, gp),
+    },
+    shopMaps: new Set((si.maps || []).map((m) => m.mapId)),
+    loadShop: (id) => shops[id] || (shops[id] = get('npc-shops/' + id).catch(() => { delete shops[id]; return null; })),
+  });
+  setInterval(page.tick, 1000);
+
+  const u = page.unplaced;
+  document.getElementById('unplaced').textContent =
+    (u.ga ? '採集點沒有座標資料的 ' + u.ga + ' 件採集品' : '') + (u.ex ? '、' + u.ex + ' 處探索筆記' : '') + (u.ga || u.ex ? '列不出來，請到各追蹤頁看。' : '');
+
+  const keys = [
+    { keys: 's', label: '搜尋地圖', run: page.search },
+    { keys: 'o', label: '只列還缺的／全部', run: page.toggleNeed },
+    { keys: '[', label: '上一張地圖', run: () => page.step(-1) },
+    { keys: ']', label: '下一張地圖', run: () => page.step(1) },
+  ];
+  if (window.SGT_SHORTCUTS) window.SGT_SHORTCUTS.register(keys);
+  else (window.SGT_SHORTCUTS_PENDING = window.SGT_SHORTCUTS_PENDING || []).push(keys);
+}).catch((e) => {
+  host.innerHTML = '<p class="z-empty">載入失敗：' + String(e.message).replace(/</g, '&lt;') + '。重新整理再試一次。</p>';
+});
+</script>
+</body>
+</html>

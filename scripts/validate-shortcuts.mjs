@@ -329,6 +329,11 @@ const press = (key, target) => {
   push('  天氣頁開頁時用 GROUPS 找 ?zone= 屬於哪一組（不在裡面的圖會被忽略，所以索引只能收 GROUPS 的）',
     /GROUPS\[k\]\.zones\.some\(z => z\.mapId === zone\)/.test(wHtml), '');
   push('  技能、天氣也排在大類別區之前', ['技能', '天氣'].every((l) => tIdx(l) >= 0 && tIdx(l) < tIdx('成就')));
+  /* 地圖待辦：?m=<mapId>，那頁認得（validate-zone 驗過認不得會退回清單）、名稱是官方地名、名稱不重複 */
+  const zRows = rowsOf('地圖待辦');
+  push('索引：地圖待辦帶 qs，每筆 ?m= 是那張圖的官方地名、不重複，排在大類別區之前', SI.types[tIdx('地圖待辦')]?.qs === true && zRows.length >= 70 &&
+    zRows.every((r) => [...P(r[2]).keys()].join() === 'm' && mapName.get(+P(r[2]).get('m')) === r[0]) &&
+    new Set(zRows.map((r) => r[0])).size === zRows.length && tIdx('地圖待辦') < tIdx('成就'), zRows.length + ' 張');
   /* 無人島動物：每一筆的參數只有 t=an 與 an=<顯示名>，43 隻都收、別名＝island-animals.json 的 aliases（舊名） */
   const IA = JSON.parse(readFileSync(join(ROOT, 'data/island-animals.json'), 'utf8')).data;
   const iaRows = rowsOf('無人島動物');

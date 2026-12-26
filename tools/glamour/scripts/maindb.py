@@ -249,11 +249,11 @@ def tw_quests():
 
 
 def tw_monsters():
-    """BNpcBase id → 繁中怪物名。
+    """BNpcName id → 繁中怪物名。
 
-    ⚠ 鍵是 `baseId` 不是 `id`：取得方式資料的 drop.data[].id 給的是 BNpcBase。
-    monsters.json 的 `id`（BNpcName）有 12,937 筆是 null，且拿 `id` 去對會撈到
-    完全不相干的怪（115 → baseId 是「風元精」、id 是「運河食人魔」）。
+    ⚠ 鍵是 `baseId` 不是 `id`。`baseId` 是歷史命名，內容其實是 BNpcName 的 row id，
+    與取得方式資料的 drop.data[].id 同一套編號（知識庫 §4.110）。
+    `id` 是同一個值，但沒有座標與掉落的怪是 null，拿來查會漏掉大半。
     """
     return _memo("mobs", lambda: {
         str(m["baseId"]): m.get("name", "")

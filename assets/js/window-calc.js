@@ -43,6 +43,15 @@ export function etMinuteOf(ms) {
   return Math.floor(ms * EORZEA_MULT / 60000) % 1440;
 }
 
+/**
+ * ET 小時（可帶小數）→ "23:30"。22 種魚的時段不在整點（船長聖杯 23.5–1.0833…），
+ * 直接接 ':00' 會印出「23.5:00–1.0833333333333333:00」（2026-12-26 前釣魚頁與「現在能做什麼」都是這樣）。
+ */
+export function fmtEtHour(h) {
+  const m = Math.round(h * 60);
+  return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+}
+
 // ET 小時區間 → 一天內的片段。跨午夜（17→3）要拆成兩段，否則 b > a 的判斷會把整段丟掉。
 function hourSegments(startHour, endHour) {
   if (startHour == null || endHour == null) return null;          // 不限時

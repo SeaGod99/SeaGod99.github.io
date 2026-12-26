@@ -28,6 +28,7 @@
 //   node scripts/validate-pages.mjs                 # 全部頁面 × 三種寬度
 //   node scripts/validate-pages.mjs --page market   # 只驗路徑含 market 的頁
 //   node scripts/validate-pages.mjs --width 390     # 只驗某個寬度
+//   node scripts/validate-pages.mjs --width 360 --slot 1 &   # 三種寬度同時跑：各給一個 --slot
 //   node scripts/validate-pages.mjs --shot out/     # 順便存截圖（除錯用）
 //   node scripts/validate-pages.mjs --serve _site   # 改從別的目錄供檔（驗 build-pages-artifact.mjs 組出來的發佈檔）
 
@@ -52,8 +53,10 @@ const EDGE_CANDIDATES = [
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
 ];
-const PORT = 8931;
-const CDP = 9351;
+// --slot 0–9：埠號與瀏覽器設定檔各用一組，三種寬度可以開三個同時跑（全站約 7 分鐘 → 2 分多）
+const SLOT = Number(argOf("--slot") || 0);
+const PORT = 8931 + SLOT;
+const CDP = 9351 + SLOT;
 // 360 是最窄的常見手機、768 是平板直向、1280 是筆電——三個都是實際會遇到的斷點
 const WIDTHS = [[360, 800], [768, 1024], [1280, 900]];
 
@@ -73,6 +76,8 @@ function pages() {
     const TOOLS = new Function(m[0] + "; return TOOLS;")();
     let list = TOOLS.filter((t) => t.p).map((t) => ({ name: t.n, path: "/" + t.p }));
     list.unshift({ name: "首頁", path: "/" });
+    // 主要內容在網址參數後面的頁，另外多驗那個狀態（不帶參數只看得到清單）
+    list.push({ name: "地圖待辦（一張圖）", path: "/tools/zone/?m=18" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
     void nav;
     return list;
@@ -219,7 +224,7 @@ async function main() {
   await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
   const edge = spawn(edgePath(), [
     "--headless=new", `--remote-debugging-port=${CDP}`, "--disable-gpu", "--no-first-run",
-    "--user-data-dir=" + join(process.env.TEMP || ".", "edge-validate-pages"), "about:blank",
+    "--user-data-dir=" + join(process.env.TEMP || ".", "edge-validate-pages" + (SLOT || "")), "about:blank",
   ], { stdio: "ignore" });
 
   const t = await cdpTarget();
@@ -272,7 +277,7 @@ async function main() {
 
       if (shotDir) {
         const { data } = await send("Page.captureScreenshot", { format: "png" });
-        await writeFile(join(ROOT, shotDir, page.path.replace(/[/]/g, "_") + w + ".png"), Buffer.from(data, "base64"));
+        await writeFile(join(ROOT, shotDir, page.path.replace(/[/?=&]/g, "_") + w + ".png"), Buffer.from(data, "base64"));
       }
 
       if (v.scrollW > v.clientW + 1) rowIssues.push(`${w}px 水平溢出 ${v.scrollW}>${v.clientW}：${v.over.join(" | ")}`);

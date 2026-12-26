@@ -138,6 +138,25 @@ for (const p of TRACKER_PAGES) {
 push(`${TRACKER_PAGES.length - skipped.length} 個追蹤頁都渲染出控制面且無 console error`, bad.length === 0, bad.join(' | ') || '全部乾淨');
 if (skipped.length) console.log(`  ⓘ 跳過（整頁走 ES module，此 harness 跑不起來）：${skipped.join('、')}`);
 
+/* 同一份進度在別的地方改了（2026-12-26，地圖待辦頁會寫各頁的進度）：引擎要重讀，否則記憶體裡的舊名單
+   下次存檔就把別處勾的蓋掉——使用者看到的是「剛剛勾的又不見了」，而且不報錯。 */
+{
+  const SK = 'ffxiv_hunting_log_done';
+  const { window: w, doc } = await boot('collections/hunting-log/index.html', ['assets/js/official-terms.js'], { [SK]: '[49]' });
+  const owned = () => +doc.getElementById('ct-owned').textContent;
+  const before = owned();
+  w.localStorage.setItem(SK, '[49,322]');
+  w.dispatchEvent(new w.StorageEvent('storage', { key: SK }));
+  push('別的分頁勾了一筆（storage）→ 這頁的進度跟著變', before === 1 && owned() === 2, before + ' → ' + owned());
+  w.localStorage.setItem(SK, '[49,322,1821]');
+  const ps = new w.Event('pageshow'); Object.defineProperty(ps, 'persisted', { value: true });
+  w.dispatchEvent(ps);
+  push('  從別頁按上一頁回來（bfcache 還原）也會重讀', owned() === 3, String(owned()));
+  [...doc.querySelectorAll('.hl-target')].find((x) => !x.classList.contains('done') && !x.classList.contains('owned')).click();
+  const saved = JSON.parse(w.localStorage.getItem(SK));
+  push('  之後在這頁再勾一筆，別處勾的都還在', [49, 322, 1821].every((k) => saved.includes(k)) && saved.length === 4, JSON.stringify(saved));
+}
+
 // 任務來源的接取點（CollectionTracker.sourceWhere）：
 // 資料在 data/*.json 的 sources[].issuer/at，由 patch-collection-quest-npc.mjs 補。
 // 這段驗的是「有資料就畫得出來」——漏接 sourceWhere 的頁面不會報錯，只會安靜地少一行。

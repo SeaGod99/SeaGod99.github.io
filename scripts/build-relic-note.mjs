@@ -14,7 +14,7 @@
 //   XIVAPI v2 Leve               理符等級、發布地、接取地
 //   Teamcraft fates.json         FATE 座標（XIVAPI 的 `Fate.Location` **不是 Level 的 row id**，
 //                                實測拿 4258340 去取 Level 直接 404，別走那條路）
-//   data/monsters.json           BNpcName **對 `baseId` 不是 `id`**（§4.14）→ 拿座標
+//   data/monsters.json           BNpcName row_id＝那份的 `baseId` → 座標（挑點規則在 lib/mob-spot.mjs）
 //   台服客戶端解包               怪名 BNpcName／FATE 名 Fate／理符名 Leve／道具名 EventItem／地名 PlaceName
 //                                （lib/client-names.mjs；2026-10-11 起客戶端優先）
 //   out_data/tw-locales.msgpack  上面幾類的備援（Teamcraft 台服語系檔）
@@ -41,6 +41,7 @@ import { xiv } from "./lib/xivapi.mjs";
 import { loadTwLocales, twName } from "./lib/tw-locales.mjs";
 import { preferClient, logStats } from "./lib/client-names.mjs";
 import { isTw } from "./lib/tw-text.mjs";
+import { mobSpot } from "./lib/mob-spot.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -121,7 +122,7 @@ async function main() {
   const leveById = new Map(leves.map((l) => [l.id, l.f]));
   const fateLv = new Map(fatesXiv.map((f) => [f.id, f.f.ClassJobLevel]));
   const mapById = new Map(maps.map((m) => [m.id, m]));
-  // BNpcName → monsters.json：**用 baseId**（§4.14：monsters.id 是逐隻實例，baseId 才是種類）
+  // BNpcName → monsters.json 的 baseId（那一欄就是 BNpcName row_id，§4.110）
   const byBase = new Map();
   for (const m of monsters) if (m.baseId != null && !byBase.has(m.baseId)) byBase.set(m.baseId, m);
 
@@ -145,13 +146,9 @@ async function main() {
       zones.push({ zone, spot: place(ls[i]) || null });
     }
 
-    // 座標是加分項：monsters.json 只有部分怪有 positions，沒有就只給地名（不猜）
-    const mon = byBase.get(baseId);
-    let at = null;
-    const p = mon && mon.positions && mon.positions[0];
-    if (p && mapById.has(p.mapId)) {
-      at = { mapId: p.mapId, mapName: mapById.get(p.mapId).name, x: p.x, y: p.y };
-    }
+    // 座標是加分項：只給官方出沒地那張圖上的點（規則在 lib/mob-spot.mjs），查不到就只給地名（不猜）
+    const spot = mobSpot(byBase.get(baseId)?.positions, zones.map((z) => z.zone), mapById);
+    const at = spot && { mapId: spot.mapId, mapName: spot.mapName, x: spot.x, y: spot.y };
     return { baseId, name, ...(count ? { count } : {}), zones, ...(at ? { at } : {}) };
   }
 

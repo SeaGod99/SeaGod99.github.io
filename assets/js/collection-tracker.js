@@ -366,6 +366,19 @@
     try { localStorage.setItem(this.storageKey, JSON.stringify([].concat(Array.from(this.owned)))); } catch (e) {}
   };
 
+  /* 同一份進度在別的地方改了（別的分頁、或從別頁按上一頁回來）→ 重讀。2026-12-26 加：
+     這支只在建構時讀一次、存檔時整份覆寫，所以記憶體裡的舊名單下次一存，就把別處勾的蓋掉了。
+     **就地改同一個 Set**，不換實體——釣魚頁把 tracker.owned 另存成自己的變數。 */
+  CollectionTracker.prototype.reloadOwned = function () {
+    var arr, self = this;
+    try { arr = JSON.parse(localStorage.getItem(this.storageKey) || '[]'); } catch (e) { return; }
+    if (!Array.isArray(arr)) return;
+    if (arr.length === this.owned.size && arr.every(function (k) { return self.owned.has(k); })) return;
+    this.owned.clear();
+    arr.forEach(function (k) { self.owned.add(k); });
+    if (this.LIST && this.LIST.length) { this.updateProgress(); this.renderGrid(); }
+  };
+
   CollectionTracker.prototype.updateProgress = function () {
     var units = this.unitsIn(this.LIST);
     var total = units.length;
@@ -843,6 +856,8 @@
     window.addEventListener('popstate', function () {
       self.applyURL(); self.renderFilters(); self.renderGrid();
     });
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === self.storageKey) self.reloadOwned(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) self.reloadOwned(); });
   };
 
   CollectionTracker.prototype.start = function () {

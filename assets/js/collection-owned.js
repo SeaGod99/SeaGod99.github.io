@@ -1,4 +1,4 @@
-/* collection-owned.js — 讀各收藏圖鑑的進度（只讀不寫）
+/* collection-owned.js — 別頁讀（與寫）各收藏圖鑑的進度
  *
  * 用途：別頁要標「這件收藏品你有沒有」時，讀收藏頁自己存在 localStorage 的進度。
  *   CollectionOwned.read(sk)          → Set<string>（那本圖鑑已勾的鍵；每次都重讀）
@@ -7,6 +7,13 @@
  *   snap.set(sk)                      → Set<string>
  *   CollectionOwned.has(set, k)       → boolean（手上已經有 read() 出來的 Set 時用）
  *   CollectionOwned.firstKey(k)       → 連到收藏頁那一格用的鍵（?id=）
+ *   CollectionOwned.mark(sk, key, on) → boolean（勾／取消一格並存檔；存不進去回 false）
+ *
+ * mark() 的兩個前提（2026-12-26，地圖待辦頁開始「在別頁打勾」）：
+ *   · key 要用**那一頁 keyOf 的原型別**（釣魚頁是數字 4905，不是 "4905"）。追蹤頁用 Set.has() 比，
+ *     型別錯了那頁就認不得，而且這邊讀的時候一律轉字串，看起來一切正常。
+ *   · 每次都重讀再寫，只動那一格。追蹤頁那端由 collection-tracker.js 的 reloadOwned() 跟上
+ *     （storage／pageshow），否則那頁記憶體裡的舊名單下次存檔會把這裡勾的蓋掉。
  *
  * k 可能是**陣列**（2026-12-14）：一件道具解鎖好幾格（「演技教材・看書」＝看書＋認真看書、
  * 「演技教材・雀躍」＝雀躍 1～5…，只有表情）。has() 遇到陣列＝**任何一格標了就算有**——用了道具
@@ -41,6 +48,17 @@
 
   function firstKey(k) { return Array.isArray(k) ? k[0] : k; }
 
+  function mark(sk, key, on) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(sk) || '[]');
+      if (!Array.isArray(arr)) arr = [];
+      var rest = arr.filter(function (x) { return String(x) !== String(key); });
+      if (on) rest.push(key);
+      localStorage.setItem(sk, JSON.stringify(rest));
+      return true;
+    } catch (e) { return false; }   // 存檔壞掉或容量滿：不要拿空名單蓋過去，讓呼叫端講出來
+  }
+
   function snapshot() {
     var cache = {};
     var api = {
@@ -50,5 +68,5 @@
     return api;
   }
 
-  window.CollectionOwned = { read: read, snapshot: snapshot, has: hasIn, firstKey: firstKey };
+  window.CollectionOwned = { read: read, snapshot: snapshot, has: hasIn, firstKey: firstKey, mark: mark };
 })();

@@ -137,8 +137,7 @@
     （<code>dungeons.json</code> 沒有首領資料），寧可少一個連結，不要送人去打錯副本。
     2026-10-10 前有三個首領因此沒連結——原因其實是副本名掛錯（三個優雷卡區域借用了迷宮名），
     副本名改用台服客戶端之後已全部接上。<br>
-    <b>一般怪只有 30% 查得到座標</b>（<code>monsters.json</code> 就只有這些有 positions），
-    其餘只顯示出沒地名，不臆造座標。FATE 的座標齊全。<br>
+    <b>一般怪的座標只給官方出沒地那張圖上的</b><span id="coordN"></span>，查不到的只顯示出沒地名。FATE 的座標齊全。<br>
     進度存在這台瀏覽器裡（<code>ffxiv_relic_note</code>），可從首頁「進度備份」匯出。
   </p>
 </div>
@@ -348,7 +347,11 @@
   load();
   fetch('../../data/relic-note.json')
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(function (db) { DB = db; fromUrl(); render(); })
+    .then(function (db) {
+      DB = db; fromUrl(); render();
+      var mobs = [].concat.apply([], db.data.map(function (b) { return b.mobs; }));
+      $('coordN').textContent = '（' + mobs.length + ' 個目標裡 ' + mobs.filter(function (m) { return m.at; }).length + ' 個有）';
+    })
     .catch(function (e) {
       $('body').innerHTML = '<div class="sec-n">載入失敗：' + esc(e.message) + '</div>';
     });

@@ -74,7 +74,7 @@
 對不上的話命令面板會安靜地捲不到東西，畫面上完全看不出來。
 
 **深連結不是 `?id=` 的頁**（2026-11-24 起進命令面板：貨幣變現 `?c=`、部族聲望 `?tribe=`、NPC 商店目錄 `?m=&q=`；
-11-30 再加技能辭典 `?q=`（只有 PvP 版的名字另帶 `pvp=pvp`）與天氣預報 `?zone=`；12-14 再加無人島動物 `?t=an&an=`）：
+11-30 再加技能辭典 `?q=`（只有 PvP 版的名字另帶 `pvp=pvp`）與天氣預報 `?zone=`；12-14 再加無人島動物 `?t=an&an=`；12-26 再加地圖待辦 `?m=`）：
 `site-index.json` 的類別帶 `qs: true`，key 存**未編碼**的查詢字串（`m=3&q=喬納森`），面板用 `URLSearchParams` 編碼後整串接在 `?` 後面。
 這樣**目標頁一個都不用改**、也不必為了面板硬加 `?id=` 別名。值裡不能有 `& = + % #`（建置時會中止）。回歸在 `validate-shortcuts.mjs`。
 
@@ -91,6 +91,7 @@
 | 季節活動商店 `/tools/seasonal-shop/` | `t`＝分頁（`salvager`／`currency`）、`g`＝分組名、`q` | |
 | 無人島 `/tools/island/` | `t` `h` `theme` `sort` `now` `star` `size` `drop` `asort` `m` `layer` `tool` `q`；只讀：`an`＝動物名 | 四個分頁各有自己的狀態。動物分頁 `now=1` 只看現在出現、`star=1` 只看 ⭐ 追蹤（12-13）。`?t=an&an=<動物名>` 是「現在能做什麼」與命令面板（12-14 起）連過來用的：填進搜尋框，之後就是一般的 `q`。有搜尋字時名稱或舊名完全相同的排第一 |
 | 副本圖鑑 `/tools/duty-codex/` | `q`、`t`＝類型、`e`＝資料片、`lv`、`c`＝收藏（`has` 有收藏品掉落／`need` 還有我沒收的）、`id`＝`duty:<副本 id>` | `?id=` 只列那一個副本，會清掉其他篩選 |
+| 地圖待辦 `/tools/zone/` | `m`＝地圖 mapId | 不帶＝地圖清單；沒有資料的 `m` 退回清單。命令面板的「地圖待辦」帶 `?m=`。「只列還缺的」等偏好存 `ffxiv_zone_prefs`，不寫網址 |
 | NPC 商店目錄 `/tools/npc-shops/` | `m`＝地圖 mapId、`q`、`c`＝收藏（`has`／`need`，同副本圖鑑） | 命令面板的「商店 NPC」帶 `?m=&q=`（§2 的 qs 類別） |
 | 製作模擬器 `/tools/crafting-sim/` | `#r=<recipeId>` | 市場頁的「🔨 試做」連這裡 |
 | 園藝配種 `/tools/gardening/` | hash 帶目標作物 | |

@@ -2,7 +2,7 @@
   "project": "水神的工具箱 統一資料庫",
   "schemaDoc": "/data/SCHEMA.md",
   "gamePatch": "7.3",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "idConventions": {
     "mapId": "遊戲 Map sheet row id（XIVAPI v2 /sheet/Map 的 row_id），全站統一；2026-06-11 起 maps.json 主鍵即此 id",
     "territoryId": "TerritoryType row id，僅輔助欄位（fishing-spots、gathering.coords.zoneId），顯示/連結一律用 mapId"
@@ -310,7 +310,7 @@
       "source": "xivapi MonsterNote/MonsterNoteTarget + monsters(baseId) + tw-mobs + twPlaces + equip.names",
       "status": "used",
       "count": 12,
-      "updated": "2026-10-10"
+      "updated": "2026-12-26"
     },
     {
       "schema": "item-categories",
@@ -388,8 +388,8 @@
       "name": "怪物",
       "source": "datamining-cn+teamcraft+xivapi",
       "status": "used",
-      "updated": "2026-11-17",
-      "count": 14361
+      "updated": "2026-12-26",
+      "count": 14794
     },
     {
       "schema": "mounts",
@@ -463,7 +463,7 @@
       "name": "文書跑圖",
       "file": "relic-note.json",
       "count": 9,
-      "updated": "2026-10-10",
+      "updated": "2026-12-26",
       "desc": "九本文書各 19 個討伐目標（10 一般怪／3 首領／3 FATE／3 理符）的台服名、出沒地與座標。**只涵蓋文書這一段**——遺產武器的階段鏈不在遊戲資料表裡",
       "source": "xivapi RelicNote/MonsterNoteTarget/Leve/Fate + teamcraft fates.json + monsters(baseId) + tw-locales + twPlaces"
     },
@@ -482,8 +482,8 @@
       "name": "全站搜尋索引（命令面板用）",
       "source": "各收藏／工具資料檔；key 為該頁 keyOf",
       "status": "used",
-      "count": 15912,
-      "updated": "2026-12-13"
+      "count": 15991,
+      "updated": "2026-12-26"
     },
     {
       "schema": "squadron",
