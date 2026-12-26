@@ -81,6 +81,9 @@ async function main() {
   };
   const samples = [];
 
+  // 各資料片最終戰的極（the Minstrel's Ballad: …）舊資料歸成一般討伐戰，副本圖鑑選「極」會少 11 個（2026-12-26）
+  for (const d of db.data) if (d.type === "trial_hard" && /Minstrel's Ballad/i.test(d.nameEn || "")) { d.type = "trial_ex"; stat.toEx = (stat.toEx || 0) + 1; }
+  if (stat.toEx) console.log(`討伐戰改歸「極」：${stat.toEx} 筆`);
   for (const d of db.data) {
     const ic = byCfc.get(d.id);
     let touched = false;

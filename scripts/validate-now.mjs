@@ -20,6 +20,7 @@ const results = [];
 const push = (n, ok, d) => results.push([n, ok, d]);
 
 const HTML = readFileSync(join(ROOT, 'tools/now/index.html'), 'utf8');
+const MOD = readFileSync(join(ROOT, 'assets/js/my-targets.js'), 'utf8');   // 讀標記、轉 spec 的那一段（2026-12-26 抽出來，浮動小窗也用）
 const EXPLOG = JSON.parse(readFileSync(join(ROOT, 'data/exploration-log.json'), 'utf8')).data;
 const NODES = JSON.parse(readFileSync(join(ROOT, 'data/gathering.json'), 'utf8')).data;
 
@@ -45,8 +46,8 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
     push(`ET ${s}–${e} 的視窗是 ${want} ET 小時`, got === want, `算出 ${got} 小時　${why}`);
   }
   // 頁面真的有做 +1 這件事
-  push('頁面有把 timeEnd +1 再餵給 window-calc', /endHour:\s*g\.e\s*\+\s*1/.test(HTML),
-    (HTML.match(/endHour:\s*g\.e[^,]*/) || ['(找不到)'])[0]);
+  push('有把 timeEnd +1 再餵給 window-calc', /endHour:\s*g\.e\s*\+\s*1/.test(MOD),
+    (MOD.match(/endHour:\s*g\.e[^,]*/) || ['(找不到)'])[0]);
   // 這個 7 筆的退化案例真的存在於資料裡（資料變了就該重看這條）
   const same = EXPLOG.filter((x) => x.timeStart != null && x.timeStart === x.timeEnd);
   push('  資料裡真的有 start===end 的條目（所以這條不是杞人憂天）', same.length > 0,
@@ -58,8 +59,8 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
   const durs = [...new Set(NODES.filter((n) => n.spawns && n.spawns.length).map((n) => n.duration))].sort((a, b) => a - b);
   push('節點 duration 看起來是分鐘（120／180／240）', durs.every((d) => d >= 120 && d % 60 === 0),
     durs.join('、'));
-  push('  頁面有除以 60 再顯示成小時', /\(n\.duration \|\| 0\) \/ 60/.test(HTML),
-    (HTML.match(/持續 '[^;]*/) || ['(找不到)'])[0].slice(0, 60));
+  push('  有除以 60 再顯示成小時', /\(n\.duration \|\| 0\) \/ 60/.test(MOD),
+    (MOD.match(/持續 '[^;]*/) || ['(找不到)'])[0].slice(0, 60));
   const n = NODES.find((x) => x.spawns && x.spawns.length && x.duration === 180);
   const w = nextWindows({ spawns: n.spawns, duration: n.duration }, Date.now(), { max: 1 });
   push('  duration 180 算出來是 3 ET 小時', w.length && Math.round(etHours(w[0])) === 3,
@@ -68,21 +69,22 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
 
 // ── 只列使用者標記過的 ───────────────────────────────────
 {
-  push('讀的是釣魚頁的目標魚 key', HTML.includes('ffxiv_fishing_targets'), '');
-  push('讀的是限時採集頁的追蹤 key', HTML.includes('ffxiv_gathering_tracked'), '');
+  push('讀的是釣魚頁的目標魚 key', MOD.includes('ffxiv_fishing_targets'), '');
+  push('讀的是限時採集頁的追蹤 key', MOD.includes('ffxiv_gathering_tracked'), '');
   push('全天開放的魚會被排除（不必等的不列）',
-    /if \(!timed && !wk\.length && !pk\.length\) continue;/.test(HTML), '');
-  push('沒有時間窗的節點會被排除', /if \(!n\.spawns \|\| !n\.spawns\.length\) continue;/.test(HTML), '');
+    /if \(!timed && !wk\.length && !pk\.length\) continue;/.test(MOD), '');
+  push('沒有時間窗的節點會被排除', /if \(!n\.spawns \|\| !n\.spawns\.length\) continue;/.test(MOD), '');
   // 按需載入（2026-10-03）：沒標就不抓；探索筆記一律要抓（列的是「還沒完成」的）
   push('沒標目標魚就不載 fishes／fishing-spots',
-    /wantFish\.size \? fetch\('\.\.\/\.\.\/data\/fishes\.json'\)/.test(HTML) &&
-    /wantFish\.size \? fetch\('\.\.\/\.\.\/data\/fishing-spots\.json'\)/.test(HTML), '');
-  push('沒追蹤節點就不載 gathering', /wantNode\.size \? fetch\('\.\.\/\.\.\/data\/gathering\.json'\)/.test(HTML), '');
-  push('  探索筆記不設條件（什麼都沒勾的人反而最需要）',
-    /^\s*fetch\('\.\.\/\.\.\/data\/exploration-log\.json'\)/m.test(HTML), '');
+    /wantFish\.size \? fetch\('\.\.\/\.\.\/data\/fishes\.json'\)/.test(MOD) &&
+    /wantFish\.size \? fetch\('\.\.\/\.\.\/data\/fishing-spots\.json'\)/.test(MOD), '');
+  push('沒追蹤節點就不載 gathering', /wantNode\.size \? fetch\('\.\.\/\.\.\/data\/gathering\.json'\)/.test(MOD), '');
+  push('  探索筆記一律載（什麼都沒勾的人反而最需要；只有呼叫端明說不要才不載）',
+    /withLog \? fetch\('\.\.\/\.\.\/data\/exploration-log\.json'\)/.test(MOD) && /loadTargets\(\)/.test(HTML), '');
+  push('這頁沒有自己再抄一份（只從 my-targets.js 拿）', /from '\.\.\/\.\.\/assets\/js\/my-targets\.js'/.test(HTML) && !/ffxiv_fishing_targets|fishing-spots\.json/.test(HTML), '');
 }
 
-// ── 把頁面的 load() 真的跑起來（2026-12-26）─────────────────
+// ── 把 loadTargets() 真的跑起來（2026-12-26）─────────────────
 /* 上面幾條比的是原始碼字串，抓不到「讀得到、但讀法不對」。這段抓到過三個：
    · 探索筆記的進度是陣列 ['id:12', …]，卻當成物件用 id 取值——勾過的照樣列、沒勾的 1、2、3 號反而不見
    · 天氣目標顯示「地圖 15」：getMapsData() 直接回陣列，卻去讀它的 .data
@@ -91,14 +93,13 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
   const ez = await import('../assets/js/eorzea-weather.js');
   const wc = await import('../assets/js/window-calc.js');
   const gate = {}; new Function('window', readFileSync(join(ROOT, 'assets/js/patch-gate.js'), 'utf8'))(gate);
-  const src = HTML.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-  const body = src.slice(0, src.indexOf('load().then(function () {')).replace(/^import .*$/gm, '');
+  const body = MOD.replace(/^import .*$/gm, '').replace(/^export /gm, '');
   const runPage = async (ls) => {
     const fetchFile = async (u) => ({ ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, String(u).replace(/^(\.\.\/)+/, '')), 'utf8')) });
     globalThis.fetch = fetchFile;
-    const names = { ...ez, ...wc, PatchGate: gate.PatchGate, fetch: fetchFile, mountEtBar() {}, mountRoutine: () => ({ tick() {} }), setInterval() {},
-      document: { getElementById: () => null }, window: {}, localStorage: { getItem: (k) => (k in ls ? JSON.stringify(ls[k]) : null) } };
-    return new Function(...Object.keys(names), body + '\nreturn load().then(() => ITEMS);')(...Object.values(names));
+    const names = { ...ez, ...wc, PatchGate: gate.PatchGate, fetch: fetchFile,
+      localStorage: { getItem: (k) => (k in ls ? JSON.stringify(ls[k]) : null) } };
+    return new Function(...Object.keys(names), body + '\nreturn loadTargets();')(...Object.values(names));
   };
   const timed = EXPLOG.filter((e) => e.timeStart != null && e.timeEnd != null);
   const count = (items) => items.filter((i) => i.kind === '🔭 未完成探索筆記').reduce((s, i) => s + parseInt(i.name, 10), 0);
@@ -116,6 +117,8 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
   const by = (k) => items.find((i) => i.kind.includes(k)) || {};
   push('  天氣目標顯示地名，不是「地圖 15」', by('天氣目標').at === '中拉諾西亞', by('天氣目標').at);
   push('  追蹤節點有地名', by('追蹤節點').at === '庫爾札斯中央高地', by('追蹤節點').at);
+  push('  追蹤節點列的是採得到什麼，不是「良材 Lv50」', /^[^\sL]+$/.test(by('追蹤節點').name) && /Lv\d+/.test(by('追蹤節點').cond), by('追蹤節點').name + '｜' + by('追蹤節點').cond);
+  push('  每一項都有自己的 key（浮動小窗的提示音靠它去重）', new Set(items.map((i) => i.key)).size === items.length && items.every((i) => i.key), items.length + ' 項');
   push('  半點制的時段寫成 23:30–1:05（不是 23.5:00）', /ET 23:30–1:05/.test(by('目標魚').cond), by('目標魚').cond);
 }
 
@@ -125,11 +128,11 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
 {
   const ISL = readFileSync(join(ROOT, 'tools/island/index.html'), 'utf8');
   const islKey = (ISL.match(/const AN_TRACK_KEY = '([^']+)'/) || [])[1];
-  push('讀的是無人島頁 ⭐ 的那個 key', !!islKey && islKey.startsWith('ffxiv_') && HTML.includes(`island: '${islKey}'`), islKey || '(無人島頁找不到 AN_TRACK_KEY)');
-  push('  沒追蹤動物就不載 island-animals', /wantIsland\.size \? fetch\('\.\.\/\.\.\/data\/island-animals\.json'\)/.test(HTML), '');
-  push('  常駐的動物排除（不必等的不列）', /if \(!a\.spawn && !a\.weather\) continue;/.test(HTML), '');
-  push('  endHour 0（到午夜）換成 24', /endHour: a\.spawn \? \(a\.spawn\.endHour \|\| 24\) : 24/.test(HTML), '');
-  push('  連結進無人島頁的 ?an= 帶動物名，無人島頁真的會讀它', /island\/\?t=an&an=' \+ encodeURIComponent\(a\.name\)/.test(HTML) && /p\.get\('an'\)/.test(ISL), '');
+  push('讀的是無人島頁 ⭐ 的那個 key', !!islKey && islKey.startsWith('ffxiv_') && MOD.includes(`island: '${islKey}'`), islKey || '(無人島頁找不到 AN_TRACK_KEY)');
+  push('  沒追蹤動物就不載 island-animals', /wantIsland\.size \? fetch\('\.\.\/\.\.\/data\/island-animals\.json'\)/.test(MOD), '');
+  push('  常駐的動物排除（不必等的不列）', /if \(!a\.spawn && !a\.weather\) continue;/.test(MOD), '');
+  push('  endHour 0（到午夜）換成 24', /endHour: a\.spawn \? \(a\.spawn\.endHour \|\| 24\) : 24/.test(MOD), '');
+  push('  連結進無人島頁的 ?an= 帶動物名，無人島頁真的會讀它', /island\/\?t=an&an=' \+ encodeURIComponent\(a\.name\)/.test(MOD) && /p\.get\('an'\)/.test(ISL), '');
   // 視窗與無人島頁一致：把兩邊的 spec 都組出來，拿同一組時刻比
   const ez = await import('../assets/js/eorzea-weather.js');
   globalThis.fetch = async (u) => ({ ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, String(u).replace(/^(\.\.\/)+/, '')), 'utf8')) });
@@ -153,7 +156,7 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
 {
   const timed = EXPLOG.filter((x) => x.timeStart != null && x.timeEnd != null);
   const windows = new Set(timed.map((x) => x.timeStart + '-' + x.timeEnd));
-  push('未完成探索筆記合併成「一個時窗一列」', /logByWindow/.test(HTML),
+  push('未完成探索筆記合併成「一個時窗一列」', /logByWindow/.test(MOD),
     `${timed.length} 條限時條目只會變成 ${windows.size} 列`);
   push('  合併是必要的（不合併會蓋掉使用者標記的目標）', timed.length / windows.size > 5,
     `平均一個時窗 ${(timed.length / windows.size).toFixed(1)} 條`);
@@ -165,9 +168,9 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
 {
   push('視窗計算來自 window-calc.js', /from '\.\.\/\.\.\/assets\/js\/window-calc\.js'/.test(HTML), '');
   push('  天氣 key 對照表也用共用的（沒有在這頁再抄一份）',
-    /weatherKeys/.test(HTML) && !/EN_TO_KEY\s*=/.test(HTML), '');
+    /weatherKeys/.test(MOD) && !/EN_TO_KEY\s*=/.test(HTML + MOD), '');
   push('  有先載天氣表（不然看天氣的魚全會變成「算不出」）',
-    /initWeatherTables\('\.\.\/\.\.\/data\/maps\.json'\)/.test(HTML), '');
+    /initWeatherTables\('\.\.\/\.\.\/data\/maps\.json'\)/.test(MOD), '');
   push('  沒有自己寫 statusOf／nextWindows', !/function (statusOf|nextWindows)\b/.test(HTML), '');
 }
 
@@ -347,7 +350,7 @@ push('空狀態會教人去哪標記', /還沒有標記任何限時目標/.test(
 
   push('頁面：重置區獨立掛在 #resetBox（不跟著每秒整塊重畫的 #body）、每秒呼叫 tick、不等資料載入',
     /<div id="resetBox"><\/div>/.test(HTML) && /mountRoutine\(document\.getElementById\('resetBox'\)\)/.test(HTML) &&
-    /setInterval\(routine\.tick, 1000\)/.test(HTML) && HTML.indexOf("mountRoutine(document") < HTML.indexOf('load().then('), '');
+    /setInterval\(routine\.tick, 1000\)/.test(HTML) && HTML.indexOf("mountRoutine(document") < HTML.indexOf('loadTargets().then('), '');
 }
 
 let fail = 0;

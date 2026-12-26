@@ -46,7 +46,7 @@ export const PRESETS = [
 export const PAGES = [
   [/仙人微彩/, 'tools/cactpot/'], [/天書奇談|奇談書/, 'tools/wondrous-tails/'], [/時尚品鑑/, 'tools/fashion-report/'], [/部族|蠻族/, 'tools/beast-tribes/'],
   [/通緝令|狩獵|怪物任務/, 'tools/hunts/?t=bill'], [/幻巧/, 'tools/faux-hollows/'], [/藏寶圖|挖寶/, 'tools/treasure-maps/'], [/神典石|詩學|天道|數理/, 'tools/tome-plan/'],
-  [/理符/, 'tools/leves/'], [/無人島/, 'tools/island/'], [/雇員/, 'tools/ventures/'], [/潛水艇|飛空艇/, 'tools/submarine/'], [/小隊/, 'tools/squadron/'],
+  [/理符/, 'tools/leves/'], [/無人島/, 'tools/island/'], [/雇員/, 'tools/ventures/'], [/潛水艇|飛空艇/, 'tools/submarine/'], [/分隊|小隊/, 'tools/squadron/'],
   [/幻卡/, 'collections/triple-triad/'], [/隨機任務|日隨/, 'tools/roulettes/'], [/^FATE|危命/i, 'tools/fates/'],
 ];
 export function pageOf(name) { const p = PAGES.find((x) => x[0].test(name)); return p ? p[1] : ''; }

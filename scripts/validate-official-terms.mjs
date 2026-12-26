@@ -98,6 +98,10 @@ function stripComments(src) {
   const sq = literalOf(read("tools/squadron/index.html"), "const JOB_NAME = ");
   const sqBad = sq ? Object.entries(sq).filter(([a, n]) => T.jobs[a]?.name !== n) : [["?", "找不到表"]];
   push("tools/squadron/index.html 的 JOB_NAME（基礎職 9 個）與官方職業名相同", sqBad.length === 0, sqBad.map(([a, n]) => `${a}:${n}`).join("、"));
+  // 台服寫「冒險者分隊」；「小隊」是玩家組的隊伍。舊名只准當搜尋別名（2026-12-26 改名）
+  const old = ["index.html", "tools/squadron/index.html", "tools/unlock-index/index.html", "tools/blue-quests/index.html", "tools/solo-duties/index.html", "data/squadron.json", "data/blue-quests.json"].filter((f) => read(f).includes("冒險者小隊"));
+  const su = JSON.parse(read("data/system-unlocks.json")).data.find((s) => s.key === "squadron"), si = JSON.parse(read("data/site-index.json")), row = JSON.stringify(si).includes('["冒險者分隊",');
+  push("畫面上寫「冒險者分隊」，打舊名「冒險者小隊」也搜得到", !old.length && su.name === "冒險者分隊" && su.aliases.includes("冒險者小隊") && row && /n: '冒險者分隊計算機'[^\n]*冒險者小隊/.test(read("assets/js/nav.js")), old.join("、"));
 }
 
 // ── ③ 資料檔的欄位只用官方名 ─────────────────────────────────────────────

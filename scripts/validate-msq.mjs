@@ -84,7 +84,7 @@ const BUILD = readFileSync(join(ROOT, 'scripts/build-msq.mjs'), 'utf8');
 // ── 不宣稱做不到的事 ────────────────────────────────────
 {
   push('頁面講明不估完成日', /不提供「每天 N 個估完成日」/.test(HTML), '');
-  push('  講明不列沿途解鎖的副本', /沿途解鎖哪些副本/.test(HTML) && /交集為 0/.test(HTML), '');
+  push('  沿途的副本連到「一個人能打的副本」', /href="\.\.\/solo-duties\/"/.test(HTML), '');
   push('  資料檔沒有 unlocks 欄位（對不到就不放）',
     !DB.data.some((q) => q.unlocks), '');
 }

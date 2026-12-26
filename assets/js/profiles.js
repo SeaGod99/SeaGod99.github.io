@@ -37,6 +37,7 @@
     ffxiv_market_planview: '市場頁計畫分頁的檢視',
     ffxiv_market_panelopen: '市場頁面板展開狀態',
     ffxiv_market_opts: '市場頁的顯示選項',
+    ffxiv_overlay: '浮動小窗要顯示什麼、多大',
     // 一次性狀態
     ffxiv_pwa_dismissed: '關掉過安裝提示',
     ffxiv_unlock_banner_dismissed: '關掉過解鎖橫幅',

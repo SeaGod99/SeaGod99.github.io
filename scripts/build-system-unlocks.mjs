@@ -363,7 +363,7 @@ async function main() {
     }
     if (!quests.length) { dropped.push(`${sys.key}（${sys.name}）：任務無台服名`); continue; }
     out.push({
-      key: sys.key, name: sys.name, tool: sys.tool || null,
+      key: sys.key, name: sys.name, ...(sys.aliases ? { aliases: sys.aliases } : {}), tool: sys.tool || null,
       basis: sys.basis,
       ...(sys.gcVariants ? { gcVariants: true } : {}),
       quests,

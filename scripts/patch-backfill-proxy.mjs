@@ -7,7 +7,7 @@
 //   fishing-spots  釣場 patch = 其 fishes（itemId）對應魚的最早 patch；退化用 coords.mapId 地圖 patch
 //   maps           dungeon/instance 型別 → 對 dungeons.json nameEn 取精確 patch；其餘 → region→資料片基礎版本
 //   monsters       bnpcname 命中 → 否則 positions[].mapId 地圖 patch → 否則 drops 物品最早 patch（其餘無訊號留空）
-//   squadron       冒險者小隊系統於 3.4 開放 → 全填 3.4；並修正既有 count 不一致
+//   squadron       冒險者分隊系統於 3.4 開放 → 全填 3.4；並修正既有 count 不一致
 //
 // 執行：node scripts/patch-backfill-proxy.mjs [--apply]
 

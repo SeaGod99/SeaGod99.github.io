@@ -39,7 +39,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
 /**
  * 掛載時鐘列並開始每秒更新。
  * @param {string|Element} target 掛載點（選擇器或元素）
- * @param {{metric?: 'weather'|'ethour', label?: string}} [opts]
+ * @param {{metric?: 'weather'|'ethour', label?: string, link?: boolean}} [opts]  link: false＝不放「開成浮動小窗」（小窗那一頁自己用）
  * @returns {{el: Element, update: () => void, stop: () => void}|null}
  */
 export function mountEtBar(target, opts = {}) {
@@ -65,6 +65,7 @@ export function mountEtBar(target, opts = {}) {
     <div class="et-rt">
       <div class="et-rt-time">現實 --:--:--</div>
       <div class="et-rt-sub">1 ET 小時 ≈ 2 分 55 秒</div>
+      ${opts.link === false ? '' : `<a class="et-pop" href="${new URL('../../tools/overlay/', import.meta.url).href}">🪟 開成浮動小窗</a>`}
     </div>`;
 
   const elTime  = host.querySelector('.et-time');

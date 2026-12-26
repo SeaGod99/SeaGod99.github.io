@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 浮動小窗 — 把艾歐澤亞時間、天氣、追蹤的魚和採集點倒數、每日重置放在永遠最上層的小視窗，疊在遊戲上看">
+  <title>浮動小窗 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/et-bar.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <link rel="stylesheet" href="widget.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.4rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .lay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 2rem; align-items: start; }
+    .side { position: sticky; top: 64px; }
+    #go { width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-md); background: var(--gold); color: var(--bg-base); font: inherit; font-weight: 700; cursor: pointer; }
+    #go:hover { background: var(--gold-light); }
+    #go[aria-pressed="true"] { background: transparent; color: var(--text); border: 1px solid var(--border-hover); }
+    #msg { font-size: 0.8rem; color: var(--orange); line-height: 1.6; margin-top: 0.5rem; }
+    #msg:empty { display: none; }
+    .tip { font-size: 0.8rem; color: var(--text-dim); line-height: 1.7; margin-top: 0.6rem; }
+    .cap { font-size: 0.78rem; color: var(--text-muted); margin: 1.1rem 0 0.4rem; }
+    #demo { max-width: 100%; border: 1px solid var(--border-hover); border-radius: var(--radius-sm); background: var(--bg-base); }
+
+    fieldset { border: 0; border-top: 1px solid var(--border); padding: 0.9rem 0 1.1rem; min-width: 0; }
+    fieldset:first-of-type { border-top: 0; padding-top: 0; }
+    legend { float: left; width: 100%; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.4rem; }
+    legend + * { clear: both; }
+    .ck { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; min-height: 40px; font-size: 0.88rem; line-height: 1.5; cursor: pointer; }
+    .ck input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .ck small { display: inline-block; margin-left: 0.6rem; font-size: 0.78rem; color: var(--text-muted); }
+    .sub { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 1rem; margin-left: 0.6rem; padding-left: 1.2rem; border-left: 1px solid var(--border); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; margin-top: 0.7rem; }
+    .fl { display: inline-flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--text-dim); }
+    .in { min-height: 42px; min-width: 11rem; max-width: 100%; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .hint { font-size: 0.78rem; color: var(--text-muted); line-height: 1.7; margin-top: 0.5rem; }
+    .wxs { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .wxs li { display: inline-flex; align-items: center; padding-left: 0.8rem; font-size: 0.85rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; }
+    .wxs button { min-width: 40px; min-height: 40px; background: none; border: 0; color: var(--text-muted); font: inherit; cursor: pointer; }
+    .wxs button:hover { color: var(--red); }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .chip { min-width: 52px; min-height: 40px; padding: 0 0.9rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.84rem; cursor: pointer; }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .lk { background: none; border: 0; color: var(--blue); font: inherit; min-height: 32px; padding: 0 0.3rem; cursor: pointer; text-decoration: underline; }
+    .mark { font-size: 0.82rem; color: var(--text-dim); line-height: 1.9; border-top: 1px solid var(--border); padding-top: 0.9rem; }
+
+    @media (max-width: 820px) {
+      .wrap { padding: 0.4rem 1rem 2rem; }
+      .lay { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+      .side { position: static; order: -1; }
+    }
+    @media (pointer: coarse) { .ck, .chip, .lk, .wxs button { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/patch-gate.js"></script>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1FA9F; 浮動小窗</h1>
+  <p class="tool-subtitle">把時間、天氣和你在等的東西疊在遊戲畫面上，不用切出來看</p>
+</div>
+
+<div class="wrap">
+  <div id="etBar"></div>
+  <div class="lay">
+    <form id="set" onsubmit="return false">
+      <fieldset><legend>時間</legend><div id="f1"></div></fieldset>
+      <fieldset><legend>目標倒數</legend><div id="f2"></div></fieldset>
+      <fieldset><legend>天氣</legend><div id="f3"></div></fieldset>
+      <fieldset><legend>字的大小</legend><div id="f4"></div></fieldset>
+      <p class="mark">目標在各頁標記：<a href="../fishing/">釣魚</a>（⭐ 目標魚）、<a href="../gathering/">限時採集</a>（☆ 追蹤）、<a href="../weather/">天氣</a>（⭐ 加入提醒）、<a href="../island/?t=an">無人島動物</a>（☆ 追蹤）。例行清單在<a href="../now/">現在能做什麼</a>。</p>
+    </form>
+    <aside class="side" aria-label="開啟與預覽">
+      <button type="button" id="go" aria-pressed="false">開啟浮動小窗</button>
+      <p id="msg" role="status"></p>
+      <p class="tip" id="keep" hidden>小窗開著。需保持此分頁開啟，可以縮小或切到別的分頁；關掉或離開這一頁，小窗也會跟著關。</p>
+      <p class="tip" id="nopip" hidden>這個瀏覽器沒有「永遠在最上層」的小窗，手機和 Safari 都沒有，電腦版 Chrome、Edge、Firefox 的新版才有。改開一般小視窗的話，點到別的視窗就會被蓋住。</p>
+      <p class="cap">預覽</p>
+      <div id="demo" class="w"><p class="w-more">載入中…</p></div>
+      <p class="tip">遊戲的畫面模式要用「視窗」或「無邊框視窗」，用「全螢幕」的話小窗可能會被蓋住。小窗可以拖到任何位置、自己拉大小。</p>
+    </aside>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/et-alarm.js"></script>
+<script type="module" src="overlay.js"></script>
+</body>
+</html>

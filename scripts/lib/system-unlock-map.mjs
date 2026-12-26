@@ -64,7 +64,7 @@ export const SYSTEMS = [
     basis: "陳舊的地圖開放任務",
   },
   {
-    key: "squadron", name: "冒險者小隊", tool: "/tools/squadron/",
+    key: "squadron", name: "冒險者分隊", aliases: ["冒險者小隊"], tool: "/tools/squadron/",
     questEn: "Squadron and Commander", gcVariants: true,
     basis: "QuestParams UNLOCK_IMAGE_GC_TEAM=407（三個大國防聯軍各一條）",
   },

@@ -24,11 +24,12 @@ const PAGES = {
   限時採集: 'tools/gathering/index.html',
   天氣: 'tools/weather/index.html',
   無人島: 'tools/island/index.html',      // 動物時鐘的 ⭐（2026-12-13）
+  浮動小窗: ['tools/overlay/index.html', 'tools/overlay/overlay.js'],   // 程式抽成 .js 的，兩個檔一起看（2026-12-26）
 };
 
 // ── ① 引擎真的被載了，而且沒有人自己再寫一份 ────────────
 for (const [label, rel] of Object.entries(PAGES)) {
-  const html = readFileSync(join(ROOT, rel), 'utf8');
+  const html = [].concat(rel).map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n');
   push(`${label}頁載了 et-alarm.js`, /assets\/js\/et-alarm\.js/.test(html), rel);
   push(`  ${label}頁用 ETAlarm.create()`, /ETAlarm\.create\(/.test(html), '');
   /* 自己寫一份的徵狀：頁內出現 createOscillator（音效）或自己的去重表。
@@ -193,7 +194,7 @@ for (const [label, rel] of Object.entries(PAGES)) {
 
 // ── ⑤ 「現在能做什麼」收得到天氣目標 ───────────────────
 {
-  const html = readFileSync(join(ROOT, 'tools/now/index.html'), 'utf8');
+  const html = readFileSync(join(ROOT, 'tools/now/index.html'), 'utf8') + readFileSync(join(ROOT, 'assets/js/my-targets.js'), 'utf8');   // 讀標記那段 12-26 抽成共用
   push('現在能做什麼讀 ffxiv_weather_watch', /weather: 'ffxiv_weather_watch'/.test(html), '');
   push('  天氣目標用純天氣的 spec（startHour 0／endHour 24＝不限時段）',
     /startHour: 0, endHour: 24, weather: \{ mapId: zone, keys, prevKeys \}/.test(html), '');

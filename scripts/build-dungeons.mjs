@@ -51,7 +51,7 @@ const EXPANSION_MAP = {
  * 根據 ContentType.value、名稱、HighEndDuty、AllianceRoulette 決定 type 字串
  *
  * 注意：XIVAPI HighEndDuty 只對新版（EW 後）極神為 true，
- * 舊版極神需用名稱含 "(Extreme)" 判斷。
+ * 舊版極神需用名稱含 "(Extreme)" 判斷；各資料片最終戰的極叫 "the Minstrel's Ballad: …"，名稱裡沒有 Extreme（2026-12-26 補）。
  * Alliance Raid 在 XIVAPI 中 ContentType=5（Raids）但有 AllianceRoulette=true，
  * 需優先判斷。
  */
@@ -63,7 +63,7 @@ function resolveType(ctValue, nameEn, highEnd, allianceRoulette, isSavage) {
   if (ctValue === 3) return 'guildhest';
   if (ctValue === 4) {
     // 極神：HighEndDuty=true（新版）或名稱含 (Extreme)（舊版）
-    const isEx = highEnd || /\(Extreme\)/i.test(nameEn);
+    const isEx = highEnd || /\(Extreme\)|Minstrel's Ballad/i.test(nameEn);
     return isEx ? 'trial_ex' : 'trial_hard';
   }
   if (ctValue === 5) return (highEnd || isSavage) ? 'raid_savage' : 'raid_normal';

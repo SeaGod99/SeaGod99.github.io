@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FF14 系統解鎖索引 — 金碟、幻卡、無人島、幻化、雇員、小隊等系統各要解哪個任務才會開，任務在哪接、幾級、前面卡著什麼；另附 42 個職業的行會位置與解鎖條件">
+  <meta name="description" content="FF14 系統解鎖索引 — 金碟、幻卡、無人島、幻化、雇員、冒險者分隊等系統各要解哪個任務才會開，任務在哪接、幾級、前面卡著什麼；另附 42 個職業的行會位置與解鎖條件">
   <title>系統解鎖索引 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
@@ -113,7 +113,7 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F5DD;&#xFE0F; 系統解鎖索引</h1>
-  <p class="tool-subtitle">金碟、幻卡、無人島、幻化、雇員、小隊…各要先解哪個任務才會開？任務在哪接、幾級、前面還卡著什麼，一頁查完</p>
+  <p class="tool-subtitle">金碟、幻卡、無人島、幻化、雇員、冒險者分隊…各要先解哪個任務才會開？任務在哪接、幾級、前面還卡著什麼，一頁查完</p>
   <div class="header-divider"></div>
 </div>
 
@@ -243,8 +243,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   // ── 篩選 ───────────────────────────────────────────────
   function hay(o) {
     var qq = o.quest || (o.quests && o.quests[0]) || {};
-    var all = [o.name, o.nameEn, o.abbr, o.role && o.role.name, o.parent && o.parent.name,
-      o.soulCrystal && o.soulCrystal.name];
+    var all = [o.name, o.nameEn, o.abbr].concat(o.aliases || [], [o.role && o.role.name, o.parent && o.parent.name,
+      o.soulCrystal && o.soulCrystal.name]);
     (o.quests || [o.quest]).forEach(function (x) {
       if (!x) return;
       all.push(x.name, x.nameEn, x.genre, x.issuer && x.issuer.name, x.at && x.at.mapName);

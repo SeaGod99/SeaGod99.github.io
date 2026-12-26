@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 一個人能打的副本 — 主線哪些副本可以用劇情輔助器、親信戰友和 NPC 一起打，哪些一定要找真人，冒險者分隊能帶哪幾個">
+  <title>一個人能打的副本 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .bar { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; align-items: center; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip { min-height: 42px; padding: 0 0.9rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.84rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .lvs { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.82rem; color: var(--text-dim); }
+    .lvs label { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .lvs select, .lvs input { min-height: 42px; padding: 0.4rem 0.6rem; font: inherit; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .lvs input { width: 5rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+    #sum { margin: 1.1rem 0 0.4rem; font-size: 0.95rem; line-height: 1.8; }
+    .lk { background: none; border: 0; color: var(--blue); font: inherit; font-size: 0.86rem; min-height: 36px; padding: 0 0.3rem; cursor: pointer; text-decoration: underline; }
+    h2 { font-size: 0.98rem; margin-top: 1.4rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border-hover); }
+    h2 span { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
+    .dus { list-style: none; }
+    .du { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 13.5rem) minmax(0, 1fr); gap: 0 1.2rem; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+    .nm a { display: flex; align-items: center; min-height: 30px; font-size: 0.92rem; font-weight: 600; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+    .nm a:hover { color: var(--gold-light); text-decoration: underline; }
+    .lv { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .tgs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .tg { font-size: 0.78rem; line-height: 1.5; padding: 0.1rem 0.5rem; border-radius: 6px; border: 1px solid currentColor; white-space: nowrap; }
+    .tg.ok { color: var(--green); } .tg.no { color: var(--orange); font-weight: 600; }
+    .qu { font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; }
+    .qu > a { display: inline-flex; align-items: center; min-height: 32px; }
+    .soon { display: block; font-size: 0.78rem; color: var(--text-muted); }
+    summary { display: inline-flex; align-items: center; min-height: 32px; cursor: pointer; font-size: 0.8rem; }
+    summary::before { content: '▸'; margin-right: 0.4rem; } details[open] summary::before { content: '▾'; }
+    summary::-webkit-details-marker { display: none; }
+    details p { padding-bottom: 0.4rem; } details small { color: var(--text-muted); font-size: 0.92em; }
+    .empty { padding: 1.2rem 0; color: var(--text-dim); font-size: 0.88rem; }
+    .note { font-size: 0.8rem; color: var(--text-dim); line-height: 1.9; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .note dt { font-weight: 600; color: var(--text); } .note dd { margin: 0 0 0.5rem; }
+
+    @media (max-width: 800px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .du { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; padding: 0.6rem 0; }
+      .chip { padding: 0 0.7rem; }
+    }
+    @media (pointer: coarse) { .chip, .lk, summary, .qu > a, .nm a { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F9CD; 一個人能打的副本</h1>
+  <p class="tool-subtitle">哪些副本可以和 NPC 一起打，哪些一定要找真人</p>
+</div>
+
+<div class="wrap">
+  <div class="bar">
+    <div class="chips" role="group" aria-label="範圍">
+      <button type="button" class="chip" id="sMsq" aria-pressed="true">主線會遇到的</button>
+      <button type="button" class="chip" id="sAll" aria-pressed="false">所有迷宮和討伐戰</button>
+    </div>
+    <div class="chips" role="group" aria-label="篩選">
+      <button type="button" class="chip" id="f0" data-f="" aria-pressed="true">都列</button>
+      <button type="button" class="chip" id="fNpc" data-f="npc" aria-pressed="false">可以自己打</button>
+      <button type="button" class="chip" id="fReal" data-f="real" aria-pressed="false">要找真人</button>
+    </div>
+    <div class="lvs" id="lvBox" hidden>
+      <label id="jobBox" hidden>職業 <select id="jobIn"></select></label>
+      <label>你的等級 <input id="lvIn" type="number" inputmode="numeric" min="1" max="100"></label>
+    </div>
+  </div>
+  <p id="sum" role="status"></p>
+  <div id="out"><p class="empty">載入中…</p></div>
+  <dl class="note">
+    <dt>劇情輔助器</dt><dd>副本開了就能用，主選單的「劇情輔助器」或副本入口都可以進。新生艾奧傑亞的隊友是固定的。</dd>
+    <dt>親信戰友</dt><dd>漆黑反叛者以後的迷宮才有，隊友要從自己的親信戰友裡選。</dd>
+    <dt>冒險者分隊</dt><dd>大國防聯軍的分隊攻略任務，帶自己練的隊員進去，只有 15 個迷宮。隊員怎麼配看<a href="../squadron/">冒險者分隊計算機</a>。</dd>
+    <dt>要找真人的</dt><dd>用任務搜尋器或<a href="../roulettes/">隨機任務</a>排。等級比副本高很多的話，也可以在任務搜尋器勾「解除限制」自己進去，打怪沒有經驗值和報酬。</dd>
+  </dl>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/official-terms.js"></script>
+<script src="../../assets/js/my-jobs.js"></script>
+<script src="solo-duties.js"></script>
+</body>
+</html>

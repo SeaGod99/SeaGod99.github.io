@@ -181,9 +181,9 @@ async function main() {
     const tw = tcName.get(r.id);
     if (!tw || !isTw(tw)) { noTw.push(r); continue; }
     const isSavage = /savage/i.test(r.uiCategory) || /\(Savage\)/i.test(r.name);
-    // 討伐殲滅戰沿用 build-dungeons 的判斷：HighEndDuty 或英文名含 (Extreme) 才是「極」
+    // 討伐殲滅戰沿用 build-dungeons 的判斷：HighEndDuty 或英文名含 (Extreme)／Minstrel's Ballad 才是「極」
     const type = TYPE_BY_CT[r.ct]
-      || (r.ct === 4 ? ((r.highEnd || /\(Extreme\)/i.test(r.name)) ? 'trial_ex' : 'trial_hard') : null)
+      || (r.ct === 4 ? ((r.highEnd || /\(Extreme\)|Minstrel's Ballad/i.test(r.name)) ? 'trial_ex' : 'trial_hard') : null)
       || (isSavage ? 'raid_savage' : 'dungeon');
     added.push({
       id: r.id,

@@ -182,7 +182,8 @@ push('  依資料片分組', doc.querySelectorAll('.exp-head').length >= 6,
 // 解鎖任務只在有資料時才出現
 {
   const withUnlock = doc.querySelectorAll('.unlock').length;
-  const expect = DB.data.filter((x) => x.unlock && x.unlock.questName).length;
+  const more = new Set(JSON.parse(readFileSync(join(ROOT, 'data/solo-duties.json'), 'utf8')).data.filter((r) => r[8]).map((r) => r[0]));   // 12-26 起由 solo-duties 補上迷宮和討伐戰的
+  const expect = DB.data.filter((x) => (x.unlock && x.unlock.questName) || more.has(x.id)).length;
   push('解鎖任務區塊只在有資料時出現', withUnlock === expect, withUnlock + ' / 資料有 ' + expect);
 }
 
@@ -360,6 +361,21 @@ async function openWith(query, ls = {}) {
   const other = dun.find((x) => !want.has(x.name) && x.type === 'dungeon');
   const o = await openWith('?id=' + encodeURIComponent('duty:' + other.id));
   push('  沒有文書目標的副本不長這一行', o.doc.querySelectorAll('.relic').length === 0, other.name);
+}
+
+// ── 2026-12-26：可以和 NPC 打的標出來；「極」都歸在討伐殲滅戰・極 ─────────
+{
+  const dun = JSON.parse(readFileSync(join(ROOT, 'data/dungeons.json'), 'utf8')).data, solo = JSON.parse(readFileSync(join(ROOT, 'data/solo-duties.json'), 'utf8')).data;
+  // 11 個英文名是 the Minstrel's Ballad 的極級，曾經全被歸成一般討伐戰，選「極」會漏掉（知識庫 §4.144）
+  const ex = dun.filter((d) => /^極 /.test(d.name || '') || /Minstrel's Ballad/.test(d.nameEn || '')), wrong = ex.filter((d) => d.type !== 'trial_ex');
+  push('名稱是「極 …」或 the Minstrel\'s Ballad 的都歸在討伐殲滅戰・極', ex.length > 40 && !wrong.length, `${ex.length} 個；${wrong.map((d) => d.name).join('、')}`);
+  const both = solo.find((r) => (r[7] & 3) === 3), later = solo.find((r) => (r[7] & 12) === 12), real = solo.find((r) => !r[7]);
+  const line = async (id) => { const r = await openWith('?id=' + encodeURIComponent('duty:' + id)); const e = r.doc.querySelector('.solo'); return e ? e.textContent + '|' + e.querySelector('a').getAttribute('href') : ''; };
+  push('可以和 NPC 打的副本寫出是哪幾種，連到「一個人能打的副本」', await line(both[0]) === '可以和 NPC 打劇情輔助器、親信戰友|../solo-duties/?s=all', both[1]);
+  push('  劇情輔助器「將在今後開放」的只寫冒險者分隊', (await line(later[0])).startsWith('可以和 NPC 打冒險者分隊|'), later[1]);
+  const both2 = dun.filter((d) => d.unlock?.questName && solo.find((r) => r[0] === d.id)?.[8]);
+  push('  兩份資料都有解鎖任務的，任務相同', both2.length > 10 && both2.every((d) => solo.find((r) => r[0] === d.id)[8][1] === d.unlock.questName), both2.length + ' 個');
+  push('  要找真人的不寫這一行', await line(real[0]) === '', real[1]);
 }
 
 // ── 2026-12-13：收藏缺口（第七輪 ② duty-collection-gap）──────────

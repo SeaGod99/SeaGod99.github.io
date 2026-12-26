@@ -83,6 +83,19 @@
   margin-top: 3px;
 }
 
+/* 連到浮動小窗（tools/overlay/）。負 margin 讓它有 28px 高的命中區，又不把整列撐高 */
+.et-bar .et-pop {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-bottom: -8px;
+  font-size: 13px;
+  color: var(--blue);
+  text-decoration: none;
+}
+.et-bar .et-pop:hover { text-decoration: underline; }
+@media (pointer: coarse) { .et-bar .et-pop { min-height: 44px; } }
+
 @media (max-width: 620px) {
   .et-bar { gap: 16px; padding: 14px 18px; }
   .et-bar .et-time { font-size: 26px; }

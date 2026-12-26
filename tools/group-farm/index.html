@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 揪團刷收藏 — 把自己的坐騎、寵物、樂譜、幻卡進度變成一串代碼給朋友，看哪個副本大家都還有缺">
+  <title>揪團刷收藏 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .in { min-height: 42px; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .btn { min-height: 42px; padding: 0 1rem; font: inherit; font-size: 0.84rem; font-weight: 600; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 8px; cursor: pointer; }
+    .btn:hover { border-color: var(--gold); }
+    .btn.pri { background: var(--gold); color: var(--bg-base); border-color: var(--gold); }
+    .btn.pri:hover { background: var(--gold-light); }
+
+    #inbox { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 1.2rem; border: 1px solid var(--gold); border-radius: var(--radius-md); background: color-mix(in srgb, var(--gold) 9%, var(--bg-card)); font-size: 0.88rem; line-height: 1.6; }
+    #inbox p { flex: 1 1 16rem; overflow-wrap: anywhere; }
+
+    .share { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 2.4rem; margin-bottom: 0.6rem; }
+    .share h2 { font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .line { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .line label { font-size: 0.82rem; color: var(--text-dim); display: inline-flex; align-items: center; gap: 0.5rem; }
+    #name { width: 9rem; }
+    #paste { flex: 1 1 12rem; min-width: 0; height: 42px; resize: vertical; line-height: 1.6; }
+    .hint { font-size: 0.78rem; color: var(--text-muted); line-height: 1.7; margin-top: 0.5rem; }
+    #msg { min-height: 1.6em; font-size: 0.84rem; line-height: 1.6; color: var(--orange); overflow-wrap: anywhere; }
+
+    .pt { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.4rem 0 1.6rem; }
+    .pt thead th { font-size: 0.76rem; font-weight: 600; color: var(--text-dim); text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border-hover); white-space: nowrap; }
+    .pt th.n, .pt td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pt th small { display: block; font-weight: 400; color: var(--text-muted); font-size: 0.72rem; }
+    .pt tbody th { text-align: left; font-weight: 600; }
+    .pt tbody td, .pt tbody th { padding: 0.15rem 0.5rem; border-bottom: 1px solid var(--border); }
+    .pt label { display: flex; align-items: center; gap: 0.7rem; min-height: 46px; cursor: pointer; overflow-wrap: anywhere; }
+    .pt input, .opt input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .pt tr.out td.n, .pt tr.out th { color: var(--text-muted); font-weight: 400; }
+    .pt .x { width: 44px; text-align: right; padding: 0; }
+    .pt .x button { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--text-muted); font: inherit; cursor: pointer; }
+    .pt .x button:hover { color: var(--red); }
+    .pt td a { display: inline-flex; align-items: center; min-height: 36px; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+
+    .bar { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; padding: 0.9rem 0; border-top: 1px solid var(--border); }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip { min-height: 40px; padding: 0 0.8rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.8rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .fl { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-dim); }
+    .opt { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; font-size: 0.84rem; cursor: pointer; }
+    #sum { font-size: 0.82rem; color: var(--text-dim); font-variant-numeric: tabular-nums; margin-bottom: 0.2rem; }
+
+    .ds { list-style: none; }
+    .d { padding: 0.8rem 0 0.9rem; border-top: 1px solid var(--border); }
+    .dh { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; }
+    .dh h3 { font-size: 0.98rem; font-weight: 700; }
+    .dh h3 a { color: var(--text); text-decoration: none; display: inline-flex; align-items: center; min-height: 36px; }
+    .dh h3 a:hover { color: var(--gold-light); text-decoration: underline; }
+    .ty { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .w { margin-left: auto; font-size: 0.84rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .w.full { color: var(--gold-light); }
+    .d ul { list-style: none; }
+    .d li { display: grid; grid-template-columns: 4.6rem minmax(0, 23rem) minmax(0, 1fr); gap: 0 0.8rem; align-items: center; font-size: 0.86rem; }
+    .d li a { display: inline-flex; align-items: center; min-height: 36px; overflow-wrap: anywhere; }
+    .k { font-size: 0.76rem; color: var(--text-muted); }
+    .nm small { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; margin-left: 0.6rem; }
+    .lk { font-size: 0.82rem; color: var(--text-dim); overflow-wrap: anywhere; }
+    .ok { font-size: 0.78rem; color: var(--text-muted); }
+    .more { margin-top: 1rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-dim); font-size: 0.88rem; line-height: 1.9; }
+    .note { font-size: 0.76rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+
+    @media (max-width: 800px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .share { grid-template-columns: minmax(0, 1fr); }
+      .pt, .pt tbody { display: block; } .pt thead { display: none; }
+      .pt tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; padding: 0.3rem 0 0.5rem; border-bottom: 1px solid var(--border); position: relative; }
+      .pt tbody th { flex: 1 0 100%; padding: 0 44px 0 0; border: 0; }
+      .pt tbody td { padding: 0; border: 0; }
+      .pt td.n::before { content: attr(data-l) ' '; color: var(--text-muted); font-size: 0.76rem; }
+      .pt .x { position: absolute; top: 0.3rem; right: 0; }
+      .d li { grid-template-columns: 3.6rem minmax(0, 1fr); padding: 0.1rem 0 0.3rem; }
+      .lk { grid-column: 2; margin-top: -0.4rem; }
+    }
+    @media (pointer: coarse) { .chip, .btn, .opt, .dh h3 a, .d li a, .pt td a { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F91D; 揪團刷收藏</h1>
+  <p class="tool-subtitle">跟朋友交換收藏進度，看今天打哪個副本大家都還有缺</p>
+</div>
+
+<div class="wrap">
+  <div id="inbox" role="status" hidden>
+    <p id="inboxT"></p>
+    <button type="button" class="btn pri" id="yes">加進來</button>
+    <button type="button" class="btn" id="no">不用</button>
+  </div>
+  <div class="share">
+    <section>
+      <h2>把我的進度給朋友</h2>
+      <div class="line">
+        <label>名字 <input class="in" id="name" maxlength="12" autocomplete="off"></label>
+        <button type="button" class="btn pri" id="copyCode">複製代碼</button>
+        <button type="button" class="btn" id="copyLink">複製連結</button>
+        <button type="button" class="btn" id="copyAll" hidden>複製整組連結</button>
+      </div>
+      <p class="hint">代碼裡只有名字、日期和副本拿得到的收藏有哪些。之後多拿了東西要再給一次。</p>
+    </section>
+    <section>
+      <h2><label for="paste">加入朋友的進度</label></h2>
+      <div class="line">
+        <textarea class="in" id="paste" rows="1" placeholder="SGF1…" spellcheck="false"></textarea>
+        <button type="button" class="btn" id="add">加進來</button>
+      </div>
+      <p class="hint">可以一次貼好幾個，整段聊天貼進來也可以。同一個名字再貼一次就是更新。</p>
+    </section>
+  </div>
+  <p id="msg" role="status"></p>
+
+  <div id="who"></div>
+
+  <div class="bar" role="group" aria-label="篩選">
+    <div class="chips" id="kinds" role="group" aria-label="收藏種類"></div>
+    <label class="fl">副本 <select class="in" id="type"></select></label>
+    <label class="fl">排序 <select class="in" id="sort"><option value="n">最多人缺的在前</option><option value="lv">等級高的在前</option></select></label>
+    <label class="opt"><input type="checkbox" id="all">只列大家都缺的</label>
+    <label class="opt"><input type="checkbox" id="bound">不列可以交易的</label>
+  </div>
+  <p id="sum" role="status"></p>
+  <div id="out"><p class="empty">載入中…</p></div>
+  <p class="note">資料列為該副本的產出。沒有掉落機率，有些要用副本給的代幣去換。青魔法只有青魔法師學得到，預設不列。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://ffxivteamcraft.com/" target="_blank" rel="noopener">Teamcraft</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/collection-owned.js"></script>
+<script type="module" src="group-farm.js"></script>
+</body>
+</html>

@@ -32,7 +32,7 @@
   minions.json          ← 寵物
   mounts.json           ← 坐騎
   barding.json          ← 鳥鞍
-  squadron.json         ← 冒險者小隊
+  squadron.json         ← 冒險者分隊
   fishing.json          ← 釣魚
 ```
 
@@ -705,7 +705,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 `slot`：頭/身/腿/全套。
 
-### 2.15 squadron（冒險者小隊）
+### 2.15 squadron（冒險者分隊）
 
 兩類資料：成員（recruits）與任務（missions）。用 `kind` 區分，共存於同一檔。
 
@@ -1437,6 +1437,22 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - 「這個職業」沒有資料檔，哪一頁收哪些職業寫在 `cross-links.js` 的 `JOB`。
 - `links-quest`：任務在藍色任務清單、職業任務、系統解鎖裡各有沒有。
 - 登記：`_meta.json` 用一筆 `family: "links-"` 代表三份。
+
+### 2.52 group-farm（揪團刷收藏）
+
+`node scripts/build-group-farm.mjs --apply`（不連網；**各收藏庫、duty-drops、dungeons、items 重建後要重跑**）。前端：`/tools/group-farm/`。
+
+- `kinds[]`：`[名稱, 收藏頁路徑, 存檔鍵, …]`，第 i 種對應代碼裡「有在記的種類」的第 i 個位元。
+- `cells[]`：`[種類序, 收藏頁的鍵, 名稱, …]`。**順序就是代碼的格式，只能往後加**：建置腳本讀現有的檔、把新的接在後面；檔案不見時會中止，不會自己從頭排（知識庫 §4.142）。
+- `duties[]`：`[副本 id, 名稱, 類型, 等級, …, [cells 序號…]]`，欄位全文見檔內 `note`。
+
+### 2.53 solo-duties（一個人能打的副本）
+
+`node scripts/build-solo-duties.mjs --apply`（台服客戶端；**dungeons／msq／quests 重建後要重跑**）。前端：`/tools/solo-duties/`，副本圖鑑也讀它（能和 NPC 打的標示、解鎖任務）。
+
+- `data[]`：`[副本 id, 名稱, 0 迷宮挑戰／1 討伐殲滅戰／2 大型任務, 等級, 品級, 資料片, 人數, 旗標, 解鎖任務, 主線, 隊友]`。
+- 旗標：1 劇情輔助器、2 親信戰友、4 冒險者分隊、8 遊戲裡寫「將在今後開放」（**還不能打**）。
+- 主線 `[任務 id, 0 那個任務開的／1 接那個任務之前要打過／2 那個任務之後要先打完]`。大型任務只收主線必經的水晶塔三個。
 
 ## 3. 前端載入慣例
 

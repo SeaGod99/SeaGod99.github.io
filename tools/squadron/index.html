@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FF14 冒險者小隊任務派遣模擬器 — NPC隊員資料庫、訓練池、隊員組合加成自動判斷、最佳4人組合計算">
-  <title>冒險者小隊計算機 | 水神的工具箱</title>
+  <meta name="description" content="FF14 冒險者分隊任務派遣模擬器 — NPC隊員資料庫、訓練池、隊員組合加成自動判斷、最佳4人組合計算">
+  <title>冒險者分隊計算機 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
   <link rel="stylesheet" href="../../assets/css/tool-header.css">
@@ -39,7 +39,7 @@
     .roster-count strong { color:var(--gold); }
 
     /* MEMBER CARDS */
-    /* 名冊固定 8 格（4 欄 × 2 列），對應遊戲內小隊上限 */
+    /* 名冊固定 8 格（4 欄 × 2 列），對應遊戲內分隊上限 */
     .member-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; }
     @media(max-width:1100px){ .member-grid { grid-template-columns:repeat(2,1fr); } }
     @media(max-width:560px){  .member-grid { grid-template-columns:1fr; } }
@@ -227,16 +227,16 @@
 <body>
 
 <div class="tool-header">
-  <h1 class="tool-title">&#9876; 冒險者小隊計算機</h1>
+  <h1 class="tool-title">&#9876; 冒險者分隊計算機</h1>
   <p class="tool-subtitle">NPC隊員資料庫 · 隊員組合加成自動判斷 · 訓練池模擬 · 最佳4人組合計算</p>
   <div class="header-divider"></div>
 </div>
 
 <div class="main">
 
-  <!-- 小隊設定 -->
+  <!-- 分隊設定 -->
   <div class="section">
-    <div class="section-title">小隊設定</div>
+    <div class="section-title">分隊設定</div>
     <div class="roster-bar">
       <button class="btn btn-primary" onclick="openModal()">＋ 新增隊員</button>
       <span class="roster-count">名冊 <strong id="rosterCount">0</strong> / 8 位</span>
@@ -279,7 +279,7 @@
       <div class="section-title">訓練池</div>
       <div class="training-section">
         <div class="training-rank-row">
-          <span style="font-size:.74rem;color:var(--text-dim);">小隊階級：</span>
+          <span style="font-size:.74rem;color:var(--text-dim);">分隊等級：</span>
           <button class="rank-btn" id="rank1" onclick="setRank(1)">一級（上限 200）</button>
           <button class="rank-btn" id="rank2" onclick="setRank(2)">二級（上限 280）</button>
           <button class="rank-btn active" id="rank3" onclick="setRank(3)">三級（上限 400）</button>

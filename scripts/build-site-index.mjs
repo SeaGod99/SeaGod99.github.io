@@ -127,7 +127,7 @@ async function main() {
     const db = JSON.parse(await readFile(join(DATA, "system-unlocks.json"), "utf8"));
     const tiSys = types.length;
     types.push({ label: "系統解鎖", path: "tools/unlock-index/" });
-    for (const s of db.data) rows.push([s.name, tiSys, "sys:" + s.key]);
+    for (const s of db.data) rows.push([s.name, tiSys, "sys:" + s.key, ...(s.aliases ? [s.aliases] : [])]);   // 第 4 欄＝舊名，搜得到但不顯示
     const tiJob = types.length;
     types.push({ label: "職業行會", path: "tools/unlock-index/" });
     for (const j of db.jobs) rows.push([j.name, tiJob, "job:" + j.abbr]);

@@ -77,13 +77,15 @@
       border-top: 1px dashed var(--border); padding-top: 0.35rem; margin-top: auto;
     }
     .unlock b { color: var(--green); font-weight: 600; }
+    .unlock a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: none; }
+    .note a { color: var(--blue); }
     /* 黃道文書的討伐目標在這個副本裡 → 文書跑圖。一行可能有兩本，用真實 padding 撐命中區 */
     /* 多本書並排時窄螢幕會換行：inline 連結換行後命中區探不到自己（體檢 360px 報 < 24px，10-11）。
        改成 flex-wrap＋gap（相鄰目標間距 ≥ 8px）、每個連結用 min-height 撐出命中區——擴張層不能用，§3 「一行接一行的連結」 */
-    .relic { font-size: 0.73rem; color: var(--text-muted); line-height: 1.6; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
-    .relic a { display: inline-flex; align-items: center; min-height: 32px; color: var(--gold); text-decoration: none; }
-    .relic a span { border-bottom: 1px dotted var(--gold-dim); }
-    .relic a:hover { color: var(--gold-light); }
+    .relic, .solo { font-size: 0.73rem; color: var(--text-muted); line-height: 1.6; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+    .relic a, .solo a { display: inline-flex; align-items: center; min-height: 32px; color: var(--gold); text-decoration: none; }
+    .relic a span, .solo a span { border-bottom: 1px dotted var(--gold-dim); }
+    .relic a:hover, .solo a:hover { color: var(--gold-light); }
 
     .empty { text-align: center; color: var(--text-muted); padding: 3rem 1rem; font-size: 0.85rem; }
 
@@ -147,9 +149,10 @@
 <p class="note">
   類型名稱取自遊戲內官方分類（<b>迷宮挑戰</b>／<b>討伐殲滅戰</b>／<b>大型任務</b>／<b>絕殲滅戰</b>…）；
   「極」「零式」是台服副本名本身就帶的字，不是本站另外分的難度。
-  <b>時限</b>與<b>同步等級</b>來自遊戲資料；<b>解鎖任務</b>只有遊戲資料直接記錄的那些查得到，
-  多數副本由主線解鎖、關聯不在資料表裡，所以查不到的就不顯示——<b>沒寫不代表不用解鎖</b>。
+  <b>時限</b>與<b>同步等級</b>來自遊戲資料；<b>解鎖任務</b>迷宮和討伐戰幾乎都查得到，
+  大型任務、零式、極大多查不到就不顯示——<b>沒寫不代表不用解鎖</b>。
   掉落清單裡的坐騎、寵物、樂譜、幻卡等<b>收藏品標 ✓ 的是你在本站收藏頁勾過的</b>，「還缺」照那份進度算。
+  要和朋友一起刷，用<a href="../group-farm/">揪團刷收藏</a>找大家都缺的副本。
 </p>
 <p class="note" id="ownNote" hidden>⚠ 本站沒有讀到任何收藏進度，「還缺」是<b>全部當成還沒有</b>算的。先到各收藏頁把已有的勾起來，這裡才會是你真正還缺的。</p>
 
@@ -187,6 +190,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var LIST = [];
   var DROPS = null;     // data/duty-drops.json（載不到也不影響其餘功能）
   var OWN = null;       // 收藏進度快照（assets/js/collection-owned.js；每次 render 重讀，收藏頁勾完回來就對）
+  var SOLO = {};        // 副本 id → [可以和誰一起打的旗標, 解鎖任務 [id, 名稱, 等級]]（data/solo-duties.json；載不到就不畫）
   var RELIC = {};       // 副本名 → 有討伐目標在這裡的文書書名（data/relic-note.json；載不到就不畫）
   var ONLY_ID = null;   // ?id=duty:<id> 精確定位到的那一個副本（使用者一改篩選就解除）
   var els = {
@@ -228,8 +232,10 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     else if (d.ilvlReq) facts.push('品級需求 <b>' + d.ilvlReq + '</b>');
     if (d.clearExp) facts.push('通關經驗 <b>' + d.clearExp.toLocaleString() + '</b>');
 
-    var unlock = '';
-    if (d.unlock && d.unlock.questName) {
+    var unlock = '', uq = (SOLO[d.id] || [])[1];
+    if (uq) {
+      unlock = '<div class="unlock">解鎖任務 ' + (uq[0] ? '<a href="../quest-finder/?id=' + uq[0] + '"><b>' + esc(uq[1]) + '</b></a>' : '<b>' + esc(uq[1]) + '</b>') + (uq[2] ? '（Lv' + uq[2] + '）' : '') + '</div>';
+    } else if (d.unlock && d.unlock.questName) {
       unlock = '<div class="unlock">解鎖任務 <b>' + esc(d.unlock.questName) + '</b>' +
         (d.unlock.questLevel ? '（Lv' + d.unlock.questLevel + '）' : '') + '</div>';
     }
@@ -245,6 +251,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
         '<div class="tags">' + tags.join('') + '</div>' +
         (facts.length ? '<div class="facts">' + facts.join('　') + '</div>' : '') +
         unlock +
+        soloLine(d) +
         relicLine(d) +
         dropsSummary(d) +
       '</div>' +
@@ -259,6 +266,12 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     return '<div class="relic"><span>黃道文書的討伐目標：</span>' + books.map(function (b) {
       return '<a href="../relic-note/?id=' + encodeURIComponent('book:' + b) + '"><span>' + esc(b) + '</span></a>';
     }).join('') + '</div>';
+  }
+
+  /* 可以和 NPC 打的才寫；沒寫的不代表什麼都沒有（零式、極、行會令那一頁不收） */
+  function soloLine(d) {
+    var f = (SOLO[d.id] || [0])[0], by = [[1, '劇情輔助器'], [2, '親信戰友'], [4, '冒險者分隊']].filter(function (x) { return f & x[0]; });     // 8＝將在今後開放，不算
+    return by.length ? '<div class="solo"><a href="../solo-duties/?s=all"><span>可以和 NPC 打</span></a>' + by.map(function (x) { return x[1]; }).join('、') + '</div>' : '';
   }
 
   /* 「資料列為此副本的產出」——措辭固定，不寫機率、不寫必掉（上游是 Teamcraft 整理的掉落資料，可能不完整）。
@@ -442,6 +455,11 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     .catch(function () { DROPS = null; })   // 掉落是附加資訊，載不到就不顯示那一段
     .then(function () { if (!DROPS) els.coll.hidden = true; });   // 沒有掉落資料時「收藏品」篩選沒有意義
 
+  var soloReady = fetch('../../data/solo-duties.json')
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { j.data.forEach(function (r) { SOLO[r[0]] = [r[7], r[8]]; }); })
+    .catch(function () { SOLO = {}; });
+
   var relicReady = fetch('../../data/relic-note.json')
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) {
@@ -457,7 +475,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
 
   fetch('../../data/dungeons.json')
     .then(function (r) { if (!r.ok) throw new Error('無法載入副本資料 (' + r.status + ')'); return r.json(); })
-    .then(function (db) { return Promise.all([dropsReady, relicReady]).then(function () { return db; }); })
+    .then(function (db) { return Promise.all([dropsReady, relicReady, soloReady]).then(function () { return db; }); })
     .then(function (db) {
       return PatchGate.loadGamePatch('../../data/_meta.json').then(function (gp) {
         /* 台服未開放的一律不顯示，兩道：

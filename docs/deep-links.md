@@ -93,6 +93,8 @@
 | 料理・藥品 `/tools/food/` | `k=med`＝藥品、`u`＝用途（`craft`／`gather`／`other`／`exp`）、`s`＝屬性 id（逗號分隔，**順序＝排序先後**）、`q=nq`、`o=price`、`scope`、`n`＝名稱 | 只給 `s` 時用途跟著屬性走。使用者的數值存 `ffxiv_food_stats`（`craft`／`gather`＝改用哪一頁的），不寫網址 |
 | 同外觀 `/tools/look-alikes/` | `id`＝物品 id、`q`、`job`＝職業縮寫、`mk=1`＝市場板有的、`dye=1`＝能染的、`cat`＝部位（沒選裝備時） | 幻化配裝圖鑑的裝備列連 `?id=`；`q` 與 `id` 同時給時看 `q` |
 | 隨機任務 `/tools/roulettes/` | `r`＝隨機任務 id、`left=1`＝只看沒解鎖的 | 已解鎖的副本存 `ffxiv_duty_unlocked`，等級跟著選的職業或手填，都不寫網址 |
+| 一個人能打的副本 `/tools/solo-duties/` | `s=all`＝所有迷宮和討伐戰（不帶＝主線會遇到的）、`f=npc`／`real`、`old=1`＝主線做過的也列 | 主線進度讀 `ffxiv_msq_at`（只讀）；等級跟著選的職業或手填，不寫網址 |
+| 揪團刷收藏 `/tools/group-farm/` | `#c=<代碼>,<代碼>…` | 放在 `#` 後面，代碼不會送到伺服器。打開時先問要不要加，加完就把網址清掉 |
 | 文字指令 `/tools/text-commands/` | `q`、`c`＝分類序號（`p`＝代名詞）、`id`＝指令 id（展開那一個） | |
 | 製作筆記 `/tools/crafting-log/` | `job`＝職業 id（8–15）、`page`＝頁 id、`left=1`＝只看沒做過的、`q` | 不認得的退回第一頁。進度存 `ffxiv_crafting_log` |
 | FATE `/tools/fates/` | `m`＝地圖 mapId、`id`＝FATE id（攤開那張圖並標出來）、`lv`＝等級、`q`、`k`＝種類（`S` 討伐・`N` 頭目・`G` 收集・`D` 防衛・`E` 護送・`X` 其他，可連寫） | `id` 優先於 `m`。`lv` 只有手填的才寫進網址，跟著職業的不寫。同一隻頭目有好幾個出現點時只有第一個 id 認得 |

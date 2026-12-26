@@ -17,6 +17,7 @@
   var TOOLS = [
     // 日常工具（c:'daily'）
     { e: '⏱️', n: '現在能做什麼', p: 'tools/now/', c: 'daily', k: 'now todo 現在 時間窗 限時 目標魚 追蹤節點 探索筆記 倒數 開窗 重置 每日重置 每週重置 例行 清單 checklist reset' },
+    { e: '🪟', n: '浮動小窗', p: 'tools/overlay/', c: 'daily', k: 'overlay pip widget 小窗 懸浮 置頂 最上層 艾歐澤亞時間 時鐘 ET 倒數 天氣 鬧鐘 重置' },
     { e: '🧭', n: '地圖待辦', p: 'tools/zone/', c: 'daily', k: 'zone map todo 地圖 區域 待辦 還缺 跑圖 風脈泉 探索筆記 討伐筆記 幻卡對戰 採集 釣魚 清單 checklist' },
     { e: '⛅', n: '艾歐澤亞天氣預報', p: 'tools/weather/', c: 'daily', k: 'weather tianqi 天氣 預報 天氣鏈' },
     { e: '📖', n: '天書奇談計算器', p: 'tools/wondrous-tails/', c: 'daily', k: 'wondrous tails 天書 奇談 連線 故事線 印花 重新貼 奇想點' },
@@ -56,17 +57,19 @@
     { e: '💙', n: '青魔法術收藏', p: 'collections/blue-magic/', c: 'collect', k: 'blue magic 青魔 法術' },
     { e: '🃏', n: '幻卡追蹤', p: 'collections/triple-triad/', c: 'collect', k: 'triple triad 幻卡' },
     { e: '🏆', n: '成就追蹤', p: 'collections/achievements/', c: 'collect', k: 'achievement 成就 點數 達成條件 稱號 獎勵' },
+    { e: '🤝', n: '揪團刷收藏', p: 'tools/group-farm/', c: 'collect', k: 'group farm party 揪團 一起 朋友 公會 部隊 刷 坐騎 寵物 樂譜 幻卡 還缺 進度 代碼 分享' },
     // 戰鬥 / 副本（c:'battle'）
     { e: '🗺️', n: '主線進度', p: 'tools/msq/', c: 'battle', k: 'msq main scenario 主線 劇情 進度 還剩幾個 章節' },
     { e: '🔵', n: '藍色任務清單', p: 'tools/blue-quests/', c: 'battle', k: 'blue quest unlock 藍色任務 藍任 驚嘆號 解鎖 支線 前置 副本 風脈泉 部族 職能任務' },
     { e: '⚔️', n: '戰鬥職業任務', p: 'tools/job-quests/', c: 'daily', k: 'job quest role quest 職業任務 職能任務 技能 沒學到 騎士 白魔道士 青魔道士 行會 等級' },
     { e: '⚔️', n: '副本圖鑑', p: 'tools/duty-codex/', c: 'battle', k: 'duty dungeon raid trial 副本 迷宮挑戰 討伐殲滅戰 大型任務 零式 極 絕 深層迷宮 時限 同步 解鎖' },
     { e: '🎲', n: '隨機任務查詢', p: 'tools/roulettes/', c: 'battle', k: 'duty roulette 隨機任務 日隨 練級 拾級迷宮 高難度 討伐 團隊任務 大型任務 指導者 解鎖 神典石 詩學' },
+    { e: '🧍', n: '一個人能打的副本', p: 'tools/solo-duties/', c: 'battle', k: 'solo duty support trust 單人 自己打 一個人 NPC 劇情輔助器 親信戰友 冒險者分隊 主線 副本 迷宮 討伐戰 找真人' },
     { e: '🪨', n: '神典石兌換計畫', p: 'tools/tome-plan/', c: 'daily', k: 'tomestone 神典石 數理 天道 詩學 週上限 450 兌換 裝備 幾週 點數' },
     { e: '🛥️', n: '潛水艇航點查詢', p: 'tools/submarine/', c: 'battle', k: 'submarine airship 潛水艇 飛空艇 航點 部件 探索 部隊 桶 索敵 回收 雲海' },
     { e: '📖', n: '文書跑圖', p: 'tools/relic-note/', c: 'battle', k: 'relic note 文書 光武 光之武器 50級 跑圖 討伐 fate 理符 火天 水天 風天 土天' },
     { e: '🤝', n: '部族聲望試算', p: 'tools/beast-tribes/', c: 'battle', k: 'beast tribe 部族 蠻族 聲望 每日任務 階級 誓約 盟友 幣' },
-    { e: '🏰', n: '冒險者小隊計算機', p: 'tools/squadron/', c: 'battle', k: 'squadron 小隊 派遣' },
+    { e: '🏰', n: '冒險者分隊計算機', p: 'tools/squadron/', c: 'battle', k: 'squadron 冒險者小隊 派遣 吉兆 大國防聯軍' },
     { e: '🛡️', n: '配裝規劃器（外部）', u: 'https://gearing.ffsusu.com/', c: 'battle', k: 'gearing 配裝 規劃', ext: true },
     // 生活職（c:'life'）
     { e: '📊', n: '市場查價 + 比價', p: 'tools/market/', c: 'life', k: 'market 市場 查價 universalis 比價' },

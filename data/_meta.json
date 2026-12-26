@@ -169,7 +169,7 @@
       "name": "副本",
       "source": "xivapi+tw-instances",
       "status": "filled",
-      "updated": "2026-11-23",
+      "updated": "2026-12-26",
       "count": 529
     },
     {
@@ -504,7 +504,7 @@
     {
       "schema": "squadron",
       "file": "squadron.json",
-      "name": "冒險者小隊",
+      "name": "冒險者分隊",
       "source": "manual",
       "status": "example",
       "updated": "2026-10-15",
@@ -840,6 +840,22 @@
       "updated": "2026-12-26",
       "desc": "「這張地圖／這件物品／這個任務」在站上還有哪些頁：links-map（184 張圖）、links-item、links-quest 三份；以地圖那份代表新鮮度",
       "source": "scripts/build-cross-links.mjs（讀各頁自己的資料，不連網）"
+    },
+    {
+      "name": "group-farm",
+      "file": "group-farm.json",
+      "count": 288,
+      "updated": "2026-12-26",
+      "desc": "揪團刷收藏：從副本拿得到的收藏品（cells 的順序＝進度代碼的格式，只能往後加）與每個副本有哪些",
+      "source": "各收藏庫的來源＋duty-drops.json＋dungeons.json"
+    },
+    {
+      "name": "solo-duties",
+      "file": "solo-duties.json",
+      "count": 160,
+      "updated": "2026-12-26",
+      "desc": "一個人能打的副本：迷宮、討伐戰與主線必經的副本，能不能和 NPC 打、隊友是誰、哪個任務開的",
+      "source": "台服客戶端 DawnContent／DawnQuestMember／GcArmyCapture／Quest"
     }
   ],
   "twClient": {

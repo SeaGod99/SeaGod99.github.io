@@ -1,0 +1,38 @@
+/* 浮動小窗的內容。主頁的預覽和小窗（另一個 document）載的是同一份，所以只寫 .w-* 自己的樣式，不碰頁面。
+   字級跟著外層 .w 的 font-size（小／中／大），其餘都用 em。 */
+html.w-doc, html.w-doc body { margin: 0; height: 100%; background: var(--bg-base); }
+html.w-doc { color-scheme: dark; }
+html.w-doc[data-theme="light"] { color-scheme: light; }
+html.w-doc body { overflow: auto; }
+
+.w { font-family: var(--font-sans); font-size: 15px; line-height: 1.45; color: var(--text); padding: 0.7em 0.85em; overflow-wrap: anywhere; }
+.w * { box-sizing: border-box; margin: 0; padding: 0; }
+.w[data-size="s"] { font-size: 13px; }
+.w[data-size="l"] { font-size: 18px; }
+.w section + section { margin-top: 0.6em; padding-top: 0.6em; border-top: 1px solid var(--border); }
+.w h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.w ul { list-style: none; }
+.w b, .w .w-sub, .w .w-t { font-variant-numeric: tabular-nums; }
+
+.w-et { display: flex; align-items: baseline; gap: 0.6em; }
+.w-et b { font-size: 2.1em; line-height: 1.05; color: var(--gold); }
+.w-et span { font-size: 0.9em; color: var(--text-dim); }
+.w-sub { display: flex; flex-wrap: wrap; gap: 0 1.1em; font-size: 0.87em; color: var(--text-dim); }
+
+.w-wx li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.8em; padding: 0.12em 0; font-size: 0.93em; }
+.w-w b { font-weight: 600; }
+.w-w em { font-style: normal; color: var(--text-dim); margin-left: 0.7em; }
+.w-w i { font-style: normal; margin-right: 0.2em; }
+
+.w-tg li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.7em; padding: 0.28em 0 0.28em 0.55em; border-left: 3px solid var(--border); }
+.w-tg li + li { margin-top: 0.25em; }
+.w-tg li.open { border-left-color: var(--green); }
+.w-tg li.soon { border-left-color: var(--orange); }
+.w-tg .w-nm { font-weight: 600; }
+.w-t { font-size: 0.95em; white-space: nowrap; }
+.w-tg li.open .w-t { color: var(--green); }
+.w-tg li.soon .w-t { color: var(--orange); }
+.w-tg li.closed .w-t { color: var(--text-dim); font-weight: 400; }
+.w-tg small { grid-column: 1 / -1; font-size: 0.83em; color: var(--text-dim); }
+.w-tg small em { font-style: normal; color: var(--green); margin-right: 0.6em; }
+.w-more { font-size: 0.85em; color: var(--text-dim); margin-top: 0.3em; }
