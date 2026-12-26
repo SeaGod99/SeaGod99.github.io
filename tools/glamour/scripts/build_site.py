@@ -35,6 +35,7 @@ CURATED_JSON = ROOT / "data" / "curated_outfits.json"
 ENRICHED_PATH = ROOT / "data" / "all_outfits_enriched.json"
 CURATED_JS = ROOT / "curated_outfits.js"
 MIRAPRI_JS = ROOT / "mirapri_outfits.js"
+DYE_COLORS_JS = ROOT / "dye_colors.js"  # 染色名 → 官方色碼（取自主庫 data/dyes.json）
 ITEM_DB_JS = ROOT / "item_db.js"      # 社群配裝共用的裝備字典（見 compact_mirapri）
 OFFICIAL_SETS_JSON = ROOT / "data" / "official_sets.json"   # build_sets.py 產出
 OFFICIAL_SETS_JS = ROOT / "official_sets.js"                # 官方套裝分頁（延遲載入）
@@ -766,6 +767,14 @@ def main():
                 print(f"      還原：{json.dumps(b, ensure_ascii=False)[:400]}")
                 break
         raise SystemExit("❌ mirapri 緊湊編碼不是無損的，建置中止")
+
+    # 色點表：以前是 index.html 裡手寫的 45 種，漏的、名字舊的都沒有色點也不報錯
+    dyes = json.loads((Path(maindb.DATA) / "dyes.json").read_text(encoding="utf-8"))["data"]
+    DYE_COLORS_JS.write_text(
+        "const _DYE_COLORS = "
+        + json.dumps({d["short"]: d["color"] for d in dyes}, ensure_ascii=False, separators=(",", ":"))
+        + ";\n", encoding="utf-8")
+    print(f"dye_colors.js: {len(dyes)} 色")
 
     ITEM_DB_JS.write_text(
         "const _ITEM_DB = " + json.dumps(itemdb_js, ensure_ascii=False) + ";\n",

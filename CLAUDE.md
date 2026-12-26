@@ -144,7 +144,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | ↑ 那一頁的回歸（**改完 `tools/food/`、上面那支或 `foods.json` 必跑**） | `node scripts/validate-food.mjs`（jsdom，40 項：算式去小數／封頂／固定值不可被上限 0 吃掉、「多少才加滿」＝暴力解、抄來的欄位與上游一致、與製作模擬器那份逐值相同、最便宜的指得對、查價失敗要講出來）|
 | 重建同外觀查詢（換台服版本後；**`items.json` 重建後也要重跑**） | `node scripts/build-look-alikes.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/look-alikes.json`（27,524 件，欄式存放）；依客戶端模型編號分組，四組已知同外觀的件數對不上就中止（知識庫 §4.116） |
 | ↑ 那一頁的回歸（**改完 `tools/look-alikes/`、上面那支或該資料必跑**） | `node scripts/validate-look-alikes.mjs`（jsdom，28 項）|
-| 穿搭卡回歸（**改完 `tools/outfit-card/`、`assets/js/canvas-kit.js`、`look-data.js`、幻化圖鑑的 `syncCardBtn()`，或重建 `look-alikes`／`dyes`／`facewear`／`ornaments` 必跑**） | `node scripts/validate-outfit-card.mjs`（jsdom，43 項：圖上寫的＝選的、14 個部位選滿也放得下、截圖不上傳也不存、幻化圖鑑帶過來的染色相同）|
+| 穿搭卡回歸（**改完 `tools/outfit-card/`、`assets/js/canvas-kit.js`、`look-data.js`、幻化圖鑑的 `syncCardBtn()` 或精選配裝的染色，或重建 `look-alikes`／`dyes`／`facewear`／`ornaments` 必跑**） | `node scripts/validate-outfit-card.mjs`（jsdom，45 項：圖鑑的染色名全是官方名、圖上寫的＝選的、14 個部位選滿也放得下、截圖不上傳也不存、幻化圖鑑帶過來的染色相同）|
 | 重建隨機任務查詢（換台服版本後；**`dungeons.json`／`msq.json` 重建後也要重跑**） | `node scripts/build-roulettes.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/roulettes.json`（10 種、280 個副本）；「副本是哪個任務開的」走 `scripts/lib/duty-unlock.mjs`（知識庫 §4.117） |
 | ↑ 那一頁的回歸（**改完 `tools/roulettes/`、上面那支、`duty-unlock.mjs` 或該資料必跑**） | `node scripts/validate-roulettes.mjs`（jsdom，27 項：解鎖任務挑得對、主線進度推出來的不寫進存檔、存檔壞掉不覆蓋）|
 | 重建一個人能打的副本（換台服版本後；**`dungeons`／`msq`／`quests` 重建後也要重跑**） | `node scripts/build-solo-duties.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/solo-duties.json`（160 個）；副本圖鑑也讀這份（能和 NPC 打的標示、解鎖任務）。`DawnContent` 有 4 列是還不能打的（知識庫 §4.143） |

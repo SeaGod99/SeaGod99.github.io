@@ -32,6 +32,7 @@
 FF14時尚配裝/
 ├── index.html            # 主要展示頁面（「配裝｜官方套裝」雙檢視 + 卡片列表 + 彈出視窗）
 ├── curated_outfits.js    # 精選套裝資料（由 build_site.py 產生，頁面立即載入）
+├── dye_colors.js         # 染色名 → 官方色碼（build_site.py 從主庫 data/dyes.json 產生）
 ├── item_db.js            # ★ 社群配裝共用的裝備字典（格式見 scripts/mira_codec.py；先於 mirapri 載入）
 ├── mirapri_outfits.js    # 社群套裝資料（緊湊編碼 v2，需搭配 item_db.js 才解得開）
 ├── official_sets.js      # 官方套裝資料（由 build_site.py 產生，社群載完後延遲載入）
@@ -201,6 +202,10 @@ Disciple of the Hand/Land→製作／採集職業。手填常錯：自創詞「�
 填錯了也會被蓋掉，不必手動維護。2026-07-20 稽核出 211 處人工輸入誤差就是這樣清掉的
 （版本一律填 7.0、等級留在預設 1、日文名濁點長音抄錯、**自編繁中名**）。
 一次性校正舊資料：`py scripts\normalize_curated_from_db.py --apply`（dry-run 預設）。
+**`dye1`／`dye2` 只能填台服官方染色名**：讀圖上標的日文或英文，查 `data/dye_ja_to_zh.json`。
+圖上空一行或「—」之後才有字的是染在第二格，填 `dye2`。沒標的不猜。不是官方名的
+`health_check.py` 會報（知識庫 §4.149；2026-12-26 看圖重對，95 套裡 71 套有錯）。
+
 手填的主觀欄位不受影響：`source`（取得方式）、`dye1`／`dye2`（該套實際染色）、
 `gender`／`race`、套裝名稱與色彩描述。（`job` 已改為由 cjc 推導，見上一段。）
 
@@ -437,7 +442,7 @@ python scripts/update_all.py
 - **多選篩選**：取得方式／職業可複選，群組內 OR、群組間 AND，社群套裝也適用
 - **裝備反查**：彈窗中點裝備名 = 以該裝備名搜尋全部套裝
 - **複製清單**：彈窗右上「📋 複製清單」複製部位＋繁中名＋染色
-- **染色色票**：DYE_COLORS 表（index.html 內），新增染色名請順手補近似色碼
+- **染色色點**：`dye_colors.js`（`build_site.py` 從主庫 `data/dyes.json` 產生的官方色碼），不要在 index.html 手寫
 
 ---
 

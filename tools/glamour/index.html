@@ -10,6 +10,7 @@
 <script src="../../assets/js/theme.js"></script>
 <script src="../../assets/js/unlock-banner.js"></script>
 <script src="curated_outfits.js"></script>
+<script src="dye_colors.js"></script>
 <!-- 分享圖卡（掛 window.ShareCard）。彈窗開啟時才用得到，但它很小（約 8KB）
      而且 `syncShareBtn()` 在開彈窗的同步流程裡，所以不做延遲載入。 -->
 <script src="share-card.js"></script>
@@ -648,19 +649,8 @@ const RACE_LABEL = {miqote:"Miqo'te",aura:"Au Ra",hyur:"Hyur",lalafell:"Lalafell
 const RACE_ZH    = {miqote:"貓魅族",aura:"敖龍族",hyur:"人族",lalafell:"拉拉菲爾族",roegadyn:"魯加族",viera:"維埃拉族",hrothgar:"硌獅族",elezen:"精靈族",all:"全種族通用"};
 const SLOT_EN    = {"頭部":"Head","上身":"Body","上身①":"Body ①","上身②":"Body ②","手部":"Hands","腿部":"Legs","腳部":"Feet","武器":"Weapon","主手":"Main Hand","副手":"Off Hand","耳飾":"Earring"};
 
-// 染色名稱 → 近似色票（視覺提示用）
-const DYE_COLORS = {
-  "無瑕白":"#ECECE8","素雪白":"#E0DED3","珍珠白":"#EAE6DC","骸骨白":"#E5DCC3",
-  "煤玉黑":"#2B2B2B","煤煙黑":"#3C3A35","砲銅黑":"#2A2E33",
-  "蒼白灰":"#ACABA3","石板灰":"#707880","閃耀銀":"#C0C3C8","閃耀金":"#C8A84B","金屬銅":"#9C6B45",
-  "玫瑰粉":"#E8A2AD","柔彩粉":"#EFC3CE","金屬粉紅":"#D89AB0",
-  "衛月紅":"#781E1E","鮮血紅":"#8E1B1B","寶石紅":"#A01E32","胭脂紅":"#9E2B25","金屬紅寶石":"#8B1F2F",
-  "羅蘭莓":"#6E4A6E","沃土棕":"#4F3A2C","鈷鐵棕":"#4A3B30","葉岩棕":"#5C4F42","哥布林":"#7A7256",
-  "寒冰藍":"#BFD8DE","天空藍":"#88B8D8","柔彩藍":"#ADC6E6","盜龍藍":"#5C7FB8",
-  "孔雀藍":"#2E6E8E","綠松藍":"#45A8A0","松石藍":"#4E8E86","蔚藍":"#2A5C8A",
-  "靛青藍":"#3A4A7A","風暴藍":"#36577C","油墨藍":"#1F2A38","午夜藍":"#20283E","黑暗藍":"#24304A",
-  "腐屍藍":"#91A1B2","羅海藍":"#2C4C9C","賽魯利安藍":"#1F4E79","魔花綠":"#5A7A3C"
-};
+// 染色名稱 → 官方色碼：dye_colors.js（build_site.py 從主庫 data/dyes.json 產生，不要手寫）
+const DYE_COLORS = typeof _DYE_COLORS !== "undefined" ? _DYE_COLORS : {};
 function dyeHtml(name) {
   if (!name || name === "—") return `<span class="dye-dash">—</span>`;
   const c = DYE_COLORS[name];

@@ -12,7 +12,6 @@ health_check.py — 配裝資料健檢
 執行：python scripts/health_check.py
 """
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -24,7 +23,6 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 ROOT = Path(__file__).parent.parent
-EMOJI_RE = re.compile(r"[🗡🔶🟣🛒📋🔨🎲⚔🪙💎🗓💒]")
 
 def load_js(path, var):
     t = path.read_text(encoding="utf-8")
@@ -152,12 +150,21 @@ def main():
         else:
             print(f"  部位對應：{total}/{total} 件相符 ✓")
 
-    print("── 4. 染色欄位污染 ──")
+    print("── 4. 染色名（必須是台服官方名）──")
+    # 手填的社群譯名（深邃黑、達拉加紅…）畫面上看不出錯，只是沒有色點、穿搭卡也認不得
+    official = set(json.loads((ROOT / "data" / "dye_ja_to_zh.json").read_text(encoding="utf-8")).values())
+    n_dye = 0
     for o in curated:
         for p in o["pieces"]:
             for k in ("dye1", "dye2"):
-                if EMOJI_RE.search(p.get(k) or ""):
-                    w(f"{o['id']} {p['slot']} {k}=「{p[k]}」疑似不是染色")
+                v = p.get(k) or "—"
+                if v == "—":
+                    continue
+                n_dye += 1
+                if v not in official:
+                    w(f"{o['id']} {p['slot']} {k}=「{v}」不是台服官方染色名"
+                      "（看圖上的日文，查 data/dye_ja_to_zh.json，不要照字面換）")
+    print(f"  精選配裝 {n_dye} 格染色檢查完畢")
 
     print("── 5. JSON 同步 ──")
     src_m = (ROOT / "data" / "curated_outfits.json").stat().st_mtime

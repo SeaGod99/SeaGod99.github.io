@@ -111,6 +111,15 @@ for (const lay of ['top', 'side', 'over']) {
   sync({ type: 'set', pieces: [{ id: 1, ja: 'x' }] }); push('  沒有台服名的整套不長這顆鈕', a.style.display === 'none');
   const q = await open({ qs: '#g=99999999_47892.不存在的顏色' }); push('  對不到的講出來', q.$$('.it').length === 1 && q.msgs.some((m) => /有 2 個裝備或染色對不到/.test(m)), q.msgs.join('；'));
 }
+/* 圖鑑的染色名不是官方名時，帶過來會變成「沒染」 */
+{
+  const G = 'tools/glamour/', val = (f, v) => { const cx = createContext({}); runInContext(read(G + f) + ';this.V = ' + v + ';', cx); return cx.V; };
+  const ok = new Set(DY.map((d) => d.short)), bad = new Set(), chk = (id, d) => { if (d && d !== '—' && !ok.has(d)) bad.add(id + ' ' + d); };
+  for (const o of val('curated_outfits.js', '_CURATED_RAW')) for (const p of o.pieces) { chk(o.id, p.dye1); chk(o.id, p.dye2); }
+  for (const f of ['mirapri_piece_dyes', 'mirapri_dyes']) for (const [id, v] of Object.entries(JSON.parse(read(G + 'data/' + f + '.json')))) for (const d of Object.values(v).flat()) chk(id, d);
+  push('  圖鑑的精選與社群配裝，染色名全是台服官方名', !bad.size, [...bad].slice(0, 8).join('、'));
+  const C = val('dye_colors.js', '_DYE_COLORS'); push('  圖鑑的色點＝dyes.json 的官方色，一色不少', Object.keys(C).length === DY.length && DY.every((d) => C[d.short] === d.color) && read(G + 'index.html').includes('src="dye_colors.js"'));
+}
 push('⑦ 登記：nav、首頁', /tools\/outfit-card\//.test(read('assets/js/nav.js')) && /href="tools\/outfit-card\/"/.test(read('index.html')));
 
 let bad = 0;
