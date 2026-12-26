@@ -48,7 +48,7 @@
 `/tools/market/#craft=5057:3,5056:1` 會開市場頁的製作分頁，並把那兩件材料照數量加進清單。
 
 - 值是 `<物品 id>:<數量>` 用逗號串起來；數量省略視為 1。
-- 逐件走市場頁既有的 `addToCraft()`——**上限（`MAX_CRAFT_ITEMS`）與同物品合併的規則只有那一份**，
+- 走市場頁的 `addManyToCraft()`——**上限（`MAX_CRAFT_ITEMS`，12-26 起 100 件）與同物品合併的規則只有 `putCraft()` 那一份**，
   產生連結的一方不要自己先去重或截斷。
 - 查不到的 id（台服未開放或打錯）**安靜略過**，其餘照加，並提示略過了幾件。
 - 也收 `?craft=` 查詢字串別名（同 §3 市場頁那列的說明）。
@@ -124,6 +124,12 @@
 | 天氣預報 `/tools/weather/` | `zone`＝地圖 mapId、`w`＝天氣鍵（逗號分隔）| 釣魚頁詳情的「🔭 下次什麼時候」連這裡。**只寫「看哪張圖／找哪些天氣」**，分頁與捲動位置不寫。`zone` 只認頁內 `GROUPS` 的 71 張圖（命令面板的「天氣」類別就是照那份產的）|
 | 技能辭典 `/tools/action-codex/` | `k`＝檢視（`traits`／`statuses`／`combo`／`path`）、`q`、`job`、`lv`、`pvp`（`pvp`／`all`；不帶＝只看 PvE）| 巨集轉譯與命令面板連這裡。`q` 也比對說明，所以**名稱完全相同的排最前面**（11-30 起）|
 | 幻化圖鑑 `/tools/glamour/` | `v`＝檢視、以及色系／來源等篩選 | 子專案，慣例與主站不同 |
+
+---
+
+**頁跟頁互連（12-26 起）**：同一張地圖、同一件物品、同一個任務要連到別頁時，放 `<nav class="xl" data-xl="map|item|quest" data-id="…" data-here="…" data-name="…">` 並載 `assets/js/cross-links.js`，它用的就是上表的參數。**改了某頁的參數名，要一起改 `cross-links.js` 的網址**（`validate-cross-links.mjs` 會驗）。
+
+**帶一整份名稱清單到市場頁**：寫 `sessionStorage['ffxiv_market_paste']`（一行一件）再前往 `/tools/market/?tab=craft`；那邊填進「貼一份物品清單」、不自動加入，用一次就清掉。已經有物品 id 的照舊用 `#craft=`。
 
 ---
 

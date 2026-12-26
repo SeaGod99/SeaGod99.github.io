@@ -109,8 +109,8 @@
       "name": "可當收藏品採集的物品",
       "source": "xivapi Item.IsCollectable",
       "status": "script-ready",
-      "updated": "2026-10-10",
-      "count": 1291
+      "updated": "2026-12-26",
+      "count": 1482
     },
     {
       "schema": "craft-actions",
@@ -160,8 +160,8 @@
       "name": "多幣種兌換品（變現排行）",
       "source": "teamcraft-shops+xivapi+items",
       "status": "used",
-      "count": 49,
-      "updated": "2026-12-13"
+      "count": 48,
+      "updated": "2026-12-26"
     },
     {
       "schema": "dungeons",
@@ -178,7 +178,7 @@
       "name": "表情",
       "source": "xivapi+tw-items",
       "status": "used",
-      "updated": "2026-11-19",
+      "updated": "2026-12-26",
       "count": 292
     },
     {
@@ -220,8 +220,8 @@
       "name": "魚的圖示與用途",
       "source": "items+collectable-items+recipes",
       "status": "populated",
-      "updated": "2026-10-10",
-      "count": 1422
+      "updated": "2026-12-26",
+      "count": 1438
     },
     {
       "schema": "fishes",
@@ -229,8 +229,8 @@
       "name": "魚",
       "source": "fish-tracker+items+FishingSpot.csv+SpearfishingNotebook",
       "status": "populated",
-      "updated": "2026-11-17",
-      "count": 1449
+      "updated": "2026-12-26",
+      "count": 1454
     },
     {
       "schema": "fishing-spots",
@@ -238,7 +238,7 @@
       "name": "釣場",
       "source": "fish-tracker+items+FishingSpot.csv+SpearfishingNotebook+twPlaces",
       "status": "populated",
-      "updated": "2026-08-31",
+      "updated": "2026-12-26",
       "count": 355
     },
     {
@@ -256,7 +256,7 @@
       "name": "園藝配種",
       "source": "teamcraft/seeds.json; tw-items.msgpack",
       "status": "used",
-      "updated": "2026-11-17",
+      "updated": "2026-12-26",
       "count": 107
     },
     {
@@ -290,7 +290,7 @@
       "name": "金碟獎品價目表",
       "file": "gold-saucer.json",
       "count": 2,
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "desc": "金碟幣與金碟聲譽可換的獎品價目，附六本圖鑑的收藏對應",
       "source": "Teamcraft shops.json（經 scripts/lib/shops.mjs）＋ data/items.json ＋ 六本收藏庫的 itemId；幻卡走 Item.AdditionalData 可證對照"
     },
@@ -372,7 +372,7 @@
       "source": "obtainable-methods/gathering/gc-shop/maps（scripts/build-market-sources.mjs 精簡）",
       "status": "used",
       "updated": "2026-12-26",
-      "count": 7627
+      "count": 7640
     },
     {
       "name": "魔晶石與禁忌鑲嵌",
@@ -387,7 +387,7 @@
       "name": "寵物",
       "source": "xivapi+items",
       "status": "populated",
-      "updated": "2026-12-01",
+      "updated": "2026-12-26",
       "count": 576
     },
     {
@@ -405,7 +405,7 @@
       "name": "坐騎",
       "source": "xivapi+tw-items+cn-opencc+manual",
       "status": "filled",
-      "updated": "2026-11-19",
+      "updated": "2026-12-26",
       "count": 362
     },
     {
@@ -430,8 +430,8 @@
       "name": "取得方式總表",
       "source": "mixed",
       "status": "used",
-      "updated": "2026-11-17",
-      "count": 38408
+      "updated": "2026-12-26",
+      "count": 38393
     },
     {
       "schema": "orchestrion",
@@ -439,14 +439,14 @@
       "name": "樂譜",
       "source": "xivapi+tw-items",
       "status": "used",
-      "updated": "2026-11-30",
+      "updated": "2026-12-26",
       "count": 772
     },
     {
       "name": "時尚配飾",
       "file": "ornaments.json",
       "count": 46,
-      "updated": "2026-11-17",
+      "updated": "2026-12-26",
       "desc": "陽傘、背包、火炬等時尚配飾（XIVAPI search Item.ItemAction.Action=20086，名稱取自解鎖道具的繁中名）",
       "source": "XIVAPI v2 search（Item.ItemAction.Action=20086）＋ data/items.json ＋ data/obtainable-methods.json"
     },
@@ -490,7 +490,7 @@
       "source": "teamcraft-shops+tw-shops+items",
       "status": "used",
       "count": 8,
-      "updated": "2026-10-10"
+      "updated": "2026-12-26"
     },
     {
       "schema": "site-index",
@@ -498,7 +498,7 @@
       "name": "全站搜尋索引（命令面板用）",
       "source": "各收藏／工具資料檔；key 為該頁 keyOf",
       "status": "used",
-      "count": 16192,
+      "count": 16195,
       "updated": "2026-12-26"
     },
     {
@@ -549,8 +549,8 @@
       "name": "藏寶圖採集點",
       "source": "teamcraft/treasures.json+items+maps",
       "status": "populated",
-      "updated": "2026-07-15",
-      "count": 18
+      "updated": "2026-12-26",
+      "count": 22
     },
     {
       "schema": "triple-triad",
@@ -565,7 +565,7 @@
       "name": "NPC 金幣直購價",
       "file": "vendor-prices.json",
       "count": 4821,
-      "updated": "2026-11-17",
+      "updated": "2026-12-26",
       "desc": "4,641 種可交易物品的 NPC 金幣售價，市場頁用它對材料成本封頂",
       "source": "Teamcraft shops.json（經 scripts/lib/shops.mjs）的純金幣商店；賣家門檻表 scripts/lib/game-sources.mjs 的 VENDOR_GATES"
     },
@@ -582,7 +582,7 @@
       "name": "成就",
       "file": "achievements.json",
       "count": 3468,
-      "updated": "2026-11-19",
+      "updated": "2026-12-26",
       "desc": "台服已開放的成就：達成條件、點數、物品獎勵、有無稱號（稱號名與分類名無台服來源，不收）；舊版（Legacy）成就不收",
       "source": "XIVAPI v2 Achievement／AchievementCategory ＋ Teamcraft tw-achievements／tw-achievement-descriptions（out_data/tw-locales.msgpack）＋ Teamcraft patch-content ＋ data/items.json"
     },
@@ -607,7 +607,7 @@
       "file": "dyes.json",
       "desc": "125 種染劑的台服名與色值；時尚品鑑週更與幻化圖鑑分享圖卡用",
       "source": "scripts/build-dyes.mjs（items.json ＋ Stain）",
-      "updated": "2026-11-17",
+      "updated": "2026-12-26",
       "count": 125
     },
     {
@@ -623,8 +623,8 @@
       "file": "item-source-types.json",
       "desc": "itemId → 取得管道位元遮罩（差分陣列）；市場頁「🎁 取得方式」篩選用。與 item-sources/ 由同一支產生",
       "source": "scripts/build-item-sources.mjs",
-      "updated": "2026-11-17",
-      "count": 38756
+      "updated": "2026-12-26",
+      "count": 38741
     },
     {
       "name": "採集用物品精簡表",
@@ -648,8 +648,8 @@
       "file": "item-sources/_index.json",
       "desc": "物品 → 取得管道（依 itemId >> 10 分 45 片）；收藏頁、市場頁等按需載入",
       "source": "scripts/build-item-sources.mjs",
-      "updated": "2026-11-19",
-      "count": 38756
+      "updated": "2026-12-26",
+      "count": 38741
     },
     {
       "name": "物品用途分片層",
@@ -657,14 +657,14 @@
       "desc": "物品 → 會用掉它的地方（NPC 兌換成本、任務交付、製作理符、軍需品、部隊工房、收藏品；依 itemId >> 10 分片）；市場頁物品詳情按需載入",
       "source": "scripts/build-item-uses.mjs",
       "updated": "2026-12-26",
-      "count": 7528
+      "count": 8460
     },
     {
       "name": "NPC 商店目錄",
       "file": "npc-shops/_index.json",
       "desc": "依 mapId 分片的 NPC 商店與交易品項",
       "source": "scripts/build-npc-shops.mjs",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "count": 97
     },
     {
@@ -672,7 +672,7 @@
       "file": "leveling-gear/_index.json",
       "desc": "43 個職業各自的等級門檻前緣",
       "source": "scripts/build-leveling-gear.mjs",
-      "updated": "2026-11-17",
+      "updated": "2026-12-26",
       "count": 43
     },
     {
@@ -827,10 +827,19 @@
     {
       "name": "tome-plan",
       "file": "tome-plan.json",
-      "count": 2093,
+      "count": 2103,
       "updated": "2026-12-26",
       "desc": "神典石兌換計畫：三種神典石現在能換的東西、價錢、店家，與隨機任務、副本給多少",
       "source": "台服客戶端 SpecialShop／ENpcBase／TomestonesItem／InstanceContent＋roulettes.json"
+    },
+    {
+      "name": "cross-links",
+      "file": "links-map.json",
+      "family": "links-",
+      "count": 184,
+      "updated": "2026-12-26",
+      "desc": "「這張地圖／這件物品／這個任務」在站上還有哪些頁：links-map（184 張圖）、links-item、links-quest 三份；以地圖那份代表新鮮度",
+      "source": "scripts/build-cross-links.mjs（讀各頁自己的資料，不連網）"
     }
   ],
   "twClient": {

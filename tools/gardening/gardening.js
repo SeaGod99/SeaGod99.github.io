@@ -539,9 +539,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       btn.textContent = '已複製 ✓';
       setTimeout(function () { btn.textContent = old; }, 1500);
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () {});
-    }
+    window.SGT_copy(text).then(function (ok) { if (ok) done(); });
   }
 
   function selectTarget(productId, opts) {

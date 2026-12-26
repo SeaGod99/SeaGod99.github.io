@@ -242,8 +242,8 @@
   $('copyBtn').addEventListener('click', function () {
     var btn = this;
     var txt = last.filter(function (r) { return r.tw; }).map(function (r) { return Array.isArray(r.tw) ? r.tw.join('／') : r.tw; }).join('\n');
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText(txt).then(function () {
+    window.SGT_copy(txt).then(function (ok) {
+      if (!ok) return;
       var old = btn.textContent;
       btn.textContent = '✓ 已複製';
       btn.classList.add('copied');
@@ -251,15 +251,20 @@
     });
   });
 
-  /* 「全部帶去市場查價」：市場頁的搜尋一次只吃一個關鍵字，所以這裡帶第一筆進去，
-     其餘留在剪貼簿。**不用 #craft=**——那條要的是物品 id 與數量，這頁只有名字，
-     硬湊的話得先把名字反查成 id，而同名衝突會讓它安靜地帶錯東西。 */
+  /* 「全部帶去市場查價」：只有一件就直接搜；好幾件的話整份放進市場頁「📋 貼一份物品清單」（12-26 起；
+     以前只帶第一件、其餘放剪貼簿，等於要人自己再貼一次）。走 sessionStorage 不走網址：100 個名稱編碼後太長。
+     那邊只填好、不自動加入——人家的清單裡可能已經有東西。 */
   $('marketBtn').addEventListener('click', function () {
     if (kind() !== 'item') return;
     var hits = last.filter(function (r) { return r.tw; });
     if (!hits.length) return;
-    var rest = hits.map(function (r) { return r.tw; }).join('\n');
-    if (navigator.clipboard) { try { navigator.clipboard.writeText(rest); } catch (e) {} }
+    if (hits.length > 1) {
+      try {
+        sessionStorage.setItem('ffxiv_market_paste', hits.map(function (r) { return [].concat(r.tw)[0]; }).join('\n'));
+        location.href = '../market/?tab=craft';
+        return;
+      } catch (e) { /* 存不進去就退回只搜第一件 */ }
+    }
     location.href = '../market/?q=' + encodeURIComponent(hits[0].tw);
   });
 })();

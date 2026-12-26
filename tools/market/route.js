@@ -156,6 +156,7 @@ export function routeHtml(r, mid, c) {
     const it = c.item(e.id);
     return '<li class="rt-item' + (e.need ? '' : ' done') + '"><img class="plan-ic" src="' + esc(it.icon) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
       '<span class="rt-main"><span class="plan-node" data-node="' + e.id + '" role="button" tabindex="0">' + esc(it.name) + '</span>' +
+      '<button type="button" class="copy-name" data-copy="' + esc(it.name) + '" title="複製名稱" aria-label="複製名稱：' + esc(it.name) + '">⧉</button>' +
       ' <b class="rt-qty">×' + num(e.need || e.qty) + '</b>' + (e.need && e.need !== e.qty ? ' <span class="plan-of">/ ' + num(e.qty) + '</span>' : '') +
       (extra ? '<span class="rt-sub">' + extra + '</span>' : '') + '</span>' + got(e, it.name) + '</li>';
   };

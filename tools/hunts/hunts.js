@@ -105,11 +105,12 @@ export function mountHunts(host, o) {
       '<div class="h-head"><a class="h-back" href="./" data-back>← 全部地圖</a><h2 class="h-title" tabindex="-1">' + esc(m.name) + '</h2>' +
         '<span class="h-step"><button type="button" data-step="-1"' + (i ? '' : ' disabled') + ' aria-label="上一張地圖">‹</button>' +
         '<button type="button" data-step="1"' + (i < zones.length - 1 ? '' : ' disabled') + ' aria-label="下一張地圖">›</button></span></div>' +
+      '<nav class="xl" data-xl="map" data-id="' + cur.m + '" data-here="hunts"></nav>' +
       '<div class="h-ranks" role="group" aria-label="只看哪個階級的出現點"><button type="button" class="h-chip" data-rank="">全部</button>' +
         RANKS.map((r) => '<button type="button" class="h-chip" data-rank="' + r + '"><b class="h-rk ' + r + '">' + r + '</b> ' + esc(marksText(cur, r).join('、')) + '</button>').join('') +
         (cur.ss ? '<span class="h-ss"><b class="h-rk SS">SS</b> ' + esc(cur.ss) + '（沒有出現點資料）</span>' : '') + '</div>' +
       '<div class="h-cols"><div class="h-mapcol"><div class="h-canvas"><div class="h-pins" aria-hidden="true"></div></div></div>' +
-      '<div><div class="h-phead"><h3>出現點</h3><span data-cnt aria-live="polite"></span><button type="button" class="h-btn" data-clear>全部改回沒看過</button><a href="' + base + 'tools/zone/?m=' + cur.m + '">地圖待辦</a></div><div class="h-pts"></div></div></div>';
+      '<div><div class="h-phead"><h3>出現點</h3><span data-cnt aria-live="polite"></span><button type="button" class="h-btn" data-clear>全部改回沒看過</button></div><div class="h-pts"></div></div></div>';
     const img = doc.createElement('img');
     img.alt = m.name + '的地圖'; img.width = 1024; img.height = 1024;
     img.src = base + String((m.image && m.image.local) || '').replace(/^\//, '');

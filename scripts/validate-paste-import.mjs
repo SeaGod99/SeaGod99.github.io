@@ -99,8 +99,51 @@ const HTML = readFileSync(join(ROOT, 'tools/market/index.html'), 'utf8');
   push('滿了會講出來而不是靜默丟掉', JS.indexOf('清單已滿（上限 ') >= 0, '');
   push('  併入既有項目時分開計數（使用者才知道發生什麼）',
     JS.indexOf('併入既有 ') >= 0, '');
-  push('  逐件走既有的 addToCraft()（上限與合併規則只有一份）',
-    JS.indexOf('addToCraft(id, r.qty)') >= 0, '');
+  const fn = (n) => JS.match(new RegExp('function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}'))?.[0];
+  const MAX = +JS.match(/var MAX_CRAFT_ITEMS = (\d+);/)[1], src = ['putCraft', 'addToCraft', 'addManyToCraft'].map(fn);
+  push('  上限 100 件', MAX === 100, String(MAX));
+  const box = new Function('MAX_CRAFT_ITEMS', `var craft = [], n = { render: 0, save: 0, warn: 0 };
+    function saveDraft() { n.save++; } function updateCraftCount() {} function renderCraft() { n.render++; } function notify() { n.warn++; }
+    ${src.join('\n')}
+    return { many: addManyToCraft, one: addToCraft, n: n, craft: function () { return craft; } };`)(MAX);
+  const r1 = box.many(Array.from({ length: 60 }, (_, i) => ({ itemId: i + 1, qty: 2 })));
+  push('  貼 60 件只重算一次（逐件加會打 60 輪市價查詢）', r1.added === 60 && box.n.render === 1 && box.n.save === 1, JSON.stringify(box.n));
+  const r2 = box.many([{ itemId: 1, qty: 3 }, ...Array.from({ length: 50 }, (_, i) => ({ itemId: i + 101, qty: 1 }))]);
+  push('  超過上限：同一件照樣併、其餘的件數講得出來', r2.merged === 1 && r2.added === 40 && r2.left === 10 && box.craft().length === 100 && box.craft()[0].qty === 5, JSON.stringify(r2));
+  const r3 = box.many([{ itemId: 999, qty: 1 }]);
+  push('  一件都加不進去就不重算', r3.left === 1 && box.n.render === 2, JSON.stringify(box.n));
+  box.one(998, 1); push('  單件加入時滿了會跳提示', box.n.warn === 1 && box.craft().length === 100);
+  push('  貼清單與別頁帶來的清單都走同一個入口', (JS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').match(/addManyToCraft\(/g) || []).length === 3 && !/forEach\([\s\S]{0,200}addToCraft\(/.test(fn('importPasted')));
+}
+
+// ── 名稱翻譯「全部帶去市場查價」→ 這裡的貼清單框（12-26）──────
+{
+  /* 兩頁各切出真正的那一段接起來跑：存檔鍵、換行分隔、分頁參數只要有一邊改掉，
+     使用者看到的就是「按了過去，框是空的」，兩邊都不會報錯。 */
+  const NT = readFileSync(join(ROOT, 'tools/name-translator/index.html'), 'utf8');
+  const send = NT.match(/\$\('marketBtn'\)\.addEventListener\('click', (function \(\) \{[\s\S]*?\n  \})\);/);
+  const recv = JS.match(/try \{\s*var brought = [\s\S]*?catch \(e\) \{[^\n]*\}/);
+  const parseSrc = JS.match(/function parsePasteLines\(text\) \{[\s\S]*?\n  \}/);
+  push('名稱翻譯與市場頁兩端的交接都還在', !!send && !!recv && !!parseSrc);
+  if (send && recv && parseSrc) {
+    const go = (rows, full) => {
+      const box = new Map(), loc = { href: '' };
+      const ss = { getItem: (k) => (box.has(k) ? box.get(k) : null), removeItem: (k) => box.delete(k),
+        setItem: (k, v) => { if (full) throw new Error('quota'); box.set(k, String(v)); } };
+      new Function('kind', 'last', 'sessionStorage', 'location', 'return ' + send[1])(() => 'item', rows, ss, loc)();
+      const els = { '#pasteText': { value: '' }, '#pasteBox': { open: false }, '#pasteHint': { textContent: '' } };
+      const land = new Function('sessionStorage', '$', parseSrc[0] + ';' + recv[0]);
+      land(ss, (q) => els[q]);
+      return { href: loc.href, text: els['#pasteText'].value, open: els['#pasteBox'].open, hint: els['#pasteHint'].textContent, left: box.size };
+    };
+    const three = go([{ tw: '剛力之龍藥' }, { tw: null }, { tw: ['貴族之書', '別的同名'] }]);
+    push('  好幾件：整份帶到、查不到的不帶、框自己打開', three.href === '../market/?tab=craft' && three.text === '剛力之龍藥\n貴族之書' && three.open && /2 件/.test(three.hint), JSON.stringify(three));
+    push('  用過就清掉（重新整理不會再冒出來）', three.left === 0);
+    const one = go([{ tw: '貴族之書' }]);
+    push('  只有一件就直接搜，不碰貼清單框', one.href === '../market/?q=' + encodeURIComponent('貴族之書') && !one.text && !one.open, JSON.stringify(one));
+    const quota = go([{ tw: '甲' }, { tw: '乙' }], true);
+    push('  存不進去時退回搜第一件，不會沒反應', quota.href === '../market/?q=' + encodeURIComponent('甲'), JSON.stringify(quota));
+  }
 }
 
 // ── 不解析外站連結這個決定要留在原始碼與畫面上 ──────────

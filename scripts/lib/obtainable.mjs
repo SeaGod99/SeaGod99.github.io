@@ -124,8 +124,12 @@ export function convertOm(m, { skip = SKIP_MARKET, twShop = null, vendor = null,
       // 商店名常常就是貨幣名（「白鋼刀幣」的商店也叫「白鋼刀幣」），別印兩次
       const parts = [];
       if (shop) parts.push(shop);
-      if (curName && curName !== shop) parts.push(amount ? `${curName} ×${amount}` : curName);
-      else if (amount) parts.push(`×${amount}`);
+      // 代價不只一種時全部列出來（只寫第一種會以為少付一樣就換得到）；台服沒有名字的那種就不列這一筆
+      const also = (m.also || []).map((c) => (twOnly(c.name) ? `${twOnly(c.name)} ×${c.amount}` : null));
+      if (also.includes(null)) return null;
+      const rest = (also.length ? ' ＋ ' + also.join(' ＋ ') : '') + (m.gets > 1 ? `（換 ${m.gets} 個）` : '');
+      if (curName && curName !== shop) parts.push((amount ? `${curName} ×${amount}` : curName) + rest);
+      else if (amount) parts.push(`×${amount}` + rest);
       /* 摘要沒有 NPC（台服新版的店，om 的 npcs 是 null）時，呼叫端可傳 shopWhere(shopId) 補
          「NPC＠地名 (x, y)」——來源是 lib/client-shop-sources.mjs（Teamcraft 商店結構＋台服客戶端 NPC 名）。 */
       return { t: '兌換', d: parts.join(' · ') || '特殊商店', w: npcNames(m) || (shopWhere && m.shopId ? shopWhere(m.shopId) : null) };

@@ -56,6 +56,13 @@ const OFFLINE = process.argv.includes("--offline");
    Seeds，上游應是名稱對映時撞到舊道具。改這裡就好，不要去改 data/gardening.json。 */
 const SEED_OVERRIDE = { 43963: 43962 };
 
+/* 上游 2026-11 起少了兩種作物（巫茄、血紅奇異果），但種子還在遊戲裡、也採得到。
+   照上游少掉之前的內容補回來；上游自己補上時以上游為準。 */
+const UPSTREAM_MISSING = {
+  4788: { seedItemId: 7722, duration: 120, crossBreeds: [{ baseSeed: 17547, adjacentSeed: 7722 }, { baseSeed: 7722, adjacentSeed: 8174 }, { baseSeed: 8182, adjacentSeed: 7722 }] },
+  4814: { seedItemId: 7730, duration: 120, crossBreeds: [{ baseSeed: 7730, adjacentSeed: 17547 }, { baseSeed: 17547, adjacentSeed: 7723 }, { baseSeed: 17547, adjacentSeed: 7743 }] },
+};
+
 /* ── 花色 ────────────────────────────────────────────────────────────────
    機制：施油粕染色，不是配種也不是土壤。每現實小時 1 次、只對未成熟的花有效、
    與施放順序無關；花自己的原色在染色過程中視為無色。三色全施＝隨機出稀有色或退回原色。
@@ -265,8 +272,10 @@ function flowerColorsOf(productId) {
 // ──────────────────────────────────────────────────────────────────────────
 // 組資料
 
+// 台服還沒開放的，物品表裡沒有版本；沿用檔案裡原本標好的（patch-backfill 補的）
+const prevPatch = new Map(existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")).data.map((e) => [e.productId, e.patch]) : []);
 const entries = [];
-for (const [pid, t] of Object.entries(seeds)) {
+for (const [pid, t] of Object.entries({ ...UPSTREAM_MISSING, ...seeds })) {
   const productId = Number(pid);
   const seedId = SEED_OVERRIDE[productId] ?? t.seedItemId;
   const fl = flowerColorsOf(productId);
@@ -314,7 +323,7 @@ for (const [pid, t] of Object.entries(seeds)) {
     productSources: productSourceOf(productId),
     minion: minionOf(nameOf(productId)),
     useNote: USE_NOTE[productId] ?? null,
-    patch: patchOf(productId) ?? t.patch ?? null,
+    patch: patchOf(productId) ?? t.patch ?? prevPatch.get(productId) ?? null,
   });
 }
 entries.sort((a, b) => a.productId - b.productId);

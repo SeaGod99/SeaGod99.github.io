@@ -6,7 +6,7 @@
 //       造成釣場魚單顯示不齊（南鮮血濱遊戲內 10 條、本站只列 4 條）。
 //
 // 做法：
-//   1. 以本站已收釣場的遊戲魚單（FishingSpot.csv Item[0-9]）取聯集
+//   1. 以本站已收釣場的遊戲魚單（台服客戶端 FishingSpot，lib/fishing-spot-items.mjs）取聯集
 //   2. 找出不在 fishes.json 且 items.json 有台服名的魚（= 台服已開放的常駐魚）
 //   3. 英文名批次補自 XIVAPI Item sheet
 //   4. 以「無時間/天氣限制、無餌鏈資料」的基本欄位加入 fishes.json
@@ -20,29 +20,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fishItemsBySpot } from "./lib/fishing-spot-items.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
-const CSV_URL = "https://raw.githubusercontent.com/thewakingsands/ffxiv-datamining-cn/master/FishingSpot.csv";
-
-function parseCSVLine(line) {
-  const fields = [];
-  let cur = "", inQuote = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuote) {
-      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-      else if (ch === '"') inQuote = false;
-      else cur += ch;
-    } else {
-      if (ch === '"') inQuote = true;
-      else if (ch === ",") { fields.push(cur); cur = ""; }
-      else cur += ch;
-    }
-  }
-  fields.push(cur);
-  return fields;
-}
+const OFFLINE = process.argv.includes("--offline");
 
 async function main() {
   console.log("=== patch-fishing-common.mjs ===\n");
@@ -50,22 +32,14 @@ async function main() {
   const fishesDb = JSON.parse(await readFile(join(DATA_DIR, "fishes.json"), "utf8"));
   const spotsDb = JSON.parse(await readFile(join(DATA_DIR, "fishing-spots.json"), "utf8"));
   const itemsDb = JSON.parse(await readFile(join(DATA_DIR, "items.json"), "utf8"));
-  const itemName = new Map(itemsDb.data.map(i => [i.id, i.name]));
+  const itemName = new Map(itemsDb.data.map(i => [i.id, i.name])), itemPatch = new Map(itemsDb.data.map(i => [i.id, i.patch]));
   const haveFish = new Set(fishesDb.data.map(f => f.itemId));
   const ourSpotIds = new Set(spotsDb.data.map(s => s.id));
 
-  console.log("抓取 FishingSpot.csv…");
-  const csv = await (await fetch(CSV_URL)).text();
   const landFish = new Set();
-  for (const line of csv.split("\n").slice(3)) {
-    const f = parseCSVLine(line.trim());
-    if (f.length < 24) continue;
-    const spotId = parseInt(f[0]);
-    if (isNaN(spotId) || !ourSpotIds.has(spotId)) continue; // 只看本站已收釣場（排除出海等）
-    for (let c = 14; c <= 23; c++) {
-      const id = parseInt(f[c]);
-      if (!isNaN(id) && id > 0) landFish.add(id);
-    }
+  for (const [spotId, list] of await fishItemsBySpot({ offline: OFFLINE })) {
+    if (!ourSpotIds.has(spotId)) continue;              // 只看本站已收釣場（排除出海、宇宙探索等）
+    for (const id of list) landFish.add(id);
   }
 
   const missing = [...landFish].filter(id => !haveFish.has(id) && itemName.has(id)).sort((a, b) => a - b);
@@ -99,7 +73,7 @@ async function main() {
       intuitionLength: null, hookset: null, tug: null,
       bigFish: false, fishEyes: false, snagging: null, folklore: null,
       legendary: false,
-      patch: null,
+      patch: itemPatch.get(id) ?? null,
     });
   }
   fishesDb.data.sort((a, b) => a.itemId - b.itemId);

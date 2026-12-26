@@ -406,8 +406,7 @@
           }).join('');
         }).join('') + '</tbody></table></div></details>';
     });
-    /* 帶的是**部件本身**不是素材：市場頁製作清單上限 10 件，4 件部件的素材有四十多種會被截掉；
-       而市場頁的配方索引本來就收了部隊製作配方（recipes.json 的 jobId 0），部件放進去會自動展開成素材。 */
+    /* 帶的是**部件本身**不是素材：市場頁的配方索引本來就收了部隊製作配方（recipes.json 的 jobId 0），部件放進去會自動展開成素材。 */
     var built = parts.filter(function (p) { return FC.has(p.itemId); });
     var link = '../market/#craft=' + built.map(function (p) { return p.itemId + ':1'; }).join(',');
     body.innerHTML = html + (built.length

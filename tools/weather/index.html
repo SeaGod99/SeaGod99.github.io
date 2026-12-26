@@ -146,6 +146,7 @@
   <!-- 鬧鐘引擎（classic script，掛 window.ETAlarm）。下面的 type="module" 是延後執行的，順序天然成立。 -->
   <script src="../../assets/js/et-alarm.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/cross-links.js" defer></script>
   <script src="../../assets/js/official-terms.js"></script>
 </head>
 <body>
@@ -207,6 +208,7 @@
     <div id="unverified-notice" style="display:none;background:rgba(248,190,0,0.12);border:1px solid rgba(248,190,0,0.4);border-radius:7px;padding:9px 14px;font-size:13px;color:#f8be00;margin-bottom:14px;">
       ⚠️ 優雷卡天氣表為社群推測值（maps.json 無官方資料），可能不完全準確。如發現錯誤歡迎回報。
     </div>
+    <nav class="xl" id="zone-xl" data-xl="map" data-here="weather"></nav>
     <div class="sec-title">未來 24 個天氣時段</div>
     <div class="forecast-grid" id="forecast-grid"></div>
     <div class="search-panel">
@@ -507,6 +509,7 @@ function applyChainURL() {
 }
 
 function renderForecast() {
+  document.getElementById('zone-xl').setAttribute('data-id', curZone);
   const now = Date.now();
   const cur = periodStart(now);
   const grid = document.getElementById('forecast-grid');

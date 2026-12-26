@@ -47,7 +47,7 @@
   };
   var PAGE_SIZE = 60;                // 每頁筆數（結果總數不設上限）
   var MAX_DEPTH = 12;
-  var MAX_CRAFT_ITEMS = 10;          // 製作清單至多 10 件，避免合併樹狀圖過大
+  var MAX_CRAFT_ITEMS = 100;         // 製作清單至多幾件（2026-12-26 由 10 放寬；實測見知識庫 §4.132）
   // 向 Universalis 要幾筆在架明細。成本要「逐筆吃單」算（見 fillQuote），
   // 8 筆對動輒上百個的材料需求根本不夠——最便宜那幾筆常常各只有 1～3 個。
   var LISTINGS_CAP = 30;
@@ -200,6 +200,7 @@
 
   function isCrystal(id) { var it = itemById.get(id); return !!(it && it.category === '水晶'); }
   function getQty(id) { var c = craft.find(function (x) { return x.itemId === id; }); return c ? c.qty : 1; }
+  // 回 Promise<是否真的複製到>：沒複製到不可以打 ✓
   function copyName(name) {
     // clipboard API 失敗時退回 execCommand（非安全環境／遊戲內瀏覽器）
     function fallback() {
@@ -208,14 +209,44 @@
       ta.style.cssText = 'position:fixed;opacity:0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
       ta.remove();
+      return ok;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(name).catch(fallback);
-    } else {
-      fallback();
+      return navigator.clipboard.writeText(name).then(function () { return true; }, fallback);
     }
+    return Promise.resolve(fallback());
+  }
+
+  // 複製物品名稱的 ⧉ 鈕。列出物品名的地方都用這一顆（自採路線的在 route.js，class 相同）；
+  // 只複製名稱本身，不含數量與 HQ——貼進遊戲的市場板搜尋才找得到。
+  function copyBtn(name) {
+    return '<button type="button" class="copy-name" data-copy="' + esc(name) + '" title="複製名稱" aria-label="複製名稱：' + esc(name) + '">⧉</button>';
+  }
+  // 掛在 document 的捕獲階段：這顆鈕常放在「整塊可點」的卡片裡（搜尋結果、簡易清單、樹狀圖），
+  // 要趕在卡片自己的點擊之前攔下來，不然複製的同時會跳去看那件物品。
+  function wireCopyButtons() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-copy]');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var name = b.getAttribute('data-copy');
+      copyName(name).then(function (ok) {
+        var live = document.getElementById('copyLive');
+        b.textContent = ok ? '✓' : '✕';
+        b.title = ok ? '已複製' : '複製失敗，請手動選取名稱';
+        b.classList.toggle('done', ok); b.classList.toggle('fail', !ok);
+        if (live) live.textContent = ok ? '已複製：' + name : '複製失敗，請手動選取名稱';
+        clearTimeout(b._t);
+        // 退回的字寫死 ⧉：連點時不會把 ✓ 當成原本的字留在上面
+        b._t = setTimeout(function () {
+          b.textContent = '⧉'; b.title = '複製名稱'; b.classList.remove('done', 'fail');
+          if (live) live.textContent = '';
+        }, 1400);
+      });
+    }, true);
   }
 
   // 採買清單轉純文字。玩家實際是對著第二螢幕邊看邊買的，逐筆點「複製名稱」太慢；
@@ -225,13 +256,17 @@
     if (mode === 'world' && lastRouteGroups.length) {
       return head + '\n' + lastRouteGroups.map(function (e) {
         return '\n── ' + e[0] + '（' + fmt(e[1].sub) + ' G）──\n' +
-          e[1].items.map(function (r) { return r.name + ' ×' + r.qty; }).join('\n');
+          e[1].items.map(function (r) { return r.name + ' ×' + r.qty + (r.v ? '　' + vendorText(r.v) : ''); }).join('\n');
       }).join('\n');
     }
     var sum = lastBuyList.reduce(function (a, r) { return a + (r.sub || 0); }, 0);
     return head + '\n' + lastBuyList.map(function (r) {
-      return r.name + ' ×' + r.qty + '　' + (r.sub != null ? fmt(r.sub) + ' G' : '（無市價）');
+      return r.name + ' ×' + r.qty + '　' + (r.sub != null ? fmt(r.sub) + ' G' : '（無市價）') + (r.v ? '　' + vendorText(r.v) : '');
     }).join('\n') + '\n合計 ' + fmt(sum) + ' G';
+  }
+
+  function vendorText(v) {
+    return 'NPC 直購 ' + fmt(v.p) + ' G/個' + (v.n ? '（' + v.n + (v.m ? ' ＠' + v.m + (v.x != null ? ' ' + Number(v.x).toFixed(1) + ', ' + Number(v.y).toFixed(1) : '') : '') + '）' : '');
   }
 
   // ---- 延遲載入工具：promise 記憶化（背景預載與使用時同呼叫不重複抓取；失敗清空可重試）----
@@ -564,7 +599,7 @@
     return '<div class="result-card" data-id="' + it.id + '" title="點擊查看即時價格與在架明細">' +
       '<img class="item-icon" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
       '<div class="result-meta"><span class="result-name">' + esc(it.name) + '</span>' +
-      '<span class="result-cat">' + esc(it.category || '') + '</span>' + craftJobsLine(it.id) + '</div>' + tags +
+      '<span class="result-cat">' + esc(it.category || '') + '</span>' + craftJobsLine(it.id) + '</div>' + tags + copyBtn(it.name) +
       '</div>';
   }
 
@@ -923,7 +958,7 @@
     box.innerHTML =
       '<div class="detail-head">' +
       '<img class="item-icon" src="' + iconUrl(it) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
-      '<div><div class="detail-title">' + esc(it.name) + '</div>' +
+      '<div><div class="detail-title">' + esc(it.name) + ' ' + copyBtn(it.name) + '</div>' +
       '<div class="detail-sub">' + esc(it.category || '') + ' · 物品 #' + it.id + ' · 採購範圍：' + esc(scopeLabel()) + '</div>' +
       '<div class="detail-coll" id="dColl" hidden></div></div></div>' +
       simBtnHtml(id);
@@ -933,7 +968,7 @@
       /* 不可交易＝要自己去弄。站內好幾頁連到 ?item= 時刻意不限定可交易（10-03o：「市場頁會展開取得管道」），
          但這條路徑先前只印一行「無法交易」就結束，從那些連結點進來是空頁（節點視窗那條路徑才有接）。
          2026-11-23 補上：取得管道（預設展開）＋會用掉它的地方。 */
-      box.innerHTML += '<div id="dSrc"></div><div id="dUses"></div>' + qtyAddHtml(id);
+      box.innerHTML += '<div id="dSrc"></div><div id="dUses"></div>' + xlHtml(it) + qtyAddHtml(id);
       bindQtyAdd(box, id);
       renderSources($('#dSrc'), id);
       renderUses($('#dUses'), id, 'detail');
@@ -945,7 +980,7 @@
     if (currentDetailId !== id) return; // 期間切換了物品
     if (!M.ok) {
       box.innerHTML = box.innerHTML.replace(/<div class="loading"[^>]*>[^<]*<\/div>/, '') +
-        '<div class="error">暫時無法連線 Universalis，請稍後再試或按重新整理。</div><div id="dUses"></div>' + qtyAddHtml(id);
+        '<div class="error">暫時無法連線 Universalis，請稍後再試或按重新整理。</div><div id="dUses"></div>' + xlHtml(it) + qtyAddHtml(id);
       bindQtyAdd(box, id);
       renderUses($('#dUses'), id, 'detail');
       return;
@@ -954,7 +989,7 @@
     renderUpdateTime();
 
     box.innerHTML = box.innerHTML.replace(/<div class="loading"[^>]*>[^<]*<\/div>/, '') +
-      marketPanelHtml(id, M, 'd') + '<div id="dUses"></div>' + qtyAddHtml(id);
+      marketPanelHtml(id, M, 'd') + '<div id="dUses"></div>' + xlHtml(it) + qtyAddHtml(id);
     bindMarketPanel(box, id, M, 'd', function () { showDetail(id); });
     bindQtyAdd(box, id);
     renderUses($('#dUses'), id, 'detail');
@@ -1237,17 +1272,27 @@
   }
 
   // ===================== 製作清單 =====================
-  function addToCraft(id, qty) {
+  // 上限與「同一件就併起來」的規則只有這一份。回 'added'／'merged'，滿了回 ''
+  function putCraft(id, qty) {
     var ex = craft.find(function (c) { return c.itemId === id; });
-    if (ex) { ex.qty += qty; }
-    else {
-      if (craft.length >= MAX_CRAFT_ITEMS) {
-        notify('製作清單最多 ' + MAX_CRAFT_ITEMS + ' 件物品（避免樹狀圖過大）。\n請先移除部分項目，或另存後清空再加入。', 'err');
-        return;
-      }
-      craft.push({ itemId: id, qty: qty });
+    if (ex) { ex.qty += qty; return 'merged'; }
+    if (craft.length >= MAX_CRAFT_ITEMS) return '';
+    craft.push({ itemId: id, qty: qty });
+    return 'added';
+  }
+  function addToCraft(id, qty) {
+    if (!putCraft(id, qty)) {
+      notify('製作清單最多 ' + MAX_CRAFT_ITEMS + ' 件物品。\n請先移除部分項目，或另存後清空再加入。', 'err');
+      return;
     }
     saveDraft(); updateCraftCount(); renderCraft();
+  }
+  // 一次加很多件：全部加完才存檔、重畫一次。逐件呼叫 addToCraft() 的話每加一件就整頁重算、重新查價一次
+  function addManyToCraft(list) {
+    var r = { added: 0, merged: 0, left: 0 };
+    list.forEach(function (x) { r[putCraft(x.itemId, x.qty) || 'left']++; });
+    if (r.added || r.merged) { saveDraft(); updateCraftCount(); renderCraft(); }
+    return r;
   }
   /* ── 貼一份清單 ──────────────────────────────────────────────────────
      使用者從別處（配裝網站、攻略、朋友給的名單）複製一整段物品名貼進來。
@@ -1302,8 +1347,7 @@
     }
 
     ItemNames.lookupMany(rows.map(function (r) { return r.name; })).then(function (map) {
-      var added = 0, merged = 0, bad = [], full = false;
-      var before = craft.length;
+      var bad = [], list = [];
       rows.forEach(function (r) {
         var hit = map.get(r.name);
         // 查名表沒中時，直接拿原字串對本頁物品表（繁中名本來就對得上）
@@ -1311,21 +1355,19 @@
         if (hit && hit.tw) id = byName.get(ItemNames.normalizeName(hit.tw)) || null;
         if (id == null) id = byName.get(ItemNames.normalizeName(r.name)) || null;
         if (id == null) { bad.push(r.name); return; }
-        var existed = craft.some(function (c) { return c.itemId === id; });
-        if (!existed && craft.length >= MAX_CRAFT_ITEMS) { full = true; return; }
-        addToCraft(id, r.qty);
-        if (existed) merged++; else added++;
+        list.push({ itemId: id, qty: r.qty });
       });
+      var res = addManyToCraft(list);
       var msg = [];
-      if (added) msg.push('加入 ' + added + ' 件');
-      if (merged) msg.push('併入既有 ' + merged + ' 件');
-      if (full) msg.push('清單已滿（上限 ' + MAX_CRAFT_ITEMS + ' 件），其餘沒加');
+      if (res.added) msg.push('加入 ' + res.added + ' 件');
+      if (res.merged) msg.push('併入既有 ' + res.merged + ' 件');
+      if (res.left) msg.push('清單已滿（上限 ' + MAX_CRAFT_ITEMS + ' 件），還有 ' + res.left + ' 件沒加');
       /* **查不到的要逐行列出來。** 只說「有 N 件查不到」的話使用者不知道是哪幾行，
          也無從判斷是打錯字、台服未開放、還是本站沒收。 */
       if (bad.length) msg.push('<span class="paste-bad">查不到 ' + bad.length + ' 行：' +
         esc(bad.slice(0, 8).join('、')) + (bad.length > 8 ? ' 等' : '') + '</span>');
       hint.innerHTML = msg.join('　·　') || '沒有任何變化。';
-      if (craft.length !== before || merged) { notify('已加入製作清單', 'ok'); }
+      if (res.added || res.merged) { notify('已加入製作清單', 'ok'); }
     }).catch(function (e) {
       hint.textContent = '查名失敗：' + (e && e.message ? e.message : '不明錯誤');
     });
@@ -1590,7 +1632,7 @@
       : '';
     return '<div class="node-card ' + cls + '" data-node="' + n.id + '" title="點擊查看詳情與上下游配方">' +
       qtyBadge + del +
-      '<button class="node-copy" data-copy="' + esc(nm) + '" title="複製名稱">⧉</button>' +
+      '<button type="button" class="node-copy" data-copy="' + esc(nm) + '" title="複製名稱" aria-label="複製名稱：' + esc(nm) + '">⧉</button>' +
       '<img class="ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
       '<div class="nm" title="' + esc(nm) + '">' + esc(nm) + '</div>' + pr + ctrl + haveBtn +
       '</div>';
@@ -1636,6 +1678,8 @@
       '<label class="switch"><input type="checkbox" id="optHq"' + (hqProduct ? ' checked' : '') + '><span class="track"></span>成品用 HQ 價</label>' +
       // 「成品卡上可逐件覆寫」這種操作說明拿掉——那組 NQ/HQ 鈕就在畫面上，看得到就會按
       '<span class="note">' + esc(scopeLabel()) + ' · 上限 ' + MAX_CRAFT_ITEMS + ' 件 · 金額含 ' + pctTxt(taxBuy) + ' 買方稅</span>' +
+      // 清單長的時候總計會被推到很下面（100 件在手機上約 4 萬像素），給一條直達的路
+      (craft.length > 10 ? '<button type="button" class="btn" data-act="toSum">↓ 跳到總計與材料</button>' : '') +
       '</div>';
   }
 
@@ -2194,9 +2238,7 @@
          所以把「跟誰買、在哪、單價多少」攤開讓使用者自己判斷，不偷偷換數字。 */
       var vend = n.mode === 'buy' && n.need > 0 ? costViaVendor(n.id, n.need) : null;
       if (vend) {
-        sub += ' <span class="vendor-tip">🧍 NPC 直購 ' + fmt(vend.p) + ' G/個' +
-          (vend.n ? '（' + esc(vend.n) + (vend.m ? ' ＠' + esc(vend.m) + (vend.x != null ? ' ' + vend.x + ', ' + vend.y : '') : '') + '）' : '') +
-          (bq ? '，比市場板便宜' : '') + '</span>';
+        sub += ' <span class="vendor-tip">🧍 ' + esc(vendorText(vend)) + (bq ? '，比市場板便宜' : '') + '</span>';
       }
 
       var qtyCell = n.mode === 'have' ? '0' : ('<b>' + n.need + '</b>' + (n.have > 0 ? ' <span class="plan-of">/ ' + n.qty + '</span>' : ''));
@@ -2219,7 +2261,7 @@
         (recipesByItem.has(n.id) ? ' plan-mid' : '') + '" data-depth="' + r.depth + '">' +
         '<td><div class="plan-cell">' + guides + toggle +
           '<img class="plan-ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-          '<div class="plan-main"><div class="plan-nm"><span class="plan-node" data-node="' + n.id + '" role="button" tabindex="0" title="查看即時價格與上下游配方">' + esc(nm) + '</span>' + planBadge(n) + '</div>' +
+          '<div class="plan-main"><div class="plan-nm"><span class="plan-node" data-node="' + n.id + '" role="button" tabindex="0" title="查看即時價格與上下游配方">' + esc(nm) + '</span>' + copyBtn(nm) + planBadge(n) + '</div>' +
           '<div class="shop-use">' + sub + '</div></div></div></td>' +
         '<td class="num">' + qtyCell + '</td>' +
         '<td class="num got-cell"><input type="number" class="got-input" data-got="' + n.id + '" min="0" max="' + (total ? total.qty : n.qty) + '" value="' + stock + '" aria-label="' + esc(nm) + ' 手上已有的數量">' +
@@ -2286,8 +2328,12 @@
     })(mergedTop);
     var buyList = Array.from(buyAcc.entries()).map(function (e) {
       var it = itemById.get(e[0]);
+      var name = it ? it.name : '#' + e[0];
+      // 跟製作計畫同一條規則：NPC 賣得比市場板便宜就走 NPC，不然兩張表的總額對不起來
+      var v = costViaVendor(e[0], e[1]);
+      if (v) return { id: e[0], name: name, qty: e[1], q: null, v: v, unit: v.p, sub: v.p * e[1], hq: false };
       var q = quote(e[0], e[1]);
-      return { id: e[0], name: it ? it.name : '#' + e[0], qty: e[1], q: q,
+      return { id: e[0], name: name, qty: e[1], q: q,
         unit: q ? q.unit : null, sub: q ? q.total : null, hq: q && q.hqUsed === true };
     }).sort(byItemId);   // 同上：依 ID 固定排，重新查價不會整份洗牌
 
@@ -2297,42 +2343,52 @@
     var routeHtml = '';
     if (buyList.length) {
       var byWorld = new Map();
-      var addLine = function (w, name, qty, cost, hq) {
+      var NPC = '🧍 NPC 直購', NONE = '（查無市價）', OWN = '（自訂價）';
+      var addLine = function (w, name, qty, cost, hq, v) {
         if (!byWorld.has(w)) byWorld.set(w, { items: [], sub: 0 });
         var g = byWorld.get(w);
-        g.items.push({ name: name, qty: qty, sub: cost, hq: hq });
+        g.items.push({ name: name, qty: qty, sub: cost, hq: hq, v: v });
         if (cost != null) g.sub += cost;
       };
       buyList.forEach(function (r) {
-        if (!r.q) { addLine('（查無市價）', r.name, r.qty, null, false); return; }
-        if (!dc || !r.q.lines.length) { addLine(dc ? '（查無市價）' : scopeLabel(), r.name, r.qty, r.sub, r.hq); return; }
-        var per = new Map();
+        if (r.v) { addLine(NPC, r.name, r.qty, r.sub, false, r.v); return; }
+        if (!r.q) { addLine(NONE, r.name, r.qty, null, false); return; }
+        if (!dc || !r.q.lines.length) { addLine(dc ? OWN : scopeLabel(), r.name, r.qty, r.sub, r.hq); return; }
+        var per = new Map(), raw = 0;
         r.q.lines.forEach(function (l) {
           var w = l.w || scopeLabel();
           var g = per.get(w) || { qty: 0, cost: 0 };
           g.qty += l.q; g.cost += l.q * l.p; per.set(w, g);
+          raw += l.q * l.p;
         });
+        // 掛單是未稅價，製作計畫與總額都含買方稅——這裡一起含稅，兩張表才加得起來
+        per.forEach(function (g) { g.cost *= 1 + taxBuy; });
         // 掛單湊不滿而外推的餘量：掛在最後（最貴）那筆所在的伺服器，並在數量上補回
         var extra = r.qty - r.q.filled;
         if (extra > 0 && r.q.lines.length) {
           var lw = r.q.lines[r.q.lines.length - 1].w || scopeLabel();
-          var lg = per.get(lw); lg.qty += extra; lg.cost = lg.cost;
+          var lg = per.get(lw); lg.qty += extra; lg.cost += Math.max(0, r.sub - raw * (1 + taxBuy));
         }
         per.forEach(function (g, w) { addLine(w, r.name, g.qty, g.cost, r.hq); });
       });
-      var worlds = Array.from(byWorld.entries()).sort(function (a, b) { return b[1].sub - a[1].sub; });
+      // 伺服器照金額排，NPC、自訂價、查無市價排在後面；這幾張不是伺服器，不算進「要跑幾個」
+      var tail = function (w) { return w === NPC ? 1 : w === OWN ? 2 : w === NONE ? 3 : 0; };
+      var worlds = Array.from(byWorld.entries()).sort(function (a, b) { return tail(a[0]) - tail(b[0]) || b[1].sub - a[1].sub; });
+      var nWorld = worlds.filter(function (e) { return !tail(e[0]); }).length;
       routeHtml = '<div class="section-title toggle-row">採買彙總' +
-        (dc ? '（依伺服器 · 共 ' + worlds.length + ' 個伺服器）' : '（' + esc(scopeLabel()) + '）') +
+        (dc ? '（依伺服器 · 共 ' + nWorld + ' 個伺服器）' : '（' + esc(scopeLabel()) + '）') +
         '<span class="plan-bulk" style="margin-left:auto">' +
         '<button class="btn" data-copyplan="all">⧉ 複製全部</button>' +
         (dc ? '<button class="btn" data-copyplan="world">⧉ 依伺服器複製</button>' : '') +
         '</span></div>' +
-        (dc && worlds.length > 1 ? '<div class="note shop-hint">這份採買要跑 <b>' + worlds.length +
+        (dc && nWorld > 1 ? '<div class="note shop-hint">這份採買要跑 <b>' + nWorld +
           '</b> 個伺服器。只想跑一趟的話，看下面的「一站購足」比較。</div>' : '') +
         '<div class="route-grid">' + worlds.map(function (e) {
           return '<div class="route-card"><div class="route-head"><span class="tag world">' + esc(e[0]) + '</span><span class="route-sub">' + fmt(e[1].sub) + ' G</span></div>' +
             e[1].items.map(function (r) {
-              return '<div class="route-line"><span>' + esc(r.name) + ' ×' + r.qty + (r.hq ? ' <span class="hqb">HQ</span>' : '') + '</span><span>' + (r.sub != null ? fmt(r.sub) : '—') + '</span></div>';
+              return '<div class="route-line"><span class="rl-nm">' + esc(r.name) + ' ×' + r.qty + (r.hq ? ' <span class="hqb">HQ</span>' : '') +
+                '</span>' + copyBtn(r.name) + '<span class="rl-sub">' + (r.sub != null ? fmt(r.sub) : '—') + '</span>' +
+                (r.v ? '<span class="rl-src">' + esc(vendorText(r.v).replace('NPC 直購 ', '')) + '</span>' : '') + '</div>';
             }).join('') + '</div>';
         }).join('') + '</div>' +
         worldCompareHtml(trees);
@@ -2345,7 +2401,7 @@
     var saving = (T.buyAllOk && costOk && T.grandOptimal > 0) ? T.buyAll - T.grandOptimal : null;
     var stockNote = T.hasStock ? '（已扣除手上已有）' : '';
 
-    return '<div class="summary-card">' +
+    return '<div class="summary-card" id="craftSum" tabindex="-1">' +
       '<div class="summary-totals">' +
       stat('智慧製作總成本',
         costOk ? (fmt(T.grandOptimal) + ' <small>G</small>')
@@ -2393,6 +2449,9 @@
     function priceSub(id, mult) {
       var it = itemById.get(id);
       if (!it || !it.marketable) return '<span class="tag untradable">不可交易 · 需自行取得</span>';
+      // 原料合計是照 NPC 封頂算的，籌碼也要講同一個價錢
+      var v = costViaVendor(id, mult);
+      if (v) return '<span class="sr-price">' + fmt(v.p * mult) + ' G</span> <span class="vendor-tip" title="' + esc(vendorText(v)) + '">🧍 NPC' + (v.n ? '（' + esc(v.n) + '）' : '') + '</span>';
       var q = quote(id, mult);
       if (!q) return '<span class="sr-na">' + esc(scopeLabel()) + '查無在架</span>';
       var w = q.worlds.length ? q.worlds[0] : null;
@@ -2405,7 +2464,7 @@
       return '<div class="' + cls + '" data-simple="' + id + '" title="點擊查看即時價格與配方">' +
         '<img class="sr-ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
         '<div><div class="sr-nm">' + esc(name) + ' <span class="sr-sub">×' + qty + '</span></div>' +
-        '<div class="sr-sub">' + sub2 + '</div></div></div>';
+        '<div class="sr-sub">' + sub2 + '</div></div>' + copyBtn(name) + '</div>';
     }
 
     var rows = craft.map(function (c) {
@@ -2460,13 +2519,13 @@
     body.innerHTML =
       '<div class="modal-head">' +
       '<img class="ic" src="' + iconUrl(it) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
-      '<div class="t">' + esc(it.name) + '</div>' +
+      '<div class="t">' + esc(it.name) + ' ' + copyBtn(it.name) + '</div>' +
       '<button class="modal-close" data-nm="close" title="關閉">✕</button></div>' +
       '<div class="detail-sub" style="margin-bottom:10px">' + esc(it.category || '') + ' · 物品 #' + it.id + ' · 採購範圍：' + esc(scopeLabel()) + (isCrystal(id) ? ' · 水晶' : '') + craftJobsHtml(id) + '</div>' +
       simBtnHtml(id) +
       '<div id="nmMarket">' + (it.marketable ? '<div class="loading">查詢市場資料中…</div>' : '<div class="note">此物品無法在市場交易。</div>') + '</div>' +
       nmRecipeSection(id) +
-      '<div id="nmUses"></div>' +
+      '<div id="nmUses"></div>' + xlHtml(it) +
       '<div class="qty-add"><span class="note">加入製作清單：</span><input type="number" id="nmQty" min="1" value="1"><button class="btn primary" data-nm="add" data-id="' + id + '">＋ 加入</button></div>';
     bindFolds(body);
     renderUses($('#nmUses'), id, 'modal');   // 不等行情：用途與 Universalis 無關，查價失敗也要看得到
@@ -2582,6 +2641,8 @@
     return '<div class="src-row"><span class="src-d">' + main + '</span>' +
       (where ? '<span class="src-where">' + where + '</span>' : '') + '</div>';
   }
+  // 這件物品在站上其他頁（同外觀、數值比較、傢俱圖鑑、料理…），內容由 assets/js/cross-links.js 補
+  function xlHtml(it) { return '<nav class="xl" data-xl="item" data-id="' + it.id + '" data-name="' + esc(it.name) + '"></nav>'; }
   // ctx：'modal'（節點視窗，上面就有上下游配方區）或 'detail'（單品詳情，沒有配方區，要給一顆鈕開過去）
   async function renderUses(el, id, ctx) {
     if (!el || id === 1) return;
@@ -3099,7 +3160,7 @@
         return '<tr>' +
           '<td><div class="pf-name">' +
             '<img class="pf-ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-            '<div class="pf-nm"><span class="plan-node" data-node="' + r.id + '" role="button" tabindex="0" title="查看行情與配方">' + esc(r.name) + '</span>' +
+            '<div class="pf-nm"><span class="plan-node" data-node="' + r.id + '" role="button" tabindex="0" title="查看行情與配方">' + esc(r.name) + '</span>' + copyBtn(r.name) +
             (r.yield > 1 ? ' <span class="plan-of">×' + r.yield + '/輪</span>' : '') +
             (function () {
               /* **做不了 ≠ 利潤低**。等級或精度不到配方的硬門檻時，這一列按下去也做不出來，
@@ -3171,10 +3232,10 @@
     if (!l.items.length) return '<div class="note">這份清單是空的。</div>';
     return '<div class="sl-items">' + l.items.map(function (c) {
       var nm = listItemName(c);
-      return '<button type="button" class="sl-item" data-goto="' + c.itemId + '" title="查看「' + esc(nm) + '」的市價">' +
+      return '<div class="sl-cell"><button type="button" class="sl-item" data-goto="' + c.itemId + '" title="查看「' + esc(nm) + '」的市價">' +
         '<img class="sl-ic" src="' + iconUrl(itemById.get(c.itemId)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
         '<span class="sl-inm">' + esc(nm) + '</span>' +
-        '<span class="sl-qty">×' + c.qty + '</span></button>';
+        '<span class="sl-qty">×' + c.qty + '</span></button>' + copyBtn(nm) + '</div>';
     }).join('') + '</div>';
   }
 
@@ -3374,7 +3435,7 @@
         '<td>' + esc(r.srcName) + '</td>' +
         '<td>' + esc(r.collName) + '</td>' +
         '<td>' + (r.icon ? '<img class="ic" src="' + esc(ICON_CDN + r.icon) + '" alt="" loading="lazy">' : '') +
-          '<a href="#item=' + r.id + '" data-cgitem="' + r.id + '">' + esc(r.name) + '</a></td>' +
+          '<a href="#item=' + r.id + '" data-cgitem="' + r.id + '">' + esc(r.name) + '</a> ' + copyBtn(r.name) + '</td>' +
         '<td class="num">' + (r.price != null ? fmt(r.price) + (r.world ? ' <span class="dim">' + esc(r.world) + '</span>' : '') : '<span class="dim">無人在賣</span>') + '</td>' +
         '<td class="num">' + (r.avg != null ? fmt(r.avg) : '<span class="dim">—</span>') + '</td>' +
         '<td class="num dim">' + (Math.round(r.vel * 10) / 10) + '</td>' +
@@ -3502,7 +3563,7 @@
       /* `#craft=<id>:<數量>,<id>:<數量>…`：從別的頁面帶一份材料清單過來。
          園藝頁與製作模擬器算得出「要做這個得先湊哪些東西」，但使用者拿到清單之後
          還得一件一件搜進來，這條就是把那一步接起來。
-         逐件走既有的 addToCraft()（含 MAX_CRAFT_ITEMS 上限與合併同物品），
+         走 addManyToCraft()（MAX_CRAFT_ITEMS 上限與合併同物品都在 putCraft()），
          **不另外寫一套**——上限與去重的規則只能有一份。 */
       var mCraft = h.match(/^#craft=(.+)$/) || [null, new URLSearchParams(location.search).get('craft')];
       if (mCraft[1]) {
@@ -3652,12 +3713,23 @@
       $('#pasteText').addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); importPasted(); }
       });
+      // 名稱翻譯頁「全部帶去市場查價」帶來的清單：先填好，讓人看過再按（用一次就清掉，重新整理不會再冒出來）
+      try {
+        var brought = sessionStorage.getItem('ffxiv_market_paste');
+        if (brought) {
+          sessionStorage.removeItem('ffxiv_market_paste');
+          $('#pasteText').value = brought; $('#pasteBox').open = true;
+          $('#pasteHint').textContent = '從名稱翻譯帶來 ' + parsePasteLines(brought).length + ' 件，按「查名並加入清單」就會一起查價。';
+        }
+      } catch (e) { /* 不給用 sessionStorage：當作沒帶 */ }
     }
 
     // 匯出 / 匯入
     $('#exportBtn').addEventListener('click', exportLists);
     $('#importBtn').addEventListener('click', function () { $('#importFile').click(); });
     $('#importFile').addEventListener('change', function (e) { if (e.target.files[0]) importLists(e.target.files[0]); e.target.value = ''; });
+
+    wireCopyButtons();
 
     // 製作清單：事件委派（點節點 / 數量 / 複製 / 動作 / 選項切換）
     var cb = $('#craftBody');
@@ -3669,8 +3741,6 @@
         route.mod.handle(rt, route.r, route.ctx, { win: window, notify: notify, openMap: openRouteMap, copy: function (t) { copyName(t); } });
         return;
       }
-      var copy = e.target.closest('.node-copy');
-      if (copy) { copyName(copy.getAttribute('data-copy')); var o = copy.textContent; copy.textContent = '✓'; setTimeout(function () { copy.textContent = o; }, 900); return; }
       // 「✓ 我有了」：一次補滿該物品在計畫裡**所有分支**的剩餘需求（同一料被兩個成品用到
       // 也一起解決）；已經滿足時再按一次歸零。之後整份計畫重算——子樹會整段消失。
       var gall = e.target.closest('[data-gotall], [data-have]');
@@ -3684,9 +3754,11 @@
       }
       var cp = e.target.closest('[data-copyplan]');
       if (cp) {
-        copyName(planText(cp.getAttribute('data-copyplan')));
-        var ot = cp.textContent; cp.textContent = '✓ 已複製';
-        setTimeout(function () { cp.textContent = ot; }, 1400);
+        var ot = cp.getAttribute('data-copyplan') === 'world' ? '⧉ 依伺服器複製' : '⧉ 複製全部';
+        copyName(planText(cp.getAttribute('data-copyplan'))).then(function (ok) {
+          cp.textContent = ok ? '✓ 已複製' : '✕ 複製失敗';
+          setTimeout(function () { cp.textContent = ot; }, 1400);
+        });
         return;
       }
       var hqo = e.target.closest('[data-hqo]');
@@ -3719,6 +3791,7 @@
         else if (a === 'dec') setQty(id, getQty(id) - 1);
         else if (a === 'del') removeFromCraft(id);
         else if (a === 'worldcmp') computeWorldCompare();
+        else if (a === 'toSum') { var sum = $('#craftSum') || $('#simpleSummary'); if (sum) { sum.scrollIntoView({ block: 'start' }); sum.focus({ preventScroll: true }); } }
         else if (a === 'saveAs') saveAsList();
         else if (a === 'clear') {
           askConfirm('確定清空目前的製作清單？（已儲存的清單不受影響，「已有」的標記將一併重設）', true).then(function (ok) {
@@ -3811,11 +3884,10 @@
         var pq = pendingHash.q;
         // 先加進清單再切分頁：navTo 會 render，順序顛倒的話第一次畫出來是空的
         if (pendingHash.craftAdd) {
-          var skipped = 0;
-          pendingHash.craftAdd.forEach(function (x) {
-            if (!itemById.get(x.itemId)) { skipped++; return; }   // 台服未開放或 id 打錯，安靜略過
-            addToCraft(x.itemId, x.qty);
-          });
+          var known = pendingHash.craftAdd.filter(function (x) { return itemById.get(x.itemId); });   // 台服未開放或 id 打錯，安靜略過
+          var skipped = pendingHash.craftAdd.length - known.length;
+          var over = addManyToCraft(known).left;
+          if (over) notify('製作清單最多 ' + MAX_CRAFT_ITEMS + ' 件，還有 ' + over + ' 件沒加進來。', 'err');
           if (skipped) notify('帶進來的清單有 ' + skipped + ' 件在本站查不到（台服未開放或 id 有誤），已略過。', 'warn');
         }
         navTo({ tab: pendingHash.tab, detail: pendingHash.detail, node: pendingHash.node });

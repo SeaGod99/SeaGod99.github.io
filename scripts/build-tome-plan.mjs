@@ -1,10 +1,10 @@
 // build-tome-plan.mjs — 產生 data/tome-plan.json（神典石兌換計畫，給 /tools/tome-plan/）
 //
-// ⚠ 商店直接讀**台服客戶端** SpecialShop，不走 scripts/lib/shops.mjs（Teamcraft）。
+// 商店直接讀**台服客戶端** SpecialShop（這頁還要每件的解鎖任務，共用的 lib/shops.mjs 不帶；兩邊的價錢由回歸互相核對）。
 //   付神典石的欄位存的不是道具 id，是代號：1＝詩學、2＝現在沒有上限的、3＝現在每週有上限的，
-//   哪一個代號是哪一種神典石要看同一版客戶端的 TomestonesItem。Teamcraft 的 shops.json 是用國際服
-//   比較新的版本解的，代號 2 會變成數理、3 會變成台服還沒有的下一種（2026-12-26 量到，知識庫 §4.128）。
-//   代號只在 UseCurrencyType＝2 或 4 的時候是神典石；秦娜娜的工票店也是 4，付的卻是工匠票據，靠店名排除。
+//   哪一個代號是哪一種神典石要看同一版客戶端的 TomestonesItem（知識庫 §4.128）。
+//   代號在 UseCurrencyType＝2 或 4 的時候是神典石；秦娜娜的工票店也是 4，付的卻是工匠票據，靠店名排除。
+//   UseCurrencyType＝16（羅薇娜商會）裡只有代號 1 是神典石（詩學），2、4 是工票。
 // 只收「客戶端裡真的有 NPC 開著」的店：ENpcBase → 店，中間可能隔 TopicSelect／PreHandler／CustomTalk。
 // 副本給的量：InstanceContent 的 BossCurrencyA–C ＋ FinalBossCurrencyA–C（A＝詩學、B＝天道、C＝數理）。
 // 隨機任務的每日加成讀 data/roulettes.json。
@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { loadTcSheet } from "./lib/tc-datamining.mjs";
+import { loadShopKeepers } from "./lib/shop-keepers.mjs";
 import { isTw } from "./lib/tw-text.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,9 +27,8 @@ const argv = process.argv.slice(2), offline = argv.includes("--offline"), die = 
 const load = (n, require) => loadTcSheet(n, { offline, require, keepUnnamed: true });
 const icon = (s) => +(/(\d{6})(?:_hr1)?\.\w+$/.exec(s || "") || [0, 0])[1];
 
-const [shops, topics, pres, enpcs, talks, tomeItems, tomes, itemRows, inst, cfc] = await Promise.all([
+const [shops, tomeItems, tomes, itemRows, inst, cfc] = await Promise.all([
   load("SpecialShop", ["Name", "Item{Receive}[0][0]", "Count{Receive}[0][0]", "Item{Cost}[0][0]", "Count{Cost}[0][0]", "Quest{Item}[0]", "Quest{Unlock}", "UseCurrencyType"]),
-  load("TopicSelect", ["Shop[0]"]), load("PreHandler", ["Target"]), load("ENpcBase", ["ENpcData[0]"]), load("CustomTalk", ["Name"]),
   load("TomestonesItem", ["Item", "Tomestones"]), load("Tomestones", ["WeeklyLimit"]), load("Item", ["StackSize"]),
   load("InstanceContent", ["BossCurrencyA[0]", "FinalBossCurrencyA", "FinalBossCurrencyC"]), load("ContentFinderCondition", ["Content", "ContentLinkType"]),
 ]);
@@ -45,31 +45,27 @@ const TOME = [1, 2, 3].map((code) => {
 if (TOME.filter((t) => t.week).length !== 1 || !TOME[2].week) die("每週有上限的應該剛好一種，而且是代號 3");
 
 // ── 哪些店真的有 NPC 開 ───────────────────────────
-const ids = { s: new Set(shops.map((r) => r.id)), t: new Set(topics.map((r) => r.id)), p: new Set(pres.map((r) => r.id)), c: new Set(talks.map((r) => r.id)) };
-const up = new Map(), link = (child, parent) => (up.get(child) || up.set(child, new Set()).get(child)).add(parent), nums = (r) => new Set(Object.values(r).map(Number));
-for (const r of topics) for (const v of nums(r)) if (v !== r.id && (ids.s.has(v) || ids.p.has(v))) link(v, r.id);
-for (const r of pres) for (const v of nums(r)) if (v !== r.id && (ids.s.has(v) || ids.t.has(v))) link(v, r.id);
-for (const r of talks) for (const v of nums(r)) if (v !== r.id && (ids.s.has(v) || ids.t.has(v) || ids.p.has(v))) link(v, r.id);
-const byHandler = new Map();
-for (const r of enpcs) for (const v of nums(r)) if (ids.s.has(v) || ids.t.has(v) || ids.p.has(v) || ids.c.has(v)) (byHandler.get(v) || byHandler.set(v, []).get(v)).push(r.id);
-const keepers = (id, seen = new Set()) => (seen.has(id) ? [] : (seen.add(id), [...(byHandler.get(id) || []), ...[...(up.get(id) || [])].flatMap((p) => keepers(p, seen))]));
+const K = await loadShopKeepers({ offline, shopIds: new Set(shops.map((r) => r.id)) }), keepers = (id) => K.of(id);
 
 // ── 職業 ──────────────────────────────────────────
 const look = J("look-alikes.json"), cls = new Map(); { let id = 0; look.id.forEach((d, i) => { id += d; cls.set(id, [look.class[i], look.level[i]]); }); }
 const quests = new Map(J("quests/_index.json").data.map((q) => [Array.isArray(q) ? q[0] : q.id, Array.isArray(q) ? q[1] : q.name]));
 
-const item = {}, usedCls = [], clsAt = new Map(), outShops = [], goods = [], lost = { npc: 0, name: 0 }, wrong = [], needQ = {};
+const item = {}, usedCls = [], clsAt = new Map(), outShops = [], goods = [], lost = { npc: 0, name: 0, dup: 0 }, wrong = [], needQ = {};
 const useItem = (id) => {
   if (item[id]) return true; const x = site.get(id), n = nameOf(id); if (!n) return false;
   const c = cls.get(id); let k = -1; if (c) { if (!clsAt.has(c[0])) { clsAt.set(c[0], usedCls.length); usedCls.push(look.classes[c[0]]); } k = clsAt.get(c[0]); }
   item[id] = [n, icon(x.icon), x.ilvl || 0, c ? c[1] : 0, k, x.category]; return true;
 };
-for (const r of shops) {
-  if (!/^[24]$/.test(r.UseCurrencyType) || /票/.test(r.Name) || /測試/.test(r.Name)) continue;
+// 羅薇娜商會（16）賣的有一大半別的店也有、價錢相同：放在後面做，別的店已經有的就不重複列
+const listed = new Set(), sigOf = (t, c, give, extra) => [t, c, give.join("+"), extra.join("+")].join("|");
+for (const r of [...shops].sort((a, b) => (a.UseCurrencyType === "16") - (b.UseCurrencyType === "16"))) {
+  const scrip = r.UseCurrencyType === "16";
+  if (!(scrip || /^[24]$/.test(r.UseCurrencyType)) || /票/.test(r.Name) || /測試/.test(r.Name)) continue;
   const list = [];
   for (let i = 0; i < 60; i++) {
     const cost = [0, 1, 2].map((j) => [+r[`Item{Cost}[${i}][${j}]`], +r[`Count{Cost}[${i}][${j}]`]]).filter((x) => x[0] && x[1]), give = [0, 1].map((j) => [+r[`Item{Receive}[${i}][${j}]`], +r[`Count{Receive}[${i}][${j}]`] || 1]).filter((x) => x[0]);
-    const t = cost.filter((c) => c[0] <= 3); if (!give.length || !t.length) continue;
+    const t = cost.filter((c) => (scrip ? c[0] === 1 : c[0] <= 3)); if (scrip && cost.some((c) => c[0] > 1 && c[0] < 8)) continue; if (!give.length || !t.length) continue;
     if (t.length > 1) die("一次付兩種神典石：" + r.id);
     list.push([give, t[0][0] - 1, t[0][1], cost.filter((c) => c[0] > 3), +r[`Quest{Item}[${i}]`] || +r["Quest{Unlock}"] || 0]);
   }
@@ -80,6 +76,7 @@ for (const r of shops) {
   const said = TOME.findIndex((t) => (r.Name || "").startsWith(t.name)); if (said >= 0 && list.some((g) => g[1] !== said)) wrong.push(r.Name);
   const at = outShops.length; let n = 0;
   for (const [give, t, c, extra, q] of list) {
+    const sig = sigOf(t, c, give, extra); if (scrip && listed.has(sig)) { lost.dup++; continue; } listed.add(sig);
     if (![...give, ...extra].every((x) => useItem(x[0]))) { lost.name++; continue; }
     if (q) { const qn = quests.get(q); if (!qn) die("找不到任務 " + q); needQ[q] = qn; }
     if (c > TOME[t].max) die("一次要付的比持有上限多：" + r.id);
@@ -105,7 +102,7 @@ const out = {
 };
 const s = JSON.stringify(out);
 for (const [i, t] of TOME.entries()) { const g = goods.filter((x) => x[1] === i); console.log(`${t.name}（每週 ${t.week || "沒有上限"}、最多持有 ${t.max}）：${g.length} 種，${new Set(g.map((x) => x[0])).size} 間店`); }
-console.log(`沒有 NPC 開的店 ${lost.npc} 間（舊版本的），沒有台服名的 ${lost.name} 種；隨機任務 ${roulettes.length}，給神典石的副本 ${Object.keys(duty).length}；${(s.length / 1024).toFixed(0)} KB，gzip ${(gzipSync(s).length / 1024).toFixed(0)} KB`);
+console.log(`沒有 NPC 開的店 ${lost.npc} 間（舊版本的），沒有台服名的 ${lost.name} 種，別的店已經有而不重複列的 ${lost.dup} 種；隨機任務 ${roulettes.length}，給神典石的副本 ${Object.keys(duty).length}；${(s.length / 1024).toFixed(0)} KB，gzip ${(gzipSync(s).length / 1024).toFixed(0)} KB`);
 console.log("隨機任務的數理：" + roulettes.map((r) => r[1] + " " + r[4][2].join("～")).join("、"));
 if (goods.length < 1200 || !goods.some((g) => g[1] === 2)) die("件數不對");
 if (argv.includes("--apply")) { writeFileSync(join(ROOT, "data/tome-plan.json"), s); console.log("✓ 寫入 data/tome-plan.json"); } else console.log("（dry-run，加 --apply 寫入）");

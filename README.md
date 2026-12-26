@@ -13,10 +13,10 @@
 | ⛅ 艾歐澤亞天氣預報 | `/tools/weather/` | 即時天氣、多地圖概覽、目標天氣搜尋與天氣鏈搜尋 |
 | ⏱️ 現在能做什麼 | `/tools/now/` | 標記過的目標魚、追蹤節點、⭐ 追蹤的無人島動物與未完成限時探索筆記的時間窗聯集，依開窗中／快開了／稍後排 |
 | 🧭 地圖待辦 | `/tools/zone/` | 一張圖還缺什麼：風脈泉、探索筆記、討伐筆記、幻卡對戰、採集與釣魚，附底圖圖釘與座標，可直接打勾（與各追蹤頁同一份進度） |
-| 📖 天書奇談計算器 | `/tools/wondrous-tails/` | Monte Carlo 模擬連線機率，建議保留或重貼 |
+| 📖 天書奇談計算器 | `/tools/wondrous-tails/` | 貼滿 9 個印花時能連成幾條故事線（精確列舉），以及現在該不該花 2 點奇想點「重新貼」 |
 | 🎰 仙人微彩計算機 | `/tools/cactpot/` | 期望值分析，建議最佳翻牌與選線策略 |
 | ⛏️ 限時採集節點查詢 | `/tools/gathering/` | 傳說／稀有採集點開放時間、座標與職業，依 ET 即時更新 |
-| 🦊 幻巧戰助手 | `/tools/faux-hollows/` | 內建 16 盤形×252 擺法資料庫，自動辨識盤形、計算劍／箱／狐機率與建議翻格 |
+| 🦊 幻巧拼圖助手 | `/tools/faux-hollows/` | 內建 16 盤形×252 擺法資料庫，自動辨識盤形、計算劍／箱／狐機率與建議翻格 |
 | 👗 時尚品鑑推薦 | `/tools/fashion-report/` | 本週 80／100 分配裝建議，週更主題 |
 | 🐎 坐騎收藏追蹤 | `/collections/mounts/` | 316 隻台服已開放坐騎，取得來源查詢、版本篩選、追蹤擁有進度 |
 | 🐣 寵物收藏追蹤 | `/minions/` | 取得來源查詢、篩選搜尋、追蹤擁有進度 |
@@ -62,7 +62,7 @@
 | 📘 技能辭典 | `/tools/action-codex/` | 玩家技能、特性與狀態的台服官方名稱與說明，可依職業／等級／PvE・PvP 篩選 |
 | 🗺️ 主線進度 | `/tools/msq/` | 搜尋目前做到的主線任務，算出本章與各資料片還剩幾個 |
 | 🎖️ 貨幣變現排行 | `/tools/gc-exchange/` | 49 種貨幣（軍票／詩學與數理神典石／巧手與大地各色票／狼印戰績／雙色寶石／狩獵戰利品／新月島的力之魔石…）的兌換品即時市價，換算每單位變現 gil |
-| 🗺️ 藏寶圖採集點查詢 | `/tools/treasure-maps/` | 陳舊的地圖 G1～G17 各等級挖寶位置，地圖標點＋座標、組隊寶物庫標示 |
+| 🗺️ 藏寶圖採集點查詢 | `/tools/treasure-maps/` | 陳舊的地圖 G1～G18 與神秘地圖、隱藏地圖、索恩朝時代的地圖、綠圖的挖寶位置，地圖標點＋座標、標示會不會出現傳送魔紋 |
 | 🗡️ 討伐筆記追蹤 | `/collections/hunting-log/` | 9 職業＋3 大國防聯軍共 540 條討伐項目，附出沒地與座標，追蹤已討伐進度 |
 | 🧳 雇員探險收益排行 | `/tools/ventures/` | 969 個探險依等級與識別力算每趟可變現 gil，標出再加幾點會跳數量檔 |
 | 🎃 季節活動商店 | `/tools/seasonal-shop/` | 報酬管理人可用金幣買回的 307 件過往活動裝備，以及 47 種活動貨幣能換什麼 |
@@ -112,7 +112,7 @@
 | [thewakingsands/ffxiv-datamining-cn](https://github.com/thewakingsands/ffxiv-datamining-cn) | 中文物品名稱（簡中 + OpenCC 轉繁） | 社群 datamining |
 | [ffxivcollect](https://ffxivcollect.com) | 收藏品 patch、取得來源（坐騎/寵物/表情/鳥鞍/樂譜） | 公開 API；來源文字為英文，無簡中 locale |
 | [consolegameswiki](https://ffxiv.consolegameswiki.com) | 青魔法習得來源（圖騰兌換條件等） | 人工查證 |
-| [JoshuaEN/ffxiv-faux-hollows](https://github.com/JoshuaEN/ffxiv-faux-hollows) | 幻巧戰 16 盤形×252 擺法社群資料 | 內嵌於 `/tools/faux-hollows/`，非執行期依賴 |
+| [JoshuaEN/ffxiv-faux-hollows](https://github.com/JoshuaEN/ffxiv-faux-hollows) | 幻巧拼圖 16 盤形×252 擺法社群資料 | 內嵌於 `/tools/faux-hollows/`，非執行期依賴 |
 
 繁中物品名稱以 `tw-items.msgpack`（台服官方譯名）為準，找不到對應名稱視為台服未開放，前端直接隱藏，不使用簡中/英文名稱替代。
 

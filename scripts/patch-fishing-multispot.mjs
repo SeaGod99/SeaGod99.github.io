@@ -4,7 +4,7 @@
 // 問題：fish-tracker 來源的 fish.location 只有一個代表釣點，
 //       但遊戲內許多魚可在多個釣場釣到（FishingSpot sheet 每釣場有完整 Item[0-9] 魚單）。
 //
-// 做法：抓 ffxiv-datamining-cn 的 FishingSpot.csv（Item[0-9] = 該釣場魚單），
+// 做法：讀台服客戶端 FishingSpot（lib/fishing-spot-items.mjs；Item[0-9] = 該釣場魚單），
 //   1. fishes.json 每條魚新增 spots[]（所有可釣釣場 id，主釣場排最前）
 //   2. spotId 為 null 的魚回填主釣場（取第一個有座標的釣場）
 //   3. fishing-spots.json 的 fishes[] 以遊戲魚單補完整（僅保留 fishes.json 有的魚）
@@ -14,31 +14,13 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fishItemsBySpot } from "./lib/fishing-spot-items.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
 const SPOTS_FILE = join(DATA_DIR, "fishing-spots.json");
 const FISHES_FILE = join(DATA_DIR, "fishes.json");
-const CSV_URL = "https://raw.githubusercontent.com/thewakingsands/ffxiv-datamining-cn/master/FishingSpot.csv";
-
-function parseCSVLine(line) {
-  const fields = [];
-  let cur = "", inQuote = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuote) {
-      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-      else if (ch === '"') inQuote = false;
-      else cur += ch;
-    } else {
-      if (ch === '"') inQuote = true;
-      else if (ch === ",") { fields.push(cur); cur = ""; }
-      else cur += ch;
-    }
-  }
-  fields.push(cur);
-  return fields;
-}
+const OFFLINE = process.argv.includes("--offline");
 
 async function main() {
   console.log("=== patch-fishing-multispot.mjs ===\n");
@@ -48,22 +30,7 @@ async function main() {
   const spotById = new Map(spotsDb.data.map(s => [s.id, s]));
   const fishIds = new Set(fishesDb.data.map(f => f.itemId));
 
-  console.log(`抓取 FishingSpot.csv…`);
-  const csv = await (await fetch(CSV_URL)).text();
-  // 欄位：14-23 = Item[0]..Item[9]（該釣場魚單）
-  const gameSpotItems = new Map(); // spotId -> [itemId]
-  for (const line of csv.split("\n").slice(3)) {
-    const f = parseCSVLine(line.trim());
-    if (f.length < 24) continue;
-    const spotId = parseInt(f[0]);
-    if (isNaN(spotId)) continue;
-    const items = [];
-    for (let c = 14; c <= 23; c++) {
-      const id = parseInt(f[c]);
-      if (!isNaN(id) && id > 0) items.push(id);
-    }
-    if (items.length) gameSpotItems.set(spotId, items);
-  }
+  const gameSpotItems = await fishItemsBySpot({ offline: OFFLINE });   // spotId -> [itemId]
   console.log(`  遊戲魚單：${gameSpotItems.size} 個釣場\n`);
 
   // 反查：itemId -> [spotId]（僅限 fishing-spots.json 收錄的釣場）
@@ -112,9 +79,9 @@ async function main() {
 
   const now = new Date().toISOString().slice(0, 10);
   spotsDb.updated = now;
-  spotsDb.source = "fish-tracker+items+FishingSpot.csv";
+  spotsDb.source = "fish-tracker+items+台服客戶端 FishingSpot+SpearfishingNotebook+twPlaces";
   fishesDb.updated = now;
-  fishesDb.source = "fish-tracker+items+FishingSpot.csv";
+  fishesDb.source = "fish-tracker+items+台服客戶端 FishingSpot+SpearfishingNotebook";
 
   await writeFile(SPOTS_FILE, JSON.stringify(spotsDb, null, 2));
   await writeFile(FISHES_FILE, JSON.stringify(fishesDb, null, 2));

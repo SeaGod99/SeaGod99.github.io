@@ -204,8 +204,8 @@ export function mountZone(host, o) {
         (col ? '<span class="z-treg">' + esc(col) + '</span>' : '') +
         '<span class="z-step"><button type="button" data-step="-1"' + (i ? '' : ' disabled') + ' aria-label="上一張地圖">‹</button>' +
         '<button type="button" data-step="1"' + (i < zones.length - 1 ? '' : ' disabled') + ' aria-label="下一張地圖">›</button></span></div>' +
-      '<div class="z-info"><span class="z-wx" data-wx></span><span data-shop></span>' +
-        (m.type === 'field' ? '<a href="' + base + 'tools/hunts/?m=' + m.id + '">狩獵目標的出現點</a>' : '') + '</div>' +   // 野外 47 張圖都有（validate-hunts 驗）
+      '<div class="z-info"><span class="z-wx" data-wx></span><span data-shop></span></div>' +
+      '<nav class="xl" data-xl="map" data-id="' + m.id + '" data-here="zone shops"></nav>' +   // 同一張圖的狩獵、FATE、小地名、天氣（cross-links.js 補內容）；商店上面那行已經有，還帶收藏缺口
       '<div class="z-cols"><div class="z-mapcol"><div class="z-canvas"><div class="z-pins"></div></div></div><div class="z-rows"></div></div>';
     const img = doc.createElement('img');
     img.alt = m.name + '的地圖'; img.width = 1024; img.height = 1024;

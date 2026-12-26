@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { xiv } from "./lib/xivapi.mjs";
 import { isTw, isTranslated } from "./lib/tw-text.mjs";
-import { preferClient, logStats } from "./lib/client-names.mjs";
+import { officialDots, preferClient, logStats } from "./lib/client-names.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -93,7 +93,7 @@ function dedupe(s) {
 function twDesc(tbl, id) {
   const raw = tbl[id];
   const v = raw && (typeof raw.tw === "string" ? raw.tw : (raw.name && raw.name.tw));
-  const c = dedupe(clean(v));
+  const c = officialDots(dedupe(clean(v)));   // 說明裡引用的技能名也用官方的「・」
   return c && isTranslated(c) ? c : null;
 }
 

@@ -84,6 +84,7 @@
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/cross-links.js" defer></script>
 </head>
 <body>
 <div class="tool-header">
@@ -209,7 +210,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (d.t) out.push('<div class="q-line"><b>需交付物品</b>' +
       itemList(d.t.map(function (x) { return [x[0], x[1], 1, x[2]]; })) +
       '<span class="q-hint">（數量以遊戲內任務說明為準）</span></div>');
-    return out.length ? out.join('') : '<div class="q-none">這個任務沒有可顯示的接取點、前置或物品報酬。</div>';
+    return (out.length ? out.join('') : '<div class="q-none">這個任務沒有可顯示的接取點、前置或物品報酬。</div>') +
+      '<nav class="xl" data-xl="quest" data-id="' + r[0] + '" data-name="' + esc(r[1]) + '"></nav>';
   }
 
   function fill(det) {
@@ -278,8 +280,9 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       return;
     }
     var flag = ev.target.closest('.q-flag');
-    if (flag && navigator.clipboard) {
-      navigator.clipboard.writeText(flag.dataset.flag).then(function () {
+    if (flag) {
+      window.SGT_copy(flag.dataset.flag).then(function (ok) {
+        if (!ok) return;
         var old = flag.innerHTML;
         flag.innerHTML = '✓ 已複製'; flag.classList.add('copied');
         setTimeout(function () { flag.innerHTML = old; flag.classList.remove('copied'); }, 1400);

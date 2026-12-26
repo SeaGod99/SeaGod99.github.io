@@ -252,7 +252,7 @@
     var n = DB.npcs[l.at], xy = 'X ' + n[3].toFixed(1) + ' Y ' + n[4].toFixed(1);
     return '<button type="button" class="at" data-at="' + l.at + '" title="' + xy + '，按一下看地圖">&#x1F4CD; ' + esc(n[2]) + '　' + esc(n[0]) + (full ? '（' + xy + '）' : '') + '</button>';
   }
-  // 帶去市場頁：既有的 #craft= 連結（docs/deep-links.md §2.2）。那邊一次最多收 10 件
+  // 帶去市場頁：既有的 #craft= 連結（docs/deep-links.md §2.2）。那邊一次最多收 100 件
   function toMarket(items, view) {
     return '../market/' + (view ? '?view=' + view : '') + '#craft=' + items.map(function (t) { return t[0] + ':' + t[1]; }).join(',');
   }

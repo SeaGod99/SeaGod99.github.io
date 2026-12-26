@@ -19,12 +19,12 @@
     { e: '⏱️', n: '現在能做什麼', p: 'tools/now/', c: 'daily', k: 'now todo 現在 時間窗 限時 目標魚 追蹤節點 探索筆記 倒數 開窗 重置 每日重置 每週重置 例行 清單 checklist reset' },
     { e: '🧭', n: '地圖待辦', p: 'tools/zone/', c: 'daily', k: 'zone map todo 地圖 區域 待辦 還缺 跑圖 風脈泉 探索筆記 討伐筆記 幻卡對戰 採集 釣魚 清單 checklist' },
     { e: '⛅', n: '艾歐澤亞天氣預報', p: 'tools/weather/', c: 'daily', k: 'weather tianqi 天氣 預報 天氣鏈' },
-    { e: '📖', n: '天書奇談計算器', p: 'tools/wondrous-tails/', c: 'daily', k: 'wondrous tails 天書 奇談 連線' },
+    { e: '📖', n: '天書奇談計算器', p: 'tools/wondrous-tails/', c: 'daily', k: 'wondrous tails 天書 奇談 連線 故事線 印花 重新貼 奇想點' },
     { e: '🎰', n: '仙人微彩計算機', p: 'tools/cactpot/', c: 'daily', k: 'cactpot 仙人 微彩 金碟' },
     { e: '⛏️', n: '限時採集節點查詢', p: 'tools/gathering/', c: 'daily', k: 'gathering 採集 傳說 稀有 節點' },
     { e: '⛏️', n: '採集點加成查詢', p: 'tools/gathering-bonus/', c: 'daily', k: 'gathering bonus 採集 加成 獲得力 鑑別力 GP 門檻 額外獎勵 採掘師 園藝師' },
     { e: '🌬️', n: '風脈泉追蹤器', p: 'tools/aether-currents/', c: 'daily', k: 'aether currents 風脈泉 風脈' },
-    { e: '🦊', n: '幻巧戰助手', p: 'tools/faux-hollows/', c: 'daily', k: 'faux hollows 幻巧戰 狐狸' },
+    { e: '🦊', n: '幻巧拼圖助手', p: 'tools/faux-hollows/', c: 'daily', k: 'faux hollows 幻巧戰 幻巧葉 狐狸 宗長 雙劍' },
     { e: '👗', n: '時尚品鑑推薦', p: 'tools/fashion-report/', c: 'daily', k: 'fashion report 時尚 品鑑 染色' },
     { e: '👘', n: '幻化配裝圖鑑', p: 'tools/glamour/', c: 'daily', k: 'glamour 幻化 配裝 mirapri 套裝' },
     { e: '👯', n: '同外觀查詢', p: 'tools/look-alikes/', c: 'daily', k: 'look alike shared model 同模型 同外觀 同款 替身 一模一樣 幻化 投影 武器 防具 裝備 染色 配色' },
@@ -678,6 +678,8 @@
       var p = document.createElement('p');
       p.className = 'footer-text sgt-data-ver';
       p.style.marginTop = '4px';
+      // .footer-text 定義在 common.css，自帶 site-footer 的 10 頁沒載它，這一行會變成 16px 黑字（12-26）
+      if (!foot.querySelector('.footer-text')) { p.style.fontSize = '12px'; p.style.color = 'var(--text-muted)'; }
       p.textContent = '資料版本：台服 ' + m.gamePatch + (cv ? '（客戶端 ' + cv + '）' : '');
       // Teamcraft 那段放第二行：接在同一行時有 9 頁在 360px 寬溢出 2px（自帶 site-footer 的頁，2026-11-17 體檢）
       if (tcAhead) { p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(m.gamePatch + ' 新內容取自 Teamcraft ' + tc.date.replace(/-/g, '.'))); }

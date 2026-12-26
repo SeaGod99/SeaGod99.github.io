@@ -17,6 +17,23 @@
    收藏頁引擎、命令面板、市場頁各有自己的 foldDots（先於這支存在），規則相同。 */
 window.SGT_fold = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/[·・‧•]/g, '・'); };
 
+/* 複製文字（2026-12-26）。回傳 Promise<有沒有成功>；瀏覽器不給寫剪貼簿時先退回 execCommand，
+   還是不行就開一個可以自己按 Ctrl+C 的視窗——之前有 10 處複製鈕失敗時什麼反應都沒有，按的人只會以為壞了。
+   頁面寫法：`SGT_copy(文字).then(function (ok) { if (!ok) return; 按鈕變成 ✓ })`，不要再各寫一份。 */
+window.SGT_copy = function (text) {
+  function old() {
+    var ta = document.createElement('textarea'), ok = false, back = document.activeElement;
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e) { /* 下面會開視窗 */ }
+    ta.remove(); if (back && back.focus) back.focus({ preventScroll: true });
+    if (!ok) window.prompt('瀏覽器不讓網頁自動複製，請自己按 Ctrl+C：', text);
+    return ok;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function () { return true; }, old);
+  return Promise.resolve(old());
+};
+
 (function () {
   'use strict';
   var KEY = 'sgt-theme';

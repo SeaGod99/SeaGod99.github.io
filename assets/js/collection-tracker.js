@@ -989,8 +989,9 @@
   // 座標鈕：事件委派掛一次，所有吃這支引擎的頁面都拿得到（卡片每次篩選都會重建）
   document.addEventListener('click', function (ev) {
     var btn = ev.target.closest && ev.target.closest('.ct-flag');
-    if (!btn || !navigator.clipboard) return;
-    navigator.clipboard.writeText(btn.dataset.flag).then(function () {
+    if (!btn) return;
+    window.SGT_copy(btn.dataset.flag).then(function (ok) {
+      if (!ok) return;
       var old = btn.innerHTML;
       btn.innerHTML = '✓';
       btn.classList.add('copied');

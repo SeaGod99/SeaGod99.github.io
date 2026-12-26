@@ -36,6 +36,16 @@ export const VENDOR_GATES = {
   1008909: { kind: "tribe", label: "地靈族聲望", note: "需先解地靈族每日任務累積聲望才會開放販售" },
 };
 
+/* 要先解鎖某項內容才進得去的地圖：那裡的店標價再低，新玩家也買不到。
+   （2026-12-26：時尚品鑑的填充裝備曾因此把「渴望灣的草布兜帽 47 金幣」當成最便宜的選擇） */
+const MAP_GATES = {
+  574: ["蒼天街", "需先開放蒼天街"], 584: ["蒼天街", "需先開放蒼天街"],
+  414: ["優雷卡", "需先開放禁地優雷卡"], 467: ["優雷卡", "需先開放禁地優雷卡"], 484: ["優雷卡", "需先開放禁地優雷卡"], 515: ["優雷卡", "需先開放禁地優雷卡"],
+  603: ["南方博茲雅戰線", "需先開放南方博茲雅戰線"], 604: ["南方博茲雅戰線", "需先開放南方博茲雅戰線"], 606: ["南方博茲雅戰線", "需先開放南方博茲雅戰線"], 665: ["扎杜諾爾高原", "需先開放扎杜諾爾高原"],
+  956: ["新月島", "需先開放新月島"], 967: ["新月島", "需先開放新月島"], 1003: ["渴望灣", "需先開放宇宙探索"],
+};
+export const gateOfNpc = (n) => VENDOR_GATES[n.id] || (MAP_GATES[n.mapId] ? { kind: "content", label: MAP_GATES[n.mapId][0], note: MAP_GATES[n.mapId][1] } : null);
+
 /* 兌換貨幣的門檻。數量不能跨貨幣互比（「4 張慶典證書」跟「750 金碟聲譽」不是同一回事），
    所以排序看的是這張表的門檻種類，不是數字大小。 */
 export const CURRENCY_GATES = {
@@ -177,13 +187,13 @@ export function resolveSources(id, ix, { includeMarket = true } = {}) {
   const gil = ix.gilShop.get(id) || [];
   if (gil.length) {
     // 同一件東西可能城市商人也賣、蠻族商人也賣 → 拆成「無門檻」與「有門檻」兩筆才誠實
-    const open = gil.find((g) => g.npcs.some((n) => !VENDOR_GATES[n.id]));
-    const gated = gil.find((g) => g.npcs.every((n) => VENDOR_GATES[n.id]));
+    const open = gil.find((g) => g.npcs.some((n) => !gateOfNpc(n)));
+    const gated = gil.find((g) => g.npcs.every((n) => gateOfNpc(n)));
     if (open) {
-      src.push({ type: "npc-gil", released: true, price: open.price, npcs: open.npcs.filter((n) => !VENDOR_GATES[n.id]).slice(0, 4), gate: null });
+      src.push({ type: "npc-gil", released: true, price: open.price, npcs: open.npcs.filter((n) => !gateOfNpc(n)).slice(0, 4), gate: null });
     }
     if (gated && (!open || gated.price < open.price)) {
-      src.push({ type: "npc-gil", released: true, price: gated.price, npcs: gated.npcs.slice(0, 4), gate: VENDOR_GATES[gated.npcs[0].id] });
+      src.push({ type: "npc-gil", released: true, price: gated.price, npcs: gated.npcs.slice(0, 4), gate: gateOfNpc(gated.npcs[0]) });
     }
   }
 
@@ -198,7 +208,7 @@ export function resolveSources(id, ix, { includeMarket = true } = {}) {
         currency: m.currency ? { id: curId, name: curName, amount: m.currency.amount } : null,
         shopNameEn: m.shopName || null,
         npcs: vendors.slice(0, 3),
-        gate: currencyGate(curId, curName) ?? vendors.map((v) => VENDOR_GATES[v.id]).find(Boolean) ?? null,
+        gate: currencyGate(curId, curName) ?? vendors.map(gateOfNpc).find(Boolean) ?? null,
       });
     } else if (m.type === "craft") {
       const job = CRAFT_JOB[m.jobId] ?? null;

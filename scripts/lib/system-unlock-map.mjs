@@ -31,17 +31,17 @@ export const SYSTEMS = [
   {
     key: "gold-saucer", name: "金碟遊樂園", tool: "/tools/cactpot/",
     questEn: "It Could Happen to You",
-    basis: "金碟入場任務；仙人微彩／幻巧戰／幻卡皆在金碟內",
+    basis: "金碟入場任務；仙人微彩／幻卡皆在金碟內",
   },
   {
     key: "wondrous-tails", name: "天書奇談", tool: "/tools/wondrous-tails/",
     questEn: "Keeping Up with the Aliapohs",
-    basis: "天書奇談發放 NPC（可蘿伊）的開放任務",
+    basis: "天書奇談發放 NPC（庫洛・阿里亞珀）的開放任務",
   },
   {
-    key: "faux-hollows", name: "幻巧戰", tool: "/tools/faux-hollows/",
+    key: "faux-hollows", name: "幻巧拼圖", tool: "/tools/faux-hollows/",
     questEn: "Fantastic Mr. Faux",
-    basis: "幻巧戰開放任務",
+    basis: "幻巧拼圖開放任務",
   },
   {
     key: "fashion-report", name: "時尚品鑑", tool: "/tools/fashion-report/",

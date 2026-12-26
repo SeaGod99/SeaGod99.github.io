@@ -8,8 +8,10 @@
 // 十案各寫一份解析＝十份會漂的規則。這支把它收斂成一種形狀。
 //
 // ── 資料來源的取捨（實測，2026-09-25）──────────────────────────────────
-//   結構    Teamcraft `shops.json`（2,253 間，隨 staging 更新）
+//   哪些 NPC 開哪間店  Teamcraft `shops.json`（2,253 間，隨 staging 更新）
 //           **不用** out_data/shops.msgpack：那是舊 dump，7.21 之後的兌換品不在裡面。
+//   賣什麼、付多少     **台服客戶端**（lib/client-shops.mjs，2026-12-26 起）。Teamcraft 是國際服最新版的內容，
+//           價錢、幣別、商品都跟台服有出入；S.raw 也是更正過的。沒有客戶端快取又 --offline 會中止，不退回國際服的。
 //   台服店名 **台服客戶端 SpecialShop／GilShop 的 Name 優先**（2026-10-11，知識庫 §4.98：Teamcraft 的中點是「·」、
 //           7.25 的新店沒有），查不到才用 out_data/tw-locales.msgpack 的 `shops`（1,875 間有名；
 //           實測完全涵蓋 msgpack 的 twShops（1,815 間）且多 60 間，沒有反向缺口）。
@@ -35,6 +37,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { loadTwLocales, twName } from "./tw-locales.mjs";
 import { loadTcSheet } from "./tc-datamining.mjs";
+import { correctShops } from "./client-shops.mjs";
 import { overlayNames, cleanName, usable, statsOf } from "./client-names.mjs";
 
 const TC_SHOPS =
@@ -66,6 +69,8 @@ export async function loadShops({ root, offline = false, refresh = false } = {})
   const maps = JSON.parse(await readFile(join(root, "data/maps.json"), "utf8")).data;
 
   const itemById = new Map(items.map((i) => [i.id, i]));
+  const fixed = await correctShops(raw, { offline, names: new Map(items.map((i) => [i.id, i.name])) });
+  raw = fixed.shops;
   const npcById = new Map(npcs.map((n) => [n.id, n]));
   const mapById = new Map(maps.map((m) => [m.id, m]));
 
@@ -149,7 +154,7 @@ export async function loadShops({ root, offline = false, refresh = false } = {})
     }
   }
 
-  return { shops, byCurrency, byItem, byNpc, shopName, itemById, npcInfo, raw, droppedDebug: dropped, shopNameStats: statsOf(shopNames) };
+  return { shops, byCurrency, byItem, byNpc, shopName, itemById, npcInfo, raw, clientStats: fixed.stats, droppedDebug: dropped, shopNameStats: statsOf(shopNames) };
 }
 
 /**
@@ -175,5 +180,6 @@ export function describeShops(S) {
   const trades = S.shops.reduce((a, s) => a + s.trades.length, 0);
   return `商店 ${S.shops.length} 間（有台服店名 ${named}、有繁中 NPC ${withNpc}）、交易 ${trades} 筆、` +
     `可付出的道具 ${S.byCurrency.size} 種、買得到的道具 ${S.byItem.size} 種` +
+    (S.clientStats ? `；內容用台服客戶端（與國際服不同 ${S.clientStats.changed} 間、台服沒有而不收 ${S.clientStats.gone} 間、只有台服有而補上 ${S.clientStats.added} 間）` : "") +
     (S.droppedDebug ? `；已剔除除錯商店 ${S.droppedDebug} 間` : "");
 }

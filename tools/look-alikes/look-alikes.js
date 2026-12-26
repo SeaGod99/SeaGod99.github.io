@@ -93,7 +93,7 @@
     shown = [x].concat(okS.slice(0, limit), okN.slice(0, left));
     priced = [x].concat(okS, okN);              // 「最便宜」要全部比過，不能只比畫面上列出來的
     return '<div class="me">' + img(x) + '<div><h2 id="meName" tabindex="-1">' + esc(x.name) + '</h2>' + tags(x) + '<div class="sub">' + esc(x.shape.cat) + '・' + sub(x) + '</div>' +
-      '<div class="src">' + sourceHtml(x) + '</div><a class="sub" href="../npc-outfits/?item=' + x.id + '">看哪些 NPC 在穿</a></div><div class="pr">' + priceHtml(x) + (x.mk ? '<a href="../market/?item=' + x.id + '">市場頁</a>' : '') + '</div></div>' +
+      '<div class="src">' + sourceHtml(x) + '</div></div><div class="pr">' + priceHtml(x) + (x.mk ? '<a href="../market/?item=' + x.id + '">市場頁</a>' : '') + '</div></div><nav class="xl" data-xl="item" data-id="' + x.id + '" data-here="look" data-name="' + esc(x.name) + '"></nav>' +
       (okS.concat(okN).some(function (y) { return y.mk; }) ? '<p class="sum" id="sum" aria-live="polite">' + summary(x, okS, okN) + '</p>' : '') +
       section('一模一樣', same, okS, limit, '沒有別件跟它一模一樣') +
       section('造型一樣、配色不同', near, okN, left) +

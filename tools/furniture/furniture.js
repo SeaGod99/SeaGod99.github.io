@@ -144,7 +144,7 @@
       (desc ? '<p class="ds">' + esc(desc).replace(/\n/g, '<br>') + '</p>' : '') +
       '<h3>怎麼拿</h3><div id="dtS">' + (fish ? '<a href="../fishing/?id=' + x[0] + '">在釣魚頁看釣場與條件</a>' : '<span class="dim">載入中…</span>') + '</div>' +
       '<h3>市價</h3><p class="ds">' + (!can ? '不能買賣' : done ? prices[x[0]] ? '全 DC（陸行鳥）最低 <b>' + num(prices[x[0]]) + ' G</b>' : '全 DC 現在沒人賣' : priceState === 'busy' ? '查價中…' : priceState === 'err' ? '市場資料暫時連不上。<button type="button" class="link" id="dtP">再試一次</button>' : '<button type="button" class="chip" id="dtP">查市價</button>') + '</p>' +
-      '<div class="chips df"><button type="button" class="chip" id="dtA" aria-pressed="' + !!n + '">' + (n ? '✓ 在清單裡（' + n + '）' : '＋ 加到清單') + '</button><a class="chip" href="../market/?item=' + x[0] + '">市場頁' + (x[5] & 4 && !fish ? '（配方與材料）' : '') + '</a></div>';
+      '<div class="chips df"><button type="button" class="chip" id="dtA" aria-pressed="' + !!n + '">' + (n ? '✓ 在清單裡（' + n + '）' : '＋ 加到清單') + '</button><a class="chip" href="../market/?item=' + x[0] + '">市場頁' + (x[5] & 4 && !fish ? '（配方與材料）' : '') + '</a></div><nav class="xl" data-xl="item" data-id="' + x[0] + '" data-here="furn" data-name="' + esc(x[1]) + '"></nav>';
     if (!fish) window.ItemSources.get(x[0]).then(function (rows) { if (S.id === x[0] && $('dtS')) $('dtS').innerHTML = window.ItemSources.render(rows) || '<span class="dim">本站資料沒有收。多半是過去的季節活動或特殊獎勵。</span>'; });
   }
   function open(id) { S.id = id; priceState = ''; detail(); if (!$('dt').open) $('dt').showModal(); url(); }

@@ -106,6 +106,15 @@
     }).join('') + '</ol></details>';
   }
   var opened = {};
+  /** 單看一個職業、又還沒填等級時：先把整條任務列出來，不要只剩一句「請填等級」（從任務查詢連過來的多半是這樣） */
+  function bareHtml() {
+    if (!job(J)) return '';
+    var l = DB.lines.filter(relevant).filter(function (x) { return !prog[x.k] && !x.j.some(function (a) { return lvOf(job(a)); }); });
+    l.forEach(function (x) { if (x.t !== 'story' && opened[x.k] === undefined) opened[x.k] = true; });
+    return l.length ? '<h2>' + esc(job(J).n) + '的任務 <span>填上等級就會標出該接哪一個</span></h2><div class="lns">' + l.map(function (x) {
+      return '<section class="ln"><header>' + lineIcons(x) + '<h3>' + esc(x.n) + '</h3><span class="sub">' + x.q.length + ' 個</span>' + sel(x) + '</header>' + listHtml(x) + '</section>';
+    }).join('') + '</div>' : '';
+  }
   function nowHtml(l) {
     var i = prog[l.k], q = l.q[i], more = 0, sk = skills(l), n = i + 1;
     while (n < l.q.length && l.q[n].lv <= levelFor(l, l.q[n]) && !l.q[n].p && !(l.q[n].m && at != null && MSQ[l.q[n].m] > at)) { more++; n++; }
@@ -135,6 +144,7 @@
       if (g.level.length) h += '<h2>等級還沒到 <span>' + g.level.length + '</span></h2><ul class="rs">' + g.level.sort(function (a, b) { return a[0].q[prog[a[0].k]].lv - b[0].q[prog[b[0].k]].lv; }).map(function (x) { var q = x[0].q[prog[x[0].k]]; return rowHtml(x[0], '下一個 Lv' + q.lv + '「' + esc(q.n) + '」' + (q.s ? '，學到 ' + q.s.map(esc).join('、') : '')); }).join('') + '</ul>';
       if (g.done.length) h += '<h2>做完的 <span>' + g.done.length + '</span></h2><ul class="rs">' + g.done.map(function (x) { return rowHtml(x[0], ''); }).join('') + '</ul>';
     }
+    h += bareHtml();
     if (at == null && any) h += '<p class="sub">還沒設主線進度，所以主線條件只寫出來、不會幫你判斷。到<a href="../msq/">主線進度</a>選一下就會。</p>';
     $('out').innerHTML = h;
     var u = location.pathname + (J ? '?j=' + J : ''); if (u !== location.pathname + location.search) history.replaceState(null, '', u);

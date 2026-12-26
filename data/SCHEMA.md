@@ -812,11 +812,12 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 | `name` | 台服官方道具名（已內嵌，工具無需另載 10MB 的 items.json） |
 | `icon` | 道具圖示路徑（XIVAPI，前端組網域） |
 | `expansion` / `major` | 資料片繁中名（由挖寶區域的 `maps.json` patch 推導）／主版本號 |
+| `portal` | 會不會出現傳送魔紋（選填；`TreasureHuntRank.InstanceMap` 不是 0） |
 | `locations` | 挖寶座標陣列：`mapId` 連 maps（= Map row id）、`x`/`y` 為遊戲地圖座標、`partySize`（1 單人／8 組隊寶物庫） |
 | `aliases` | 座標集完全相同的同內容別名圖（台服 S 系列多與某 G 系列等價，合併為 alias 避免介面重複；選填） |
 
-**資料來源**：Teamcraft `treasures.json`（挖寶座標／partySize）＋ items.json（台服名稱、圖示）＋ maps.json（地區名、資料片）。
-**建置**：`node scripts/build-treasure-maps.mjs`（沙箱擋外網時 `--local <treasures.json路徑>`）。
+**資料來源**：台服客戶端 `TreasureHuntRank`／`TreasureSpot`／`Level`（12-26 起）＋ items.json（台服名稱、圖示）＋ maps.json（地區名、資料片）。
+**建置**：`node scripts/build-treasure-maps.mjs --apply`。`locations` 的順序不能改（`treasure-fragments.json` 用「第幾個」對碎圖）。
 **台服未開放規則**：名稱對不到 items.json（如國際服較新的圖）→ 整個等級不列出（見 2.5 同規則）。座標所在地圖若無 maps.json 對應則跳過該座標。
 
 ### 2.18 gardening（園藝配種）
@@ -1046,6 +1047,8 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 **建置**：`node scripts/build-item-sources.mjs --apply`。
 轉換規則在 `scripts/lib/obtainable.mjs`，與 `build-market-sources.mjs` 共用。
+
+上游 `obtainable-methods` 的兌換條目，12-26 起代價不只一種時第一種在 `currency`、其餘在 `also[]`；一次換到不只一個時 `gets`＝個數。轉成畫面文字時寫成「甲 ×1 ＋ 乙 ×2（換 3 個）」。
 前端走 `assets/js/item-sources.js`（`ItemSources.get(id)` / `getMany(ids)` / `render(rows)`）。
 
 **這個目錄刻意不進 `minify-data.mjs`**——它本來就是壓過的形狀。
@@ -1425,6 +1428,14 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - `tomes[]`：`[id, 名稱, 圖示, 每週上限（0＝沒有）, 最多持有]`，順序是詩學、天道、數理。
 - `goods[]`：`[shops 的索引, tomes 的索引, 價錢, [[道具, 個數]…], [另外要付的道具…]?, 要先完成的任務?]`；`shops[]`：`[店 id, 店名, [[NPC, mapId, 地名, x, y]…]]`。
 - `roulettes[]` 的數字＝每日第一次的加成＋副本本身，`[最少, 最多]`。
+
+### 2.51 links-map／links-item／links-quest（頁跟頁互連）
+
+`node scripts/build-cross-links.mjs --apply`（不連網，從各頁自己讀的資料算）。前端：`assets/js/cross-links.js`。
+
+- `links-map`／`links-item`：`d` 是 `[id 的差分, 位元遮罩, …]`，第 i 個位元＝`bits[i]` 那一頁查得到。位元順序與 `cross-links.js` 的清單一致，只能往後加。
+- `links-quest`：任務在藍色任務清單、職業任務、系統解鎖裡各有沒有。
+- 登記：`_meta.json` 用一筆 `family: "links-"` 代表三份。
 
 ## 3. 前端載入慣例
 

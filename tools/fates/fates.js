@@ -61,7 +61,7 @@
     var kinds = ORDER.split('').filter(function (k) { return all.some(function (r) { return r[2] === k; }); });
     var wide = DB.mapItems[st.m] || [];
     $('main').innerHTML = '<div class="hd"><a class="back" href="?" data-m="0">← 所有地圖</a><h2 tabindex="-1">' + esc(m.name) + '<span>' + [all.length + ' 個', range(all)].filter(Boolean).join('・') + '</span></h2>' +
-        '<select id="mapSel" aria-label="換一張地圖">' + mapOptions() + '</select></div>' +
+        '<select id="mapSel" aria-label="換一張地圖">' + mapOptions() + '</select></div><nav class="xl" data-xl="map" data-id="' + st.m + '" data-here="fates"></nav>' +
       (wide.length ? '<p class="wide">這張圖大部分的 FATE 都會給：' + wide.map(function (i) { return item(i, snap); }).join('') + '</p>' : '') +
       '<div class="cols"><div class="mapcol"><div class="canvas"><img src="../..' + esc(m.image.local) + '" alt="' + esc(m.name) + '的地圖" width="1024" height="1024">' + pins.map(function (p) {
         return '<span class="pin k' + p[2][2] + '" data-id="' + p[2][0] + '" style="left:' + pct(p[1][0]) + '%;top:' + pct(p[1][1]) + '%" title="' + p[0] + '　' + esc(p[2][1]) + '">' + p[0] + '</span>';

@@ -174,7 +174,7 @@ function boot(url = '', ls = {}, ss = {}) {
 {
   push('載了 official-terms／patch-gate／toast／theme，common.css 在 <style> 之前', ['official-terms', 'patch-gate', 'toast', 'theme'].every((f) => HTML.includes(`assets/js/${f}.js`)) && HTML.indexOf('common.css') > 0 && HTML.indexOf('common.css') < HTML.indexOf('<style>'), '');
   push('nav.js 與首頁都登記，首頁卡片有 data-added', read('assets/js/nav.js').includes("p: 'tools/hunts/'") && /<a href="tools\/hunts\/" class="tool-card available" data-added="\d{4}-\d{2}-\d{2}">/.test(read('index.html')), '');
-  push('地圖待辦連得過來', /tools\/hunts\/\?m=/.test(read('tools/zone/zone.js')), '');
+  push('同一張圖的其他頁走共用的 cross-links（validate-cross-links 驗內容）', /data-xl="map"/.test(read('tools/hunts/hunts.js')) && /assets\/js\/cross-links\.js/.test(HTML), '');
   push('出現點的來源與授權寫在頁尾，授權全文在頁面目錄裡（MIT 要求）', /imaginary-png\/HuntHelper/.test(HTML) && HTML.includes('LICENSE-HuntHelper.txt') && existsSync(join(ROOT, 'tools/hunts/LICENSE-HuntHelper.txt')) && /Copyright \(c\) 2022 imaginary-png/.test(read('tools/hunts/LICENSE-HuntHelper.txt')), '');
 }
 

@@ -30,7 +30,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { loadShops, describeShops } from "./lib/shops.mjs";
-import { VENDOR_GATES } from "./lib/game-sources.mjs";
+import { VENDOR_GATES, gateOfNpc } from "./lib/game-sources.mjs";
 import { isTw } from "./lib/tw-text.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,8 +68,10 @@ async function main() {
       const price = Math.round(t.cost[0].amount / (g.amount || 1));
       const prev = best.get(g.itemId);
       // 同價時優先挑查得到座標的——使用者要的是「去哪買」不只是「多少錢」
-      const npc = open.find((n) => n.at) || open[0];
-      if (!prev || price < prev.price || (price === prev.price && !prev.npc.at && npc.at)) {
+      // ，再優先挑不必先解鎖內容就到得了的地圖（渴望灣、蒼天街…也賣一般材料）
+      const rank = (n) => (!n.at ? 2 : gateOfNpc({ id: n.id, mapId: n.at.mapId }) ? 1 : 0);
+      const npc = open.slice().sort((a, b) => rank(a) - rank(b))[0];
+      if (!prev || price < prev.price || (price === prev.price && rank(npc) < rank(prev.npc))) {
         best.set(g.itemId, { price, npc, shop: shop.name });
       }
     }

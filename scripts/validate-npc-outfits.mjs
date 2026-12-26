@@ -96,7 +96,7 @@ const E = encodeURIComponent;
   const q = await open("?n=" + E("沒有") + "&item=abc&m=99999"); push("網址亂打：退回主要角色", !q.errs.length && q.$$(".ls li").length === DB.main.length);
   const r = await open("?n=" + E("塔塔露"), async () => null); r.$("#price").click(); await r.wait(); push("查價失敗要講出來", /連不上/.test(r.out()));
   push("講明只是長得一樣", /不代表 NPC 真的穿那一件/.test(R("tools/npc-outfits/index.html")));
-  push("nav.js 與首頁都登記、同外觀頁連過來", /tools\/npc-outfits\//.test(R("assets/js/nav.js")) && /href="tools\/npc-outfits\/"[^>]*data-added="\d{4}-\d\d-\d\d"/.test(R("index.html")) && /npc-outfits\/\?item=/.test(R("tools/look-alikes/look-alikes.js")));
+  push("nav.js 與首頁都登記、同外觀頁連過來", /tools\/npc-outfits\//.test(R("assets/js/nav.js")) && /href="tools\/npc-outfits\/"[^>]*data-added="\d{4}-\d\d-\d\d"/.test(R("index.html")) && /data-xl="item"/.test(R("tools/look-alikes/look-alikes.js")) && /npc-outfits\/\?item=/.test(R("assets/js/cross-links.js")));
 }
 
 let fail = 0;

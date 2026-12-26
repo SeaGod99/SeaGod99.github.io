@@ -137,7 +137,7 @@
   價目取自遊戲本體的商店資料（經本站商店共用層），店名為台服官方名。同一件獎品常常在好幾間店都換得到，<b>表上顯示的是最便宜的那一筆</b>。查不到台服名的 39 件不列——那代表台服尚未開放。<br>
   <b>缺口預算</b>讀的是<b>你在本站各收藏追蹤頁勾選的進度</b>（存在這台裝置的瀏覽器裡，不會上傳）。沒用過那些頁面的話，這裡會把全部算成「還沒有」。要讓它準，先去對應的收藏頁把已有的勾起來。<br>
   <b>刻意不做「每 MGP 值多少 gil」的變現排行</b>：金碟獎品幾乎都不能掛市場板，排出來只有零星幾件，是個看起來有用但實際沒有的數字。<br>
-  金碟幣上限 999,999、金碟聲譽另計。本表不含幻卡對局／仙人微彩的期望值計算，那在 <a href="../cactpot/" style="color:var(--text-dim)">仙人微彩計算機</a> 與 <a href="../faux-hollows/" style="color:var(--text-dim)">幻巧戰助手</a>。
+  金碟幣上限 999,999、金碟聲譽另計。本表不含幻卡對局／仙人微彩的期望值計算，那在 <a href="../cactpot/" style="color:var(--text-dim)">仙人微彩計算機</a>。
 </p>
 
 <footer class="site-footer">
@@ -304,8 +304,9 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   // 座標鈕（事件委派：每次篩選都重建表格）
   document.addEventListener('click', function (ev) {
     var btn = ev.target.closest && ev.target.closest('.coord-btn');
-    if (!btn || !navigator.clipboard) return;
-    navigator.clipboard.writeText(btn.dataset.flag).then(function () {
+    if (!btn) return;
+    window.SGT_copy(btn.dataset.flag).then(function (ok) {
+      if (!ok) return;
       var old = btn.innerHTML;
       btn.innerHTML = '✓';
       btn.classList.add('copied');

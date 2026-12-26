@@ -49,6 +49,14 @@
       return ITEMS.some(function (x) { return x.k === S.k && x.b.some(function (b) { return STAT[b[0]].u === u[0]; }); });
     });
   }
+  /** 這個名字在哪幾種用途找得到 → [[用途, 說法, 幾樣]]，名稱完全相同的優先 */
+  function usesOf(name) {
+    var q = fold(name.trim()), l = ITEMS.filter(function (x) { return x.k === S.k && fold(x.name).indexOf(q) >= 0; }), same = l.filter(function (x) { return fold(x.name) === q; });
+    if (same.length) l = same;
+    return USES.map(function (u) {
+      return [u[0], u[1], l.filter(function (x) { return u[0] === 'exp' ? x.x && !x.b.length : x.b.some(function (b) { return STAT[b[0]].u === u[0]; }); }).length];
+    }).filter(function (u) { return u[2]; });
+  }
   function bonusOf(x, p) { for (var i = 0; i < x.b.length; i++) if (x.b[i][0] === p) return x.b[i]; return null; }
   function gain(x, p) { var b = bonusOf(x, p); return b ? FD.actual(b, FD.useHq(x, S.hq), baseOf(p)) : 0; }
 
@@ -211,6 +219,10 @@
 
   function summary(list, top) {
     var kind = S.k === 'food' ? '料理' : '藥品', unit = S.k === 'food' ? ' 道' : ' 種';
+    if (!list.length && S.n.trim() && !S.s.length) {
+      var other = usesOf(S.n).filter(function (u) { return u[0] !== S.u; });
+      if (other.length) return '這個用途裡沒有。' + other.map(function (u) { return '<button type="button" class="link-btn" data-go="' + u[0] + '">「' + u[1] + '」有 ' + u[2] + ' 種</button>'; }).join('　');
+    }
     if (!list.length) return '沒有' + (S.s.length > 1 ? '同時加' + S.s.map(function (p) { return esc(STAT[p].n); }).join('、') + '的' : '符合的') + kind;
     if (S.u === 'exp') {
       var by = {};
@@ -277,6 +289,8 @@
     var want = (p.get('s') || '').split(',').map(Number).filter(function (id) { return STAT[id]; });
     // 只給 s 沒給 u 時，用途跟著屬性走
     if (want.length && !p.get('u')) S.u = STAT[want[0]].u;
+    // 只給名稱（從市場頁連過來）：換到那一樣所在的用途，不然採集用的料理在「戰鬥」底下會是「沒有」
+    else if (S.n && !p.get('u')) S.u = (usesOf(S.n)[0] || [S.u])[0];
     S.s = want.filter(function (id, i) { return want.indexOf(id) === i; });
     fixState();
   }
@@ -319,6 +333,10 @@
   $('scopeSel').addEventListener('change', function () { S.scope = this.value; priceErr = false; update(); });
   $('qIn').addEventListener('input', function () { S.n = this.value; update(); });
   $('moreBtn').addEventListener('click', function () { limit += PAGE; renderResult(); });
+  $('sum').addEventListener('click', function (e) {
+    var go = e.target.closest('[data-go]');
+    if (go) { S.u = go.dataset.go; fixState(); update(true); $('qIn').focus({ preventScroll: true }); }
+  });
   $('status').addEventListener('click', function (e) {
     if (!e.target.closest('#retryBtn')) return;
     Universalis.clearCache(); prices = {}; priceErr = false; loadPrices();

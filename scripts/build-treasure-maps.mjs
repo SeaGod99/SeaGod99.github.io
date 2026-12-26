@@ -1,31 +1,32 @@
-// 從 Teamcraft treasures.json 建立 treasure-maps.json（藏寶圖採集點 / 挖寶地點）
-//
-// 為什麼本機跑：Cowork 沙箱通常擋外網，無法在 session 內抓 Teamcraft / GitHub raw。
-// 在你電腦跑沒這限制。需 Node 18+（內建 fetch）。
+// 產生 data/treasure-maps.json（藏寶圖挖寶地點）
 //
 // 執行（repo 根目錄）：
-//   node scripts/build-treasure-maps.mjs
+//   node scripts/build-treasure-maps.mjs            # dry-run，印各等級與和現有檔的差異
+//   node scripts/build-treasure-maps.mjs --apply    # 寫入
+//   node scripts/build-treasure-maps.mjs --offline  # 只用快取
 //
-// 來源：Teamcraft libs/data/.../treasures.json（每個藏寶圖道具 → 多個挖寶座標）
-//   欄位：{ item(道具id), map(遊戲 Map row id), coords:{x,y,z}(遊戲座標), partySize }
-// 繁中名稱／圖示：由 data/items.json 以 item id 反查（台服官方譯名「陳舊的地圖G8」等）。
-// 地圖名稱／區域／資料片：由 data/maps.json 以 mapId 反查。
-// 輸出：data/treasure-maps.json（信封格式，data[] 以「藏寶圖等級」為單位、內含 locations[]）
+// 來源（2026-12-26 起全部是台服客戶端；先前抓 Teamcraft treasures.json，只跑過一次，7.3 的 G18 因此漏了）：
+//   TreasureHuntRank  一種寶圖一列：道具、人數、開出來有沒有傳送魔紋（InstanceMap 不是 0）
+//   TreasureSpot      「列.第幾點」→ Location（Level 的列）
+//   Level             地圖與世界座標 → 照 Map 的比例換成遊戲內座標
+//   換來源時 18 種 717 個地點逐點對得上（差最多 0.06，是四捨五入）。
+// 繁中名稱／圖示：data/items.json；地圖名稱／資料片：data/maps.json。
 //
-// 只收台服有官方譯名、且名稱符合「陳舊的地圖G#／S#」的等級圖；
-// ARR 舊式雜項藏寶圖（神秘地圖、鞣革製的隱藏地圖…）不在等級體系內，略過。
+// ⚠ locations 的順序不能改：data/treasure-fragments.json 用「第幾個」對碎圖。
+//    現有檔裡的寶圖只要逐點對得上（差 0.11 以內）就原樣沿用；有碎圖的對不上就中止。
+// 陳舊的地圖 S# 與某些 G# 的地點完全相同（S 圖必定出現傳送魔紋），收成那一種的 aliases。
 
 import { readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { loadTcSheet } from "./lib/tc-datamining.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const OUT = join(ROOT, "data", "treasure-maps.json");
 
-const TC_BASE = "https://raw.githubusercontent.com/ffxiv-teamcraft/ffxiv-teamcraft/staging/libs/data/src/lib/json";
-const TREASURES_URL = `${TC_BASE}/treasures.json`;
+const APPLY = process.argv.includes("--apply"), OFFLINE = process.argv.includes("--offline");
 
 // 資料片名：台服官方（data/official-terms.json＝台服客戶端 ExVersion；站主 2026-10-10 拍板改官方，
 // 舊寫法「原初之地…」只留作別名）。不要在這裡另寫一份對照表——那是 10-10 前四份表各自漂掉的原因。
@@ -35,34 +36,35 @@ const EXPANSION_BY_MAJOR = Object.fromEntries(
 // 名稱 → 等級：陳舊的地圖G8 / 陳舊的地圖S1
 const GRADE_RE = /^陳舊的地圖([GS])(\d+)$/;
 
-// 等級體系外、但社群常用的特殊圖（以 item id 白名單納入）
-// 19770 深層傳送魔紋的地圖（俗稱「綠圖」）：4.05 Lv.70 組隊圖，挖出後開啟烏茲奈爾深層傳送魔紋
+// 名稱裡沒有等級的寶圖：給一個短稱放在選單上，排在同資料片的最後。
+// 19770 深層傳送魔紋的地圖俗稱「綠圖」
 const SPECIAL_MAPS = new Map([
+  [7884, { grade: "神秘地圖", series: "X", gradeNum: 96 }],
+  [8156, { grade: "隱藏地圖", series: "X", gradeNum: 97 }],
+  [9900, { grade: "索恩朝地圖", series: "X", gradeNum: 98 }],
   [19770, { grade: "綠圖", series: "X", gradeNum: 99 }],
 ]);
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.json();
-}
-
-// 允許沙箱環境改讀本機暫存的 treasures.json（--local <path>）
+/** 台服客戶端 → [{ item, map, coords, partySize, portal }] */
 async function loadTreasures() {
-  const i = process.argv.indexOf("--local");
-  if (i >= 0 && process.argv[i + 1] && existsSync(process.argv[i + 1])) {
-    console.log(`讀取本機 treasures.json：${process.argv[i + 1]}`);
-    return JSON.parse(await readFile(process.argv[i + 1], "utf8"));
+  const load = (n, need) => loadTcSheet(n, { offline: OFFLINE, keepUnnamed: true, require: need });
+  const [spots, ranks, levels, maps] = await Promise.all([
+    load("TreasureSpot", ["Location"]), load("TreasureHuntRank", ["ItemName", "MaxPartySize", "InstanceMap"]), load("Level", ["X", "Z", "Map"]), load("Map", ["SizeFactor", "Offset{X}", "Offset{Y}"]),
+  ]);
+  const level = new Map(levels.map((r) => [r.id, r])), map = new Map(maps.map((r) => [r.id, r])), rank = new Map(ranks.map((r) => [r.id, r])), out = [];
+  for (const s of spots) {
+    const r = rank.get(Math.floor(s.id)), l = level.get(+s.Location), m = l && map.get(+l.Map);
+    if (!r || !+r.ItemName || !m) continue;
+    const k = +m.SizeFactor / 100, at = (v, o) => (41 / k) * (((+v + +o) * k + 1024) / 2048) + 1;
+    out.push({ item: +r.ItemName, map: m.id, coords: { x: at(l.X, m["Offset{X}"]), y: at(l.Z, m["Offset{Y}"]) }, partySize: +r.MaxPartySize || 1, portal: +r.InstanceMap > 0 });
   }
-  console.log("抓取 Teamcraft treasures.json…");
-  return fetchJson(TREASURES_URL);
+  return out;
 }
 
 const majorOf = (patch) => Number(String(patch || "").split(".")[0]) || 0;
 
 async function main() {
-  const treasuresRaw = await loadTreasures();
-  const treasures = Array.isArray(treasuresRaw) ? treasuresRaw : Object.values(treasuresRaw);
+  const treasures = await loadTreasures();
   console.log(`  原始挖寶座標 ${treasures.length} 筆`);
 
   const itemsDb = JSON.parse(await readFile(join(ROOT, "data", "items.json"), "utf8"));
@@ -123,6 +125,7 @@ async function main() {
       icon: item.icon || null,
       expansion: EXPANSION_BY_MAJOR[major] || null,
       major,
+      ...(locs.some((l) => l.portal) ? { portal: 1 } : {}),   // 開寶箱後可能出現傳送魔紋（組隊寶物庫）
       locations,
     });
   }
@@ -155,16 +158,34 @@ async function main() {
 
   const out = {
     schema: "treasure-maps",
-    patch: "7.2",
+    patch: JSON.parse(await readFile(join(ROOT, "data", "_meta.json"), "utf8")).gamePatch,
     updated: new Date().toISOString().slice(0, 10),
-    source: "teamcraft+xivapi",
+    source: "台服客戶端 TreasureHuntRank／TreasureSpot／Level／Map",
     count: data.length,
     data,
   };
-  await writeFile(OUT, JSON.stringify(out, null, 0));
+  // 碎圖是用「第幾個地點」對的：地點對得上就原樣沿用，對不上而且有碎圖就中止
+  const samePlaces = (a, b) => {
+    const left = [...b];
+    return a.length === b.length && a.every((p) => {
+      const i = left.findIndex((q) => q.mapId === p.mapId && Math.abs(q.x - p.x) < 0.11 && Math.abs(q.y - p.y) < 0.11);
+      return i >= 0 && left.splice(i, 1);
+    });
+  };
+  const frags = JSON.parse(await readFile(join(ROOT, "data", "treasure-fragments.json"), "utf8")).data;
+  const old = existsSync(OUT) ? JSON.parse(await readFile(OUT, "utf8")).data : [];
+  for (const g of old) {
+    const now = data.find((x) => x.id === g.id), same = now && samePlaces(g.locations, now.locations);
+    if (same) now.locations = g.locations;
+    if (!same && frags[g.id]) throw new Error(`${g.name} 的地點和現有檔不同，碎圖會對錯：先重新對照 treasure-fragments.json`);
+    if (!same) console.log(`  ⚠ ${g.name} 的地點有變`);
+  }
+  const fresh = data.filter((g) => !old.some((x) => x.id === g.id));
+  if (fresh.length) console.log(`  新增：${fresh.map((g) => g.name).join("、")}`);
+  if (APPLY) await writeFile(OUT, JSON.stringify(out, null, 0));
 
   const totalLoc = data.reduce((a, d) => a + d.locations.length, 0);
-  console.log(`\n寫入 ${OUT}`);
+  console.log(APPLY ? `\n✓ 已寫入 ${OUT}` : "\n（dry-run，未寫入；加 --apply 才寫）");
   console.log(`  藏寶圖等級 ${data.length} 種、挖寶座標 ${totalLoc} 個`);
   console.log("  各等級：", data.map((d) =>
     `${d.grade}${d.aliases ? "＝" + d.aliases.map((a) => a.grade).join("＝") : ""}(${d.locations.length})`

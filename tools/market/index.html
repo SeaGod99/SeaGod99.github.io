@@ -217,6 +217,7 @@
 
     /* craft 子分頁（簡易 / 樹狀）*/
     .craft-subtabs { margin-bottom: 12px; }
+    #craftSum, #simpleSummary { scroll-margin-top: 64px; } #craftSum:focus { outline: none; }
     .craft-subtabs button { white-space: nowrap; }
     @media (max-width: 480px) { .craft-subtabs .seg { display: flex; } .craft-subtabs button { flex: 1; padding: 5px 4px; } }
 
@@ -400,8 +401,24 @@
     .route-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
     .route-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
     .route-head .route-sub { font-size: 0.82rem; font-weight: 600; color: var(--gold-light); font-variant-numeric: tabular-nums; }
-    .route-line { display: flex; justify-content: space-between; gap: 10px; font-size: 0.78rem; color: var(--text-dim); padding: 2px 0; }
-    .route-line span:last-child { font-variant-numeric: tabular-nums; color: var(--text); }
+    .route-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: 0.78rem; color: var(--text-dim); min-height: 28px; }
+    .route-line .rl-nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .route-line .rl-src { flex: 0 0 100%; font-size: 0.72rem; color: var(--cyan); overflow-wrap: anywhere; padding-bottom: 4px; }
+    .route-line .rl-sub { font-variant-numeric: tabular-nums; color: var(--text); min-width: 4.5em; text-align: right; }
+
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* 複製物品名稱（同貨幣變現頁）：列距小，用真的盒子撐命中區，不用 ::after 擴張層 */
+    .copy-name {
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; margin: -4px 0;
+      vertical-align: middle; background: none; border: none; border-radius: 4px; padding: 0; cursor: pointer;
+      color: var(--text-muted); font-family: inherit; font-size: 0.85rem; font-weight: 400; line-height: 1; user-select: none;
+      transition: color var(--transition), background var(--transition);
+    }
+    .copy-name:hover { color: var(--gold); background: var(--bg-surface); }
+    .copy-name:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+    .copy-name.done, .node-copy.done { color: var(--green); }
+    .copy-name.fail, .node-copy.fail { color: var(--red); }
+    @media (pointer: coarse) { .copy-name { width: 40px; height: 44px; margin: -6px 0; } .route-line { min-height: 44px; } }
     .route-line.got-done { opacity: .45; }
     .route-line.got-done span:first-child { text-decoration: line-through; }
 
@@ -712,6 +729,8 @@
       padding: 5px 9px; font-size: 0.82rem; font-family: inherit; color: var(--text-dim);
       cursor: pointer; transition: all var(--transition);
     }
+    .sl-cell { display: flex; align-items: center; min-width: 0; }
+    .sl-cell .copy-name { margin: 0; }
     .sl-item:hover { color: var(--text); border-color: var(--border-hover); }
     .sl-item:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
     .sl-ic { width: 24px; height: 24px; flex-shrink: 0; object-fit: contain; }
@@ -738,6 +757,7 @@
        會把 body 撐寬——頁面本身橫捲是最傷的破版，寬表格請各自用 .shop-scroll 橫捲。 */
     @media (max-width: 420px) {
       .simple-row { gap: 8px; }
+      .sr-mats { flex-basis: 100%; }
       .sr-prod, .sr-mat { max-width: 100%; }
       .sr-nm, .sr-sub { overflow-wrap: anywhere; }
       .search-pager { font-size: 0.78rem; }
@@ -749,6 +769,7 @@
     }
   </style>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/cross-links.js" defer></script>
 </head>
 <body>
 
@@ -960,6 +981,7 @@
     </div>
   </footer>
 
+  <div class="vh" id="copyLive" role="status"></div>
   <div class="modal-mask" id="nodeModal"><div class="modal" id="nodeModalBody"></div></div>
 
   <script src="../../assets/js/patch-gate.js"></script>

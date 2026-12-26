@@ -34,6 +34,9 @@ const IDX = rj("data/npc-shops/_index.json");
 const SHARDS = IDX.maps.map((m) => rj(`data/npc-shops/${m.mapId}.json`));
 const ITEMS = new Map(rj("data/items.json").data.map((i) => [i.id, i]));
 const HTML = read("tools/npc-shops/index.html");
+// 台服客戶端的店號（本機有快取才驗；CI 沒有）
+let tcSheets = null;
+try { const { loadTcSheet } = await import("./lib/tc-datamining.mjs"); tcSheets = new Set((await loadTcSheet("SpecialShop", { offline: true, keepUnnamed: true })).map((r) => r.id)); } catch { /* 沒有快取 */ }
 const mapIdOf = (name) => IDX.maps.find((m) => m.map === name)?.mapId;
 
 const all = [];                     // [shard, npc, shop]
@@ -56,8 +59,20 @@ const anon = all.filter(([, , s]) => !s.n);
     const sorted = [...c].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([id]) => id).slice(0, 2);
     return JSON.stringify(sorted) !== JSON.stringify(s.p);
   });
-  push("① 無名店：p 是這間店收的代價、照筆數排的前 2 種，pn＝總共幾種", anon.length >= 100 && badP.length === 0,
+  push("① 無名店：p 是這間店收的代價、照筆數排的前 2 種，pn＝總共幾種", anon.length >= 90 && badP.length === 0,
     badP.length ? badP.slice(0, 3).map(([sh, n, s]) => `${n.n}@${sh.map}:${JSON.stringify(s.p)}/${s.pn}`).join("、") : `${anon.length} 間`);
+  /* 店的內容以台服客戶端為準（scripts/lib/client-shops.mjs）。12-26 前照抄國際服，下面每一條都真的錯過 */
+  const has = (give, pay, n) => all.some(([, , s]) => s.tr.some((t) => t.g.some(([g]) => ITEMS.get(g)?.name === give) && t.c.some(([c, k]) => ITEMS.get(c)?.name === pay && (n == null || k === n))));
+  push("① 價錢是台服的：木薯 15 張巧手橙票、不是國際服降價後的 10", has("木薯", "巧手橙票", 15) && !has("木薯", "巧手橙票", 10));
+  push("  羅薇娜商會的戰鬥裝備付詩學神典石，沒有店收停用的「巧手紅票」", has("改良型斯卡艾瓦詠咒皮靴", "亞拉戈詩學神典石", 345) &&
+    !all.some(([, , s]) => s.tr.some((t) => t.c.some(([c]) => /^(巧手|大地)紅票$/.test(ITEMS.get(c)?.name || "")))));
+  const sellers = new Set(all.map(([, n]) => n.n));
+  push("  賣家不含劇情角色（把裝備外觀編號當成店號時，紗都、可可布奇會變成店員）", !sellers.has("紗都") && !sellers.has("可可布奇") && new Set(all.map(([, n]) => n.id)).size < 800, `${new Set(all.map(([, n]) => n.id)).size} 人`);
+  if (existsSync(join(ROOT, "out_data/cache")) && tcSheets) {
+    const ghost = all.filter(([, , s]) => s.id >= 1769472 && s.id < 1835008 && !tcSheets.has(s.id));
+    push("  每一間兌換店台服客戶端都有（沒有＝之後的版本才開）", ghost.length === 0, ghost.slice(0, 3).map(([sh, n, s]) => `${s.id} ${n.n}＠${sh.map}`).join("、"));
+  }
+
   const noName = anon.filter(([, , s]) => s.p.some((id) => id !== 1 && !(ITEMS.get(id)?.name && isTranslated(ITEMS.get(id).name))));
   push("  標題用到的代價都有台服名（金幣除外，前端顯示「金幣」）", noName.length === 0, noName.slice(0, 3).map(([, n]) => n.n).join("、"));
 

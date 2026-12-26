@@ -92,7 +92,7 @@ const pages8 = cut(F[8]), P = F[8].pages[3][0], ids = pages8[P].map((r) => r[0])
   push("素材合計只算沒做過的", got.length === need.size && [...need].every(([id, n]) => got.includes(F[8].item[id][0] + n)), got.length + " 種");
   push("  水晶類排在最後", /碎晶|水晶|晶簇/.test(got.at(-1)) && !/碎晶|水晶|晶簇/.test(got[0]));
   const c = p.$(".cart a").getAttribute("href").split("#craft=")[1].split(",");
-  push("  帶去市場頁的不超過製作清單上限", c.length === Math.min(10, ids.length - 1) && c.every((x) => /^\d+:1$/.test(x)) && /MAX_CRAFT_ITEMS = 10;/.test(R("tools/market/market.js")));
+  push("  帶去市場頁的不超過製作清單上限", c.length === Math.min(100, ids.length - 1) && c.every((x) => /^\d+:1$/.test(x)) && /MAX_CRAFT_ITEMS = 100;/.test(R("tools/market/market.js")));
   p.w.localStorage.setItem(LS, JSON.stringify({ 8: [ids[0], ids[1]], 15: [1, 2, 3] }));                   // 別的分頁剛勾了第二個
   p.$$(".rc input")[2].click(); await p.wait();
   push("別的分頁勾的、別的職業的都不會被蓋掉", p.saved() === JSON.stringify({ 8: [ids[0], ids[1], ids[2]].sort((a, b) => a - b), 15: [1, 2, 3] }), p.saved());

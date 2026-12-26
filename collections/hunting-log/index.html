@@ -234,7 +234,8 @@
   document.addEventListener('click', function (ev) {
     var flag = ev.target.closest('.hl-flag');
     if (flag) {
-      navigator.clipboard.writeText(flag.dataset.flag).then(function () {
+      window.SGT_copy(flag.dataset.flag).then(function (ok) {
+        if (!ok) return;
         var old = flag.innerHTML;
         flag.innerHTML = '✓ 已複製';
         flag.classList.add('copied');

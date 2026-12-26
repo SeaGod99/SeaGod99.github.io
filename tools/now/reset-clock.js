@@ -42,6 +42,14 @@ export const PRESETS = [
   { id: 'p:wondrous-tails', name: '天書奇談', p: 'w', by: 'owner' },
   { id: 'p:masked-carnivale', name: '假面狂歡每週目標', p: 'w', by: 'owner' },
 ];
+/** 例行項目對應站上哪一頁。看名字認（自己加的「時尚品鑑」也連得到），認不出來就不放連結 */
+export const PAGES = [
+  [/仙人微彩/, 'tools/cactpot/'], [/天書奇談|奇談書/, 'tools/wondrous-tails/'], [/時尚品鑑/, 'tools/fashion-report/'], [/部族|蠻族/, 'tools/beast-tribes/'],
+  [/通緝令|狩獵|怪物任務/, 'tools/hunts/?t=bill'], [/幻巧/, 'tools/faux-hollows/'], [/藏寶圖|挖寶/, 'tools/treasure-maps/'], [/神典石|詩學|天道|數理/, 'tools/tome-plan/'],
+  [/理符/, 'tools/leves/'], [/無人島/, 'tools/island/'], [/雇員/, 'tools/ventures/'], [/潛水艇|飛空艇/, 'tools/submarine/'], [/小隊/, 'tools/squadron/'],
+  [/幻卡/, 'collections/triple-triad/'], [/隨機任務|日隨/, 'tools/roulettes/'], [/^FATE|危命/i, 'tools/fates/'],
+];
+export function pageOf(name) { const p = PAGES.find((x) => x[0].test(name)); return p ? p[1] : ''; }
 export const OWNER_CONFIRMED = '2026-11-24';   // 站主確認上面 by: 'owner' 那幾項的日期
 
 /** 下一次重置的時刻（嚴格大於 now） */
@@ -124,6 +132,7 @@ export function mountRoutine(host, opts = {}) {
             const ok = isDone(x, r.done, t);
             return '<li class="rc-item' + (ok ? ' done' : '') + '">' +
               '<label><input type="checkbox" data-id="' + esc(x.id) + '"' + (ok ? ' checked' : '') + '> <span>' + esc(x.name) + '</span></label>' +
+              (pageOf(x.name) ? '<a class="rc-go" href="../../' + pageOf(x.name) + '" aria-label="打開' + esc(x.name) + '的工具頁">打開工具 →</a>' : '') +
               '<button type="button" class="rc-del" data-del="' + esc(x.id) + '" aria-label="刪除「' + esc(x.name) + '」">✕</button></li>';
           }).join('') + '</ul>'
         : '<p class="rc-empty">還沒有' + (p === 'd' ? '每日' : '每週') + '項目。打勾之後，到下次' + src.label.replace('重置', '') + '重置自動清掉。</p>') +

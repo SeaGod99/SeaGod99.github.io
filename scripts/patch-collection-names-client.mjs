@@ -20,6 +20,10 @@
 //         青魔法 4：白風→純白微風、強力守護→非凡防禦…）**以台服客戶端為準**，社群名收進 `aliases`
 //         ——收藏頁的搜尋（collection-tracker.js 的 searchText）與命令面板都吃 aliases，搜舊名照樣找得到。
 //
+//   表情的指令（2026-12-26 起）：上游給的是全球最新版的寫法。後來的改版替應援表情加了顏色字尾，
+//         「聲援小藍」變成 /cheeronblue，台服這一版仍是 /cheeron——照站上的打，遊戲裡沒有這個指令。
+//         一律改成客戶端 Emote.TextCommand → TextCommand.Command；客戶端還沒有的表情（台服未開放）不動。
+//
 // 欄位：Mount.Singular、Companion.Singular、Emote.Name、BuddyEquip.Name、AozAction.Action → Action.Name
 // （台服客戶端解包，過 isTw 守門）。
 // 冪等。執行：node scripts/patch-collection-names-client.mjs [--apply] [--offline]
@@ -56,6 +60,7 @@ const JOBS = [
     file: "emotes.json", sheet: "Emote", col: "Name",
     // 全部都是 OpenCC 來的；只換真的不同的（相同的不必動）
     pick: (e, c) => e.name !== c,
+    commands: true,
   },
   {
     // 鳥鞍：站上 id＝BuddyEquip 列號，106 筆裡 100 筆與客戶端逐字相同；這裡只會走到「只差中點」那條
@@ -97,7 +102,17 @@ for (const job of JOBS) {
   const prev = await sheetNames(job, { offline: OFFLINE, sha: PREV_SHA });
   const raw = readFileSync(join(DATA, job.file), "utf8");
   const db = JSON.parse(raw);
-  const changes = [], dots = [], renames = [], community = [], aliasAdded = [];
+  const changes = [], dots = [], renames = [], community = [], aliasAdded = [], commands = [];
+  if (job.commands) {
+    const text = new Map((await loadTcSheet("TextCommand", { offline: OFFLINE })).map((r) => [r.id, r.Command]));
+    const of = new Map((await loadTcSheet(job.sheet, { offline: OFFLINE })).map((r) => [r.id, text.get(Number(r.TextCommand))]));
+    for (const e of db.data) {
+      const cmd = of.get(e.id);
+      if (!cmd || !cmd.startsWith("/") || cmd === e.command) continue;
+      commands.push(`${e.id}：${e.name} 的指令 ${e.command} → ${cmd}`);
+      e.command = cmd;
+    }
+  }
   let marked = 0;
   for (const e of db.data) {
     const c = client.get(e.id);
@@ -130,11 +145,11 @@ for (const job of JOBS) {
     // 來源標記只跟著「換來源」的那幾類走；只換中點的、跟官方改譯的不算換來源
     if (picked && job.mark && e.nameSource !== "tw-client") { job.mark(e); marked++; }
   }
-  console.log(`${job.file.padEnd(14)} 改名 ${changes.length}、官方改譯 ${renames.length}、只差中點 ${dots.length}、社群名改官方 ${community.length}` +
+  console.log(`${job.file.padEnd(14)} 改名 ${changes.length}、官方改譯 ${renames.length}、只差中點 ${dots.length}、社群名改官方 ${community.length}` + (commands.length ? `、指令改客戶端 ${commands.length}` : "") +
     (job.mark ? `、來源標記改 tw-client ${marked}` : ""));
   if (aliasAdded.length) console.log(`    （另補上一版官方名當別名 ${aliasAdded.length} 筆）`);
-  for (const c of [...changes, ...renames, ...dots, ...community, ...aliasAdded]) console.log(`    ${c}`);
-  if (APPLY && (changes.length || dots.length || renames.length || community.length || aliasAdded.length || marked)) {
+  for (const c of [...changes, ...renames, ...dots, ...community, ...aliasAdded, ...commands]) console.log(`    ${c}`);
+  if (APPLY && (changes.length || dots.length || renames.length || community.length || aliasAdded.length || commands.length || marked)) {
     db.updated = today;
     await writeFile(join(DATA, job.file), raw.includes('\n  "') ? JSON.stringify(db, null, 2) + "\n" : JSON.stringify(db) + "\n");
     touched++;

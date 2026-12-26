@@ -79,7 +79,7 @@
     var shown = l.filter(function (x) { return S.f ? x.k === 4 && x.n === S.f || x.k === 1 : x.k !== 4; });
     var here = S.p && l.filter(function (x) { return x.k !== 4 && gap(x.at, S.p) < 0.06; })[0];
     var close = S.p && !here && l.filter(function (x) { return x.k === 0 || x.k === 5; }).map(function (x) { return { x: x, d: gap(x.at, S.p) }; }).sort(function (a, b) { return a.d - b.d; })[0];
-    var head = '<div class="hd"><h2 id="hd" tabindex="-1">' + esc(m.name) + ' <span>' + (m.sub ? esc(m.sub) + '・' : '') + TYPE[m.type] + '</span></h2><button type="button" class="chip" data-m="0">← 換一張地圖</button></div>';
+    var head = '<div class="hd"><h2 id="hd" tabindex="-1">' + esc(m.name) + ' <span>' + (m.sub ? esc(m.sub) + '・' : '') + TYPE[m.type] + '</span></h2><button type="button" class="chip" data-m="0">← 換一張地圖</button></div><nav class="xl" data-xl="map" data-id="' + S.m + '" data-here="places"></nav>';
     var spot = S.p ? '<div class="spot"><p><b>' + (here ? esc(here.n) : close && close.d < 4 ? '在「' + esc(close.x.n) + '」附近' : '標出的位置') + '</b> ' + coordBtn(S.m, S.p) + '</p>' +
       (near1.length ? '<p class="sub">最近的傳送點</p><ol>' + near1.slice(0, 4).map(function (r, i) { return '<li' + (i ? '' : ' class="first"') + '>' + esc(r.x.n) + (r.x.k === 2 ? '（都市傳送網）' : '') + '<span>' + (r.d < 0.06 ? '就是這裡' : '差 ' + r.d.toFixed(1)) + '</span></li>'; }).join('') + '</ol><p class="sub">數字是座標的直線距離，沒有算高低差和繞路。</p>' :
         m.type === 'dungeon' || m.type === 'instance' ? '' : '<p class="sub">這張圖沒有傳送點，要從' + (exits(S.m).map(function (x) { return '「' + esc((MAPS[x.extra] || { full: x.n }).full) + '」'; }).join('、') || '別張圖') + '走過去。</p>') + '</div>' : '';

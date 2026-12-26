@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FFXIV 藏寶圖採集點查詢 — 陳舊的地圖 G1～G17 各等級的挖寶位置，地圖標點＋座標一覽，對照解讀後的藏寶圖找出挖掘地點">
+  <meta name="description" content="FFXIV 藏寶圖採集點查詢 — 陳舊的地圖 G1～G18 與特殊寶圖的挖寶位置，地圖標點＋座標一覽，對照解讀後的藏寶圖找出挖掘地點">
   <meta name="keywords" content="FFXIV, FF14, 藏寶圖, 陳舊的地圖, 挖寶, 尋寶, 採集點, 座標, G8, G17, 繁體中文">
   <title>藏寶圖採集點查詢 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
@@ -175,7 +175,7 @@
 
   <div class="tool-header">
     <h1 class="tool-title">🗺️ 藏寶圖採集點查詢</h1>
-    <p class="tool-subtitle">陳舊的地圖 G1～G17 各等級的挖寶位置，對照解讀後的藏寶圖找出挖掘地點</p>
+    <p class="tool-subtitle">陳舊的地圖 G1～G18 與神秘地圖、隱藏地圖等特殊寶圖的挖寶位置，對照解讀後的藏寶圖找出挖掘地點</p>
     <div class="header-divider"></div>
   </div>
 
@@ -192,7 +192,7 @@
 
   <p class="info-note">
     在地圖上解讀（<b>使用</b>）藏寶圖後，會顯示一張挖寶地點的碎圖；選等級→選地區後，<b>和右側碎圖比對</b>，點相同的那張，左側地圖的紅釘就是挖掘點。<br>
-    標示 <span class="badge badge-party">組隊寶物庫</span> 的等級，開啟寶箱後有機率出現傳送門（宇宙／樂園之門），建議 8 人同行。<br>
+    有 👥 的寶圖，開啟寶箱後有機率出現<strong>傳送魔紋</strong>，通往組隊寶物庫，建議 8 人同行；名稱是 S 的那幾種一定會出現。<br>
     <b>🚩 標旗</b> 複製的是 <code>/coord X Y 地區</code> 指令：搭配 ChatCoordinates 類插件貼入聊天即自動於地圖標旗；一般環境（主機／未裝插件）貼上仍是可讀座標，遊戲原生無法由文字直接產生地圖旗標。<br>
     座標與地點資料來源 Teamcraft；解讀碎圖為遊戲內圖片（© SQUARE ENIX），整理自 <a href="https://ff14.tw/tools/treasure-map-finder/index.html" target="_blank" rel="noopener" style="color:var(--text-muted)">ff14.tw 寶圖搜尋器</a>；名稱為台服官方譯名，實際位置以遊戲內為準。
   </p>
@@ -244,7 +244,9 @@ async function loadData() {
 }
 
 function gradeById(g) { return GRADES.find(x => x.grade === g); }
-function isParty(grade) { return grade.locations.some(l => l.partySize >= 8); }
+// 有沒有傳送魔紋看資料的 portal（台服客戶端 TreasureHuntRank），不能看人數：G5 是 8 人圖，但沒有寶物庫
+function isParty(grade) { return !!grade.portal; }
+function sizeOf(grade) { return Math.max(...grade.locations.map(l => l.partySize)); }
 
 /* ── 等級選擇器（依資料片分列）── */
 function renderGradeSelector() {
@@ -260,8 +262,8 @@ function renderGradeSelector() {
       .sort((a, b) => a.gradeNum - b.gradeNum)
       .map(g => {
         const alias = g.aliases ? `<span class="alias">＝${g.aliases.map(a => a.grade).join('＝')}</span>` : '';
-        const party = isParty(g) ? '<span class="party" title="組隊寶物庫">👥</span>' : '';
-        return `<span class="grade-chip${g.grade === selectedGrade ? ' active' : ''}" data-grade="${g.grade}">${g.grade}${alias}${party}</span>`;
+        const party = isParty(g) ? '<span class="party" title="可能出現傳送魔紋（組隊寶物庫）">👥</span>' : '';
+        return `<button type="button" class="grade-chip${g.grade === selectedGrade ? ' active' : ''}" aria-pressed="${g.grade === selectedGrade}" data-grade="${g.grade}">${g.grade}${alias}${party}</button>`;
       }).join('');
     return `<div class="exp-row"><span class="exp-name">${expLabel(exp)}</span><div class="grade-chips">${chips}</div></div>`;
   }).join('');
@@ -275,13 +277,13 @@ function renderSummary() {
   const party = isParty(g);
   const aliasNote = g.aliases ? `（別名 ${g.aliases.map(a => a.grade).join('、')}）` : '';
   $('summary').innerHTML = `
-    <img class="g-icon" src="${g.icon ? 'https://v2.xivapi.com' + g.icon : ''}" alt="" onerror="this.style.visibility='hidden'">
+    <img class="g-icon" src="${g.icon ? 'https://xivapi.com' + g.icon : ''}" alt="" onerror="this.style.visibility='hidden'">
     <div>
       <div class="g-main">${g.name.replace('陳舊的地圖', '陳舊的地圖 ')}${aliasNote}</div>
       <div class="g-sub">${zones} 個地區 · ${g.locations.length} 個挖寶點 · <a class="g-mkt" href="../market/?item=${g.id}">市場行情</a></div>
     </div>
     <span class="badge badge-exp">${g.expansion ? expLabel(g.expansion) : '—'}</span>
-    <span class="badge ${party ? 'badge-party' : 'badge-solo'}">${party ? '👥 組隊寶物庫' : '🧍 單人挖掘'}</span>`;
+    <span class="badge ${party ? 'badge-party' : 'badge-solo'}">${party ? '👥 可能出現傳送魔紋' : sizeOf(g) >= 8 ? '👥 8 人小隊' : '🧍 單人挖掘'}</span>`;
 }
 
 /* ── 三段式：①等級（gradeSelector）→ ②地區大圖 → ③碎圖對照 ── */

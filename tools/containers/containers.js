@@ -108,6 +108,8 @@
   }
   function render() {
     var l = shown(), q = S.q.trim();
+    var far = S.id ? l.findIndex(function (b) { return b[0] === S.id; }) : -1;
+    if (far >= 200) l.unshift(l.splice(far, 1)[0]);      // 連結指定的箱子排在 200 種以後時移到最前面，不然點進來什麼都看不到
     $('kinds').innerHTML = DB.kinds.map(function (k, i) {
       return '<button type="button" class="chip" data-k="' + k[0] + '" aria-pressed="' + (!q && S.k === k[0]) + '">' + esc(k[1]) + '</button>';
     }).join('');

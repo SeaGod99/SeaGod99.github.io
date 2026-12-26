@@ -109,6 +109,7 @@
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/cross-links.js" defer></script>
   <script src="../../assets/js/collection-owned.js"></script>
 </head>
 <body>
@@ -129,6 +130,7 @@
 </div>
 <p class="own-note" id="ownNote" hidden>⚠ 本站沒有讀到任何收藏進度，「缺」是<b>全部當成還沒有</b>算的。先到各收藏頁把已有的勾起來，這裡才會是你真正還缺的。</p>
 
+<nav class="xl" id="xl" data-xl="map" data-here="shops"></nav>
 <div class="status" id="statusLine"></div>
 <div class="body-wrap" id="bodyWrap"><div class="loading">載入資料中…</div></div>
 
@@ -309,6 +311,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
 
   function show(mid) {
     curMap = mid;
+    document.getElementById('xl').setAttribute('data-id', mid);
     document.getElementById('bodyWrap').innerHTML = '<div class="loading">載入這張地圖…</div>';
     Promise.all([loadMap(mid), loadNames()]).then(function (r) { render(r[0]); syncURL(); });
   }
@@ -352,8 +355,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var btn = ev.target.closest && ev.target.closest('.coord-btn');
     if (btn) {
       ev.stopPropagation();
-      if (!navigator.clipboard) return;
-      navigator.clipboard.writeText(btn.dataset.flag).then(function () {
+      window.SGT_copy(btn.dataset.flag).then(function (ok) {
+        if (!ok) return;
         var old = btn.innerHTML;
         btn.innerHTML = '✓';
         btn.classList.add('copied');

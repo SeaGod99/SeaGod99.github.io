@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FF14 幻巧戰（Faux Hollows）助手 — 點格標封鎖格自動辨識盤形，內建 16 盤形×252 擺法資料庫，單擊記錄翻格結果、計算劍／箱／狐機率與建議翻格">
-  <title>幻巧戰助手 | 水神的工具箱</title>
+  <meta name="description" content="FF14 幻巧拼圖（Faux Hollows）助手 — 點格標封鎖格自動辨識盤形，內建 16 盤形×252 擺法資料庫，單擊記錄翻格結果、計算劍／箱／狐機率與建議翻格">
+  <title>幻巧拼圖助手 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
   <link rel="stylesheet" href="../../assets/css/tool-header.css">
@@ -22,9 +22,10 @@
       background: linear-gradient(135deg, var(--bg-surface), var(--bg-base));
       border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem;
     }
-    .hero-inner { max-width: var(--w-narrow); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .tool-header { padding-left: 16px; padding-right: 16px; }   /* 標題區在版心外面，手機上說明文字會貼到螢幕邊 */
+    .hero-inner { max-width: var(--w-narrow); margin: 0 auto; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem; }
     .hero h1 { font-size: 1.4rem; font-weight: 700; }
-    .moves { text-align: right; }
+    .moves { text-align: center; }
     .moves .n { font-size: 1.5rem; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
     .moves .lbl { font-size: 0.72rem; color: var(--text-muted); }
 
@@ -45,7 +46,7 @@
     .reset-btn:hover { border-color: var(--red); color: var(--red); }
 
     /* 盤面 */
-    .board-col { flex: 0 0 auto; }
+    .board-col { flex: 0 0 auto; max-width: 100%; }   /* 提示文字會隨進度變長，不設上限時手機上會把整欄撐出畫面 */
     .board {
       position: relative;
       display: grid; grid-template-columns: repeat(6, 64px); grid-template-rows: repeat(6, 64px);
@@ -56,7 +57,9 @@
       position: relative; border-radius: 6px; border: 1px solid var(--border);
       background: var(--bg-card); cursor: pointer; display: flex; align-items: center; justify-content: center;
       font-size: 1.3rem; transition: border-color 0.12s, background 0.12s; user-select: none;
+      padding: 0; font-family: inherit; color: inherit;
     }
+    .cell:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; z-index: 1; }
     .cell:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
     .cell .pct { position: absolute; bottom: 2px; right: 4px; font-size: 0.58rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .cell .pct.hi { color: var(--gold); font-weight: 700; }
@@ -142,11 +145,13 @@
     .info-note { max-width: var(--w-narrow); margin: 0 auto; padding: 1.5rem 1.5rem 2rem; font-size: 0.72rem; color: var(--text-muted); line-height: 1.8; }
 
     @media (max-width: 560px) {
-      .board { grid-template-columns: repeat(6, 48px); grid-template-rows: repeat(6, 48px); }
-      .cell { font-size: 1rem; }
+      .wrap { padding-left: 12px; padding-right: 12px; }
+      .board-col { width: 100%; }
+      .board { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: none; max-width: 330px; margin: 0 auto; }
+      .cell { font-size: 1rem; aspect-ratio: 1; }
       .cell .pct, .cell .fpct { display: none; }
       /* 就地選單改底部固定列：四鍵並排、44px 以上可拇指觸及 */
-      .pop { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%;
+      .pop { position: fixed; z-index: 10001; left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%;
              flex-direction: row; flex-wrap: wrap; border-radius: 12px 12px 0 0; padding: 8px; gap: 6px;
              border-left: none; border-right: none; border-bottom: none; }
       .pop button { flex: 1 1 21%; min-height: 44px; justify-content: center; text-align: center; }
@@ -158,8 +163,8 @@
 </head>
 <body>
 <div class="tool-header">
-  <h1 class="tool-title">🦊 幻巧戰助手</h1>
-  <p class="tool-subtitle">點格標封鎖格自動辨識盤形，即時計算<span style="color:var(--blue)">雙劍</span>、<span style="color:var(--gold)">禮物盒</span>與<span style="color:var(--purple)">狐狸</span>的位置機率</p>
+  <h1 class="tool-title">🦊 幻巧拼圖助手</h1>
+  <p class="tool-subtitle">點格標封鎖格自動辨識盤形，即時計算<span style="color:var(--blue)">雙劍</span>、<span style="color:var(--gold)">寶箱</span>與<span style="color:var(--purple)">狐狸</span>的位置機率</p>
   <div class="header-divider"></div>
 </div>
 
@@ -202,8 +207,9 @@
     <div class="panel">
       <h2>📖 玩法速記</h2>
       <div class="hint">
-        ・共 <b>11 次</b>翻開機會，封鎖格不消耗次數。<br>
-        ・<span class="sw">⚔️ 雙劍</span>（6 格）與 <span class="ch">🎁 禮物盒</span>（4 格）必定存在；<span class="fx">🦊 狐狸</span>只出現在該盤形的 4 個候選位之一，也可能不出現。<br>
+        ・每週打贏一次「<b>幻 殲滅戰</b>」，找田園郡的宗長就能玩一次。共 <b>11 次</b>翻開機會，封鎖格不消耗次數。<br>
+        ・找到圖案得到的<a href="../gc-exchange/?c=30341">幻巧葉</a>：<span class="sw">雙劍</span> 15、<span class="ch">寶箱</span> 35 或<span class="ch">禮箱</span> 25、<span class="fx">宗長（狐狸）</span>100。拼出雙劍還會得到<b>額外機會</b>：再打贏一次幻 殲滅戰，同一週可以再玩一次。<br>
+        ・<span class="sw">⚔️ 雙劍</span>（6 格）與 <span class="ch">🎁 寶箱或禮箱</span>（4 格）必定存在；<span class="fx">🦊 狐狸</span>只出現在該盤形的 4 個候選位之一，也可能不出現。<br>
         ・點格子記錄翻開結果：結果已確定的格<b>單擊直接落定</b>，不確定的格才會彈出選單。<br>
         ・點已標記的格可修改或清除；清除封鎖格會自動退回盤形候選。<br>
         ・格子右下角百分比＝劍或箱機率、右上角 🦊＝狐狸機率；<b style="color:var(--green)">綠框</b>為建議翻開格。
@@ -223,7 +229,7 @@
 <p class="info-note">
   操作：照遊戲畫面點格子標封鎖格 → 盤形鎖定後其餘封鎖格自動補滿 → 每翻一格點一下記錄結果（確定格單擊落定、不確定格彈選單）。<br>
   盤面資料庫：社群 datamined 的 16 種盤形 × 252 種劍／箱／狐擺法組合（來源：<a href="https://github.com/JoshuaEN/ffxiv-faux-hollows" target="_blank" rel="noopener" style="color:var(--text-muted)">JoshuaEN/ffxiv-faux-hollows</a>），機率以與目前標記相容的擺法等權重計算。狐狸機率以「出現時」為前提。<br>
-  幻巧戰於完成幻巧異聞挑戰（Unreal）後在無名島遊玩。本工具離線可用，不需網路。
+  規則與葉數取自台服遊戲內說明。本工具離線可用，不需網路。
 </p>
 
 <footer class="site-footer" style="border-top:1px solid var(--border);padding:24px 0;text-align:center">
@@ -236,6 +242,7 @@
 (function () {
   const N = 6, TOTAL = 11;
   const CELL_ICON = { blocked: '⬛', empty: '', sword: '⚔️', chest: '🎁', fox: '🦊' };
+  const CELL_NAME = { blocked: '封鎖格', empty: '空白', sword: '雙劍', chest: '寶箱', fox: '狐狸' };
   const MARK_LABEL = { empty: '◻ 空白', sword: '⚔️ 劍', chest: '🎁 箱', fox: '🦊 狐' };
 
   /* ── 官方盤形資料庫 ──
@@ -264,6 +271,7 @@
   let cells = new Array(N * N).fill(null);
   let last = null;       // 最近一次 analyze 結果（點擊判斷用）
   let menuAt = null;     // 就地選單目前開在哪一格
+  let focusBack = null;  // 選單關掉之後焦點要回到哪一格
 
   /* ── 核心分析：cells → 相容盤形/擺法 → 機率 ──
      無顯式狀態機：isLocked = 相容盤形恰為 1（D10-A）。 */
@@ -349,8 +357,12 @@
     const pop = document.getElementById('popMenu');
     if (pop) pop.classList.remove('open'); // 首次 render 前選單尚未建立
   }
+  function backToCell() {
+    const el = focusBack == null ? null : document.querySelector('#board .cell[data-i="' + focusBack + '"]');
+    if (el) el.focus({ preventScroll: true });
+  }
   function openMenu(i, a) {
-    menuAt = i;
+    menuAt = focusBack = i;
     const pop = document.getElementById('popMenu');
     const marked = cells[i] !== null;
     let items = [];
@@ -390,6 +402,7 @@
     if (top + popH > boardEl.clientHeight) top = Math.max(4, boardEl.clientHeight - popH - 4);
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
+    if (byKey) (pop.querySelector('.def') || pop.querySelector('button')).focus({ preventScroll: true });
   }
 
   /* ── 渲染 ── */
@@ -397,6 +410,9 @@
     const a = analyze();
     last = a;
     closeMenu();
+    // 整個盤面會重畫，焦點要放回原本那一格，不然用鍵盤的人每按一次就跳回頁首
+    const boardEl = document.getElementById('board'), act = document.activeElement;
+    const keep = !act || !boardEl.contains(act) ? null : act.dataset.i != null ? act.dataset.i : focusBack;
     document.getElementById('movesLeft').textContent = Math.max(0, TOTAL - a.revealed);
 
     // 版面：未鎖定＝置中盤面＋下方候選卡；鎖定＝盤面左＋側欄右（皆為 isLocked 推導，非狀態機）
@@ -449,8 +465,12 @@
           else if (ghostChest.has(i)) cls.push('ghost-chest');
         }
       }
-      return '<div class="' + cls.join(' ') + '" data-i="' + i + '">' + inner + '</div>';
+      const say = c ? CELL_NAME[c] : autoSet.has(i) ? '封鎖格（自動補上）'
+        : a.locked && a.combos ? '未翻開，雙劍或箱 ' + Math.round(probs[i] * 100) + '%' + (a.foxHit[i] ? '，狐狸 ' + Math.round(a.foxHit[i] / a.combos * 100) + '%' : '') + (i === best ? '，建議翻這格' : '')
+        : '未標記';
+      return '<button type="button" class="' + cls.join(' ') + '" data-i="' + i + '" aria-label="第 ' + (Math.floor(i / N) + 1) + ' 列第 ' + (i % N + 1) + ' 格，' + say + '">' + inner + '</button>';
     }).join('') + '<div class="pop" id="popMenu"></div>';
+    if (keep != null) boardEl.querySelector('.cell[data-i="' + keep + '"]').focus({ preventScroll: true });
 
     // 盤面下方提示與衝突
     const hint = document.getElementById('boardHint');
@@ -498,11 +518,13 @@
   }
 
   /* ── 事件 ── */
+  let byKey = false;     // 用鍵盤按的（click 的 detail 是 0）才把焦點移進選單
   document.getElementById('board').addEventListener('click', e => {
+    byKey = e.detail === 0;
     const menuBtn = e.target.closest('.pop button');
     if (menuBtn) {
       const act = menuBtn.dataset.act;
-      if (act === 'cancel') { closeMenu(); return; }
+      if (act === 'cancel') { closeMenu(); backToCell(); return; }
       if (menuAt == null) { closeMenu(); return; }
       cells[menuAt] = act === 'clear' ? null : act;
       render();
@@ -531,7 +553,7 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('#board')) closeMenu();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuAt != null) { closeMenu(); backToCell(); } });
 
   document.getElementById('resetBtn').addEventListener('click', () => {
     cells = new Array(N * N).fill(null);

@@ -108,7 +108,7 @@
   function drawList(d) {
     var all = current(d), n = count(all.map(function (x) { return x[0]; })), show = st.left ? all.filter(function (x) { return !has(x[0][0]); }) : all, dv = IX.divs[st.page];
     var left = all.filter(function (x) { return !has(x[0][0]); }).map(function (x) { return x[0]; }), LIM = 300;
-    var cart = left.filter(function (r) { return r[6] & 1; }).slice(0, 10);
+    var cart = left.filter(function (r) { return r[6] & 1; }).slice(0, 100);   // 市場頁製作清單的上限（MAX_CRAFT_ITEMS）
     $('list').innerHTML = '<div class="dh"><h2>' + (st.q ? '「' + esc(st.q) + '」' : esc(pageName(st.page))) + '<span>' + n + '／' + all.length + ' 做過</span></h2><div class="acts">' +
       '<button type="button" class="chip" id="leftBtn" aria-pressed="' + st.left + '">只看沒做過的</button>' +
       (!st.q && all.length ? '<button type="button" class="chip" id="allBtn">' + (left.length ? '這一頁全部勾起來' : '這一頁全部取消') + '</button>' : '') + '</div></div>' +
