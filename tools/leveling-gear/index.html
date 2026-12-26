@@ -81,6 +81,9 @@
   <script src="../../assets/js/item-sources.js"></script>
   <script src="../../assets/js/theme.js"></script>
   <script src="../../assets/js/cross-links.js"></script>
+  <script src="../../assets/js/toast.js"></script>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/my-jobs.js"></script>
 </head>
 <body>
 <div class="tool-header">
@@ -108,6 +111,7 @@
         </select>
       </div>
     </div>
+    <div id="mine" hidden></div>
   </div>
 
   <div class="status" id="status">載入中…</div>
@@ -134,7 +138,7 @@
 (function () {
   'use strict';
 
-  var IDX = null, JOB = null, jobCache = {};
+  var IDX = null, JOB = null, jobCache = {}, MJ = window.MyJobs;      // MJ＝別頁記錄的職業等級
   var ICON_CDN = 'https://xivapi.com';
 
   function $(id) { return document.getElementById(id); }
@@ -200,6 +204,8 @@
     var jl = $('jobLinks');
     jl.setAttribute('data-name', JOB.jobName); jl.setAttribute('data-lv', lv); jl.setAttribute('data-id', $('jobSel').value);
     $('body').innerHTML = html || '<div class="status">這個等級還沒有可裝備的東西。</div>';
+    // 記錄的等級（冒險者沒有等級可以記）
+    if (MJ) MJ.note($('mine'), JOB.job === 'ADV' ? '' : JOB.job, parseInt($('lvIn').value, 10) || 0, function (v) { $('lvIn').value = v; render(); });
     syncURL();
     fillIcons();
     fillSources(ids);
@@ -259,10 +265,16 @@
     history.replaceState(null, '', '?' + p.toString());
   }
 
+  /** 換職業：那個職業有記錄等級就一起換 */
+  function pickJob() {
+    var a = $('jobSel').value;
+    if (MJ) { MJ.use(a); $('lvIn').value = MJ.level(a) || $('lvIn').value; }
+    switchJob();
+  }
   function switchJob() {
     Promise.all([loadJob($('jobSel').value), window.CrossLinks && CrossLinks.get('item')]).then(function (r) { JOB = r[0]; render(); });
   }
-  $('jobSel').addEventListener('change', switchJob);
+  $('jobSel').addEventListener('change', pickJob);
   ['input', 'change'].forEach(function (ev) {
     $('lvIn').addEventListener(ev, render);
     $('nSel').addEventListener(ev, render);
@@ -280,7 +292,9 @@
       applying = true;
       var p = new URLSearchParams(INITIAL_QUERY);
       if (p.get('job') && idx.jobs.some(function (j) { return j.job === p.get('job'); })) $('jobSel').value = p.get('job');
+      else if (MJ) $('jobSel').value = MJ.last(idx.jobs.map(function (j) { return j.job; })) || $('jobSel').value;
       if (p.get('lv')) $('lvIn').value = p.get('lv');
+      else if (MJ) $('lvIn').value = MJ.level($('jobSel').value) || $('lvIn').value;
       if (p.get('n')) $('nSel').value = p.get('n');
       applying = false;
       switchJob();
@@ -291,7 +305,7 @@
   var keys = [{ keys: 'j', label: '切到下一個職業', run: function () {
     var s = $('jobSel');
     s.selectedIndex = (s.selectedIndex + 1) % s.options.length;
-    switchJob();
+    pickJob();
   } }];
   if (window.SGT_SHORTCUTS) window.SGT_SHORTCUTS.register(keys);
   else (window.SGT_SHORTCUTS_PENDING = window.SGT_SHORTCUTS_PENDING || []).push(keys);

@@ -3,7 +3,7 @@
    網址：?job=8 ?page=頁 id ?left=1（只看沒做過的） ?q=關鍵字 */
 (function () {
   'use strict';
-  var LS = 'ffxiv_crafting_log', LS_JOB = 'ffxiv_crafting_log_job';
+  var LS = 'ffxiv_crafting_log', LS_JOB = 'ffxiv_crafting_log_job', MJ = window.MyJobs;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
@@ -136,6 +136,7 @@
   $('jobs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-job]'); if (!b) return;
     st.job = +b.dataset.job; try { localStorage.setItem(LS_JOB, String(st.job)); } catch (x) {}
+    if (MJ) MJ.use(MJ.CRAFT[st.job - 8]);
     draw().then(function () { var n = $('jobs').querySelector('[data-job="' + st.job + '"]'); if (n) n.focus(); });
   });
   function goto(p) { st.page = +p; st.q = ''; $('q').value = ''; draw('page'); }
@@ -173,7 +174,7 @@
   fetch('../../data/crafting-log/_index.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     IX = d;
     var p = new URLSearchParams(location.search), keep = 0; try { keep = +localStorage.getItem(LS_JOB); } catch (e) {}
-    st.job = jobOf(+p.get('job')) ? +p.get('job') : jobOf(keep) ? keep : 8;
+    st.job = jobOf(+p.get('job')) ? +p.get('job') : jobOf(keep) ? keep : MJ ? Math.max(8, MJ.CRAFT.indexOf(MJ.last(MJ.CRAFT)) + 8) : 8;
     st.page = +p.get('page') || 0; st.left = p.get('left') === '1'; st.q = (p.get('q') || '').trim(); $('q').value = st.q;
     return draw();
   }).catch(function () { $('list').innerHTML = '<p class="empty">資料讀不到，請重新整理。</p>'; });

@@ -1,6 +1,6 @@
 // roulettes.js — 隨機任務查詢（/tools/roulettes/）。資料是 data/roulettes.json（scripts/build-roulettes.mjs）。
 //
-// 存檔：ffxiv_duty_unlocked＝自己勾的副本 id（數字陣列）、ffxiv_roulette_lv＝等級。
+// 存檔：ffxiv_duty_unlocked＝自己勾的副本 id（數字陣列）、ffxiv_roulette_lv＝手填的等級（沒填就跟著選的職業，見 my-jobs.js）。
 // 主線開的副本另外從主線進度頁的 ffxiv_msq_at 推（「做到這裡」含那個任務本身），推出來的不寫進存檔。
 // 網址：r=隨機任務 id、left=1（只看還沒解鎖的）。
 (function () {
@@ -15,6 +15,7 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  var LV = window.MyJobs.follow({ input: $('lvIn'), box: $('jobBox'), own: LS_LV, change: function (lv) { S.lv = lv; if (DB) render(); } });     // 沒手填就跟著職業的等級
   function short(r) { return r.name.replace(/^隨機任務：/, ''); }
   function has(id) { return mine.has(id) || story.has(id); }
 
@@ -148,12 +149,7 @@
     render();
     var el = $(b.id) || $('leftBtn'); if (el) el.focus({ preventScroll: true });
   });
-  $('lvIn').addEventListener('input', function () {
-    var v = Math.floor(Number(this.value));
-    S.lv = v >= 1 && v <= 100 ? v : 0;
-    try { if (S.lv) localStorage.setItem(LS_LV, S.lv); else localStorage.removeItem(LS_LV); } catch (e) { /* 只是下次不記得 */ }
-    render();
-  });
+  $('lvIn').addEventListener('input', function () { S.lv = LV.typed(); if (DB) render(); });
   window.addEventListener('storage', function (e) { if (DB && (!e.key || e.key === LS || e.key === LS_MSQ)) { readMine(); readStory().then(render); } });
   window.addEventListener('pageshow', function (e) { if (DB && e.persisted) { readMine(); readStory().then(render); } });
 
@@ -163,9 +159,7 @@
     var p = new URLSearchParams(location.search), want = +p.get('r');
     S.r = DB.roulettes.some(function (r) { return r.id === want; }) ? want : DB.roulettes[0].id;
     S.left = p.get('left') === '1';
-    var lv = +localStorage.getItem(LS_LV);
-    S.lv = lv >= 1 && lv <= 100 ? lv : 0;
-    $('lvIn').value = S.lv || '';
+    S.lv = LV.read(null);
     readMine();
     render();
     if (broken) warn('解鎖紀錄讀不出來，先當成沒有勾過。');

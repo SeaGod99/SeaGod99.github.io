@@ -98,7 +98,7 @@ async function open(qs, { ls = {}, fail = false, prices = PRICE } = {}) {
       return { fetched: 1, items: Object.fromEntries(ids.filter((i) => prices[i]).map((i) => [i, { nq: side(prices[i][0]), hq: side(prices[i][1]) }])) };
     },
   };
-  ["assets/js/patch-gate.js", "tools/food/food-data.js", "tools/food/food.js"].forEach((f) => w.eval(R(f)));
+  ["assets/js/patch-gate.js", "assets/js/official-terms.js", "assets/js/my-jobs.js", "tools/food/food-data.js", "tools/food/food.js"].forEach((f) => w.eval(R(f)));
   await new Promise((r) => setTimeout(r, 450));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
   return { w, $, $$, errs, calls, ids: () => $$(".it").map((e) => +e.dataset.id), sum: () => $("#sum").textContent,

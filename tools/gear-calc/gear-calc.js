@@ -10,6 +10,7 @@
   var JOBS = ['木工師', '鍛造師', '甲冑師', '金工師', '皮革師', '裁縫師', '鍊金術師', '烹調師', '採掘師', '園藝師', '漁師'];
   var ABBR = ['CRP', 'BSM', 'ARM', 'GSM', 'LTW', 'WVR', 'ALC', 'CUL', 'MIN', 'BTN', 'FSH'];
   var SHORT = ['作業', '加工', 'CP', '獲得', '鑑別', 'GP'];
+  var MJ = window.MyJobs;      // 別頁記錄的職業等級
   var DB = null, E = null, store = null, broken = false, shared = false;
   var S = { job: 0, set: null };
 
@@ -119,6 +120,7 @@
   function render() {
     $('jobs').innerHTML = JOBS.map(function (n, i) { return '<button type="button" class="chip" data-j="' + i + '" aria-pressed="' + (i === S.job) + '">' + n + '</button>'; }).join('');
     var jl = $('jobLinks'); jl.setAttribute('data-name', JOBS[S.job]); jl.setAttribute('data-lv', S.set.lv); jl.setAttribute('data-id', ABBR[S.job]);
+    if (MJ) MJ.note($('myLv'), ABBR[S.job], S.set.lv, function (v) { S.set.lv = v; changed(); });
     $('lv').value = S.set.lv; $('spec').checked = S.set.spec; $('specBox').hidden = S.job > 7;
     foodSelect('food', 0, S.set.food); foodSelect('med', 1, S.set.med);
     $('slots').innerHTML = E.SLOTS.map(slotHtml).join('');
@@ -133,7 +135,10 @@
   function changed(key) { save(); $('from').hidden = true; if (key) { slotOnly(key); if (key.indexOf('12') === 0) slotOnly(key === '12a' ? '12b' : '12a'); side(); } else render(); }
 
   // ── 動作 ───────────────────────────────────────────
-  function openJob(j) { S.job = j; S.set = E.decode(store.sets[j] || '', j); shared = false; }
+  function openJob(j) {
+    S.job = j; S.set = E.decode(store.sets[j] || '', j); shared = false;
+    if (MJ && !store.sets[j]) S.set.lv = MJ.level(ABBR[j]) || S.set.lv;                 // 還沒配過的職業從記錄的等級開始
+  }
   /** 換上一件，鑲得上的魔晶石留著 */
   function wear(key, g) {
     var p = S.set.sl[key], np = E.put(g, true);
@@ -171,8 +176,9 @@
       o.jobs[id] = Object.assign({}, o.jobs[id], { level: S.set.lv, craftsmanship: t[0].raw, control: t[1].raw, cp: t[2].raw, specialist: S.set.spec });
       o.food = S.set.food ? S.set.food[0] : null; o.foodHq = !!(S.set.food && S.set.food[1]);
       o.medicine = S.set.med ? S.set.med[0] : null; o.medHq = !!(S.set.med && S.set.med[1]);
-    } else o = { g: t[0].v, p: t[1].v, gp: t[2].v };
+    } else o = { g: t[0].v, p: t[1].v, gp: t[2].v, raw: { g: t[0].raw, p: t[1].raw, gp: t[2].raw } };      // raw＝沒吃料理的，料理查詢要用這個
     try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) { toast('瀏覽器存不進去。'); return; }
+    if (MJ) { MJ.setLevel(ABBR[S.job], S.set.lv); MJ.note($('myLv'), ABBR[S.job], S.set.lv, function (v) { S.set.lv = v; changed(); }); }
     var url = S.job < 8 ? '../crafting-sim/' : '../gathering-bonus/', msg = JOBS[S.job] + '的數值存好了';
     if (window.Toast && window.Toast.action) window.Toast.action(msg, { label: '開那一頁', key: 'gear-send', onClick: function () { location.href = url; } });
     else toast(msg);
@@ -187,6 +193,7 @@
     var b = e.target.closest('[data-j]');
     if (!b || !E) return;
     openJob(+b.dataset.j);
+    if (MJ) MJ.use(ABBR[S.job]);
     if (!broken) { store.job = S.job; try { localStorage.setItem(LS, JSON.stringify(store)); } catch (x) { /* 只是下次不記得 */ } }
     history.replaceState(null, '', location.pathname + (S.job ? '?j=' + S.job : ''));
     render();
@@ -236,6 +243,8 @@
     DB = db; E = window.GearCalc.create(db);
     readStore();
     var p = new URLSearchParams(location.search), j = p.get('j');
+    // 第一次來就開最近用的那個製作採集職
+    if (MJ && !broken && !localStorage.getItem(LS)) store.job = Math.max(0, ABBR.indexOf(MJ.last(ABBR)));
     openJob(j != null && JOBS[+j] ? +j : store.job);
     if (p.get('add')) addFrom(+p.get('add'), j != null && JOBS[+j] ? +j : null);
     else if (p.get('s')) { S.set = E.decode(p.get('s'), S.job); shared = true; }

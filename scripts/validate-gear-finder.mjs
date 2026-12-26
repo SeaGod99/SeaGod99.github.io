@@ -56,6 +56,7 @@ async function open(qs = "", fail = () => false) {
   w.fetch = async (u) => (fail(u) ? { ok: false, status: 404 } : { ok: true, json: async () => J(u.split("/data/")[1]) });
   w.ItemSources = { getMany: async (ids) => new Map(ids.map((i) => [i, i === 46553 ? [{ t: "兌換", d: "測試", w: "某人" }] : []])) };
   w.eval(R("assets/js/official-terms.js"));
+  w.eval(R("assets/js/my-jobs.js"));
   w.eval(R("tools/look-alikes/look-data.js"));
   w.eval(R("tools/gear-finder/gear-finder.js"));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)], wait = (t = 30) => new Promise((r) => setTimeout(r, t));

@@ -45,6 +45,7 @@ async function open(qs = "", ls = {}) {
   const dom = new JSDOM(HTML, { url: "https://x.test/tools/gathering-bonus/" + qs, runScripts: "outside-only", virtualConsole: vc }), w = dom.window;
   Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)));
   w.fetch = async (u) => ({ ok: true, json: async () => J(u.split("/data/")[1]) });
+  w.eval(R("assets/js/official-terms.js")); w.eval(R("assets/js/my-jobs.js"));
   w.eval(R("tools/gathering-bonus/gathering-bonus.js"));
   await new Promise((r) => setTimeout(r, 100));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];

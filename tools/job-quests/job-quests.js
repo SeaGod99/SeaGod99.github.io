@@ -1,6 +1,7 @@
 // job-quests.js — 戰鬥職業任務（/tools/job-quests/）。資料 data/job-quests.json（scripts/build-job-quests.mjs）、data/msq.json（主線順序）。
 //
 // 存檔 ffxiv_job_quests＝{"lv":{"GLA":72…},"at":{"GLA":65801…}}。lv 的鍵是基礎職業（騎士和劍術士同一個等級），at＝那條線最後做完的任務 id。
+// lv 是全站共用的職業等級（assets/js/my-jobs.js，製作採集職也記在裡面），rec＝最近用過的職業；這一頁用不到的欄位要原樣留著。
 // 不寫進存檔、每次重算的：
 //   有等級 → 開啟那個職業的任務做過了
 //   做過後面的任務 → 前面的、以及它要求的別條線一定也做過
@@ -24,7 +25,7 @@
     var raw = localStorage.getItem(LS);
     if (raw) try {
       var o = JSON.parse(raw); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0;
-      save = { lv: o.lv && typeof o.lv === 'object' ? o.lv : {}, at: o.at && typeof o.at === 'object' ? o.at : {} };
+      save = Object.assign({}, o, { lv: o.lv && typeof o.lv === 'object' ? o.lv : {}, at: o.at && typeof o.at === 'object' ? o.at : {} });
     } catch (e) { broken = true; }
     var m = localStorage.getItem(LS_MSQ); at = MSQ[m] == null ? null : MSQ[m];
     compute();

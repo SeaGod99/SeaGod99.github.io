@@ -71,6 +71,7 @@
     .row.cb .hd { margin-bottom: 0.2rem; }
 
     /* 📈 解鎖時程。等級靠左成一欄，技能名在右邊排成籌碼 */
+    .nowlv { margin: 0.9rem 0 0.5rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--gold); font-size: 0.82rem; font-weight: 600; color: var(--gold); }
     .row.pathrow { align-items: flex-start; gap: 0.7rem; }
     .pl {
       flex: none; min-width: 3.4rem; font-family: var(--font-mono); font-size: 0.82rem;
@@ -99,6 +100,8 @@
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/my-jobs.js"></script>
 </head>
 <body>
 <div class="tool-header">
@@ -329,9 +332,12 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var lvs = Object.keys(byLv).map(Number).sort(function (a, b) { return a - b; });
     $('status').innerHTML = esc(job) + '：<b>' + have.length + '</b> 個技能，分布在 <b>' +
       lvs.length + '</b> 個等級（Lv' + lvs[0] + '–' + lvs[lvs.length - 1] + '）';
+    // 別頁記錄過這個職業的等級：在還沒到的地方畫一條線
+    var a = window.OfficialTerms && window.OfficialTerms.jobAbbrOf(job), my = a && window.MyJobs ? window.MyJobs.level(a) : 0, next = my ? lvs.find(function (lv) { return lv > my; }) : 0;
+    if (my) $('status').innerHTML += '。你記錄的是 Lv' + my + '，' + (next ? '還有 <b>' + have.filter(function (x) { return x.lv > my; }).length + '</b> 個沒到等級' : '等級都到了');
     $('rows').innerHTML = lvs.map(function (lv) {
       var g = byLv[lv].slice().sort(function (a, b) { return a.id - b.id; });
-      return '<div class="row pathrow"><div class="pl">Lv' + lv + '</div><div class="body">' +
+      return (lv === next ? '<div class="nowlv">你現在 Lv' + my + '，下面的等級還沒到</div>' : '') + '<div class="row pathrow"><div class="pl">Lv' + lv + '</div><div class="body">' +
         g.map(function (x) {
           var ic = iconUrl(x.icon);
           return '<span class="pchip">' +
@@ -378,7 +384,10 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
 
   $('more').addEventListener('click', function () { shown += PAGE; render(); });
   $('q').addEventListener('input', reset);
-  $('jobSel').addEventListener('change', reset);
+  $('jobSel').addEventListener('change', function () {
+    if (window.MyJobs && window.OfficialTerms) window.MyJobs.use(window.OfficialTerms.jobAbbrOf($('jobSel').value));
+    reset();
+  });
   $('lvSel').addEventListener('change', reset);
   $('pvpSel').addEventListener('change', reset);
   document.querySelectorAll('#kindSeg button').forEach(function (b) {

@@ -103,6 +103,7 @@ const byId = new Map(ITEMS.map((i) => [i.id, i]));
     configurable: true, get: () => ({ src: 'https://x/assets/js/item-sources.js' }),
   });
   window.eval(readFileSync(join(ROOT, 'assets/js/item-sources.js'), 'utf8'));
+  for (const f of ['official-terms', 'my-jobs']) window.eval(readFileSync(join(ROOT, 'assets/js/' + f + '.js'), 'utf8'));
   window.eval([...doc.querySelectorAll('script:not([src])')].map((s) => s.textContent).join(';\n'));
   await new Promise((r) => setTimeout(r, 1400));
 

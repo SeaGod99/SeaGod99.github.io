@@ -45,6 +45,7 @@ async function open(ls = {}, qs = "", fail = false) {
   w.fetch = async (u) => (fail ? { ok: false, status: 404 } : { ok: true, json: async () => J(u.split("/data/")[1]) });
   w.Toast = { show: (t) => toast.push(t) };
   w.eval(R("assets/js/official-terms.js"));
+  w.eval(R("assets/js/my-jobs.js"));
   w.eval(R("tools/tome-plan/tome-plan.js"));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)], wait = (t = 20) => new Promise((r) => setTimeout(r, t));
   await wait(40);

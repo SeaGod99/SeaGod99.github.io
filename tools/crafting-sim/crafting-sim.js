@@ -21,6 +21,7 @@
   var JOBS = { 8: "木工師", 9: "鍛造師", 10: "甲冑師", 11: "金工師", 12: "皮革師", 13: "裁縫師", 14: "鍊金術師", 15: "烹調師" };
 
   var LS_STATS = "ffxiv_craftsim_stats";
+  var MJ = window.MyJobs;      // 跨頁共用的職業等級（assets/js/my-jobs.js）
   var LS_LAST = "ffxiv_craftsim_last";
   var LS_ROTS = "ffxiv_craftsim_rotations";   // 我的循環（具名儲存）
   var ROTS_MAX = 60;
@@ -251,8 +252,25 @@
     } else if (raw && raw.level != null) {
       JOB_IDS.forEach(function (id) { Object.assign(S.jobStats[id], raw); });
     }
+    // 別頁記錄過等級的職業（製作理符、配裝計算）：這裡還沒存過就從那個等級開始
+    if (MJ) {
+      JOB_IDS.forEach(function (id) { S.jobStats[id].level = MJ.level(MJ.CRAFT[id - 8]) || S.jobStats[id].level; });
+      if (!raw && MJ.last(MJ.CRAFT)) S.statsJob = MJ.CRAFT.indexOf(MJ.last(MJ.CRAFT)) + 8;
+    }
     S.stats = S.jobStats[S.statsJob];
     S.eff = S.stats;
+  }
+
+  /* 這一職還是預設值、料理頁填過數值，就給一顆鈕帶過來（兩頁填的都是沒吃料理的）。 */
+  var BRING = [["craftsmanship", 70, "作業"], ["control", 71, "加工"], ["cp", 11, "CP"]];
+  function renderBring() {
+    if (!MJ) return;
+    var el = $("statsBring"), f = BRING.every(function (b) { return S.stats[b[0]] === DEFAULT_STATS[b[0]]; }) ? MJ.food([70, 71, 11]) : null;
+    MJ.style();
+    el.className = "mj";
+    el.hidden = !f;
+    el.innerHTML = f ? "<span>你在料理頁填過" + BRING.filter(function (b) { return f[b[1]]; }).map(function (b) { return b[2] + " " + f[b[1]]; }).join("、") +
+      '</span><button type="button">帶過來</button>' : "";
   }
 
   function renderStatsJob() {
@@ -276,6 +294,7 @@
     $("statSpecialist").checked = !!s.specialist;
     $("statRelic").checked = !!s.relicTool;
     $("statsJob").value = String(S.statsJob);
+    renderBring();
     // HQ 勾選會影響下拉的文字（加成數字不同），所以要在 renderConsumables 之前設好
     $("foodHq").checked = !!S.foodHq;
     $("medHq").checked = !!S.medHq;
@@ -291,6 +310,7 @@
     S.stats = S.jobStats[id];
     fillStatsInputs();
     $("statsJobHint").textContent = auto ? "已依配方切到「" + JOBS[id] + "」的數值" : "";
+    if (MJ) MJ.use(MJ.CRAFT[id - 8]);
     saveStats();
   }
 
@@ -312,6 +332,7 @@
     S.medHq = $("medHq").checked;
     S.eff = effStats();
     saveStats();
+    renderBring();
   }
 
   function saveStats() {
@@ -1714,6 +1735,20 @@
     $("macroImportBtn").addEventListener("click", importMacro);
     $("statsJob").addEventListener("change", function () { setStatsJob(+this.value, false); simulate(); });
     $("copyStatsAll").addEventListener("click", copyStatsToAllJobs);
+    // 這裡填的等級就是這一職的等級，其他頁會跟著帶入
+    $("statLevel").addEventListener("change", function () { if (MJ && +this.value >= 1) MJ.setLevel(MJ.CRAFT[S.statsJob - 8], +this.value); });
+    $("statsBring").addEventListener("click", function (e) {
+      if (!e.target.closest("button")) return;
+      var f = MJ.food([70, 71, 11]) || {};
+      BRING.forEach(function (b) { if (f[b[1]]) S.stats[b[0]] = f[b[1]]; });
+      saveStats();
+      fillStatsInputs();
+      simulate();
+      $("statCraftsmanship").focus({ preventScroll: true });
+    });
+    // 別的分頁改過（記住等級、配裝計算存數值）：重讀，不然這裡下次存檔會把它蓋回去
+    window.addEventListener("storage", function (e) { if (!e.key || e.key === LS_STATS) { restoreStats(); fillStatsInputs(); renderConsumables(); simulate(); } });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { restoreStats(); fillStatsInputs(); renderConsumables(); simulate(); } });
     $("shareBtn").addEventListener("click", function () {
       writeHash();
       copyText(location.href, this);

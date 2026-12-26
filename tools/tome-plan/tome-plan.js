@@ -136,7 +136,7 @@
   }
   function focus(sel) { var b = document.querySelector(sel); if (b && b.disabled) b = b.closest('li').querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
   $('tomes').addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (b) { S.t = +b.dataset.t; pick(); url(); focus('[data-t="' + S.t + '"]'); } });
-  $('job').addEventListener('change', function () { S.j = this.value; change(function (p) { p.j = S.j; }); });
+  $('job').addEventListener('change', function () { S.j = this.value; if (window.MyJobs) window.MyJobs.use(S.j); change(function (p) { p.j = S.j; }); });
   var wait = 0; $('q').addEventListener('input', function () { S.q = this.value.trim(); clearTimeout(wait); wait = setTimeout(function () { pick(); url(); }, 160); });
   $('goods').addEventListener('click', function (e) {
     var b = e.target.closest('[data-add]'); if (!b) return; var k = b.dataset.add;

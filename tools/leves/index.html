@@ -96,6 +96,9 @@
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/toast.js"></script>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/my-jobs.js"></script>
 </head>
 <body>
 <div class="tool-header">
@@ -134,6 +137,7 @@
         </select>
       </div>
     </div>
+    <div id="mine" hidden></div>
     <p class="hint" id="bonusHint">經驗加成：交一張，看實得經驗比表上多幾成就填多少（HQ 交付、料理、部隊特效都算在內）。</p>
   </div>
 
@@ -197,6 +201,9 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   var fmt = function (n) { return Math.round(n).toLocaleString(); };
+  var MJ = window.MyJobs;      // 別頁記錄的職業等級
+  function abbr(name) { return window.OfficialTerms && window.OfficialTerms.jobAbbrOf(name) || ''; }
+  function setLv(v) { if (v && String(v) !== $('lvIn').value) { $('lvIn').value = v; $('xpIn').value = 0; } }
 
   // ── 算 ──
   // 一張交滿的量。repeats＝還能再交幾次（知識庫 §4.114）；Leve.ExpFactor 恆為 1，不用乘
@@ -302,6 +309,7 @@
     if (!toTouched) $('toIn').value = q.to;
     $('xpIn').max = Math.max(0, q.need - 1);
     renderPlan(q);
+    if (MJ) MJ.note($('mine'), abbr(q.job), parseInt($('lvIn').value, 10) || 0, function (v) { setLv(v); render(); });
     var next = q.need ? '到 Lv' + (q.lv + 1) : '';
     $('cntHead').textContent = next || '已滿級';
     $('status').innerHTML = $('modeSel').value === 'now' ? esc(q.job) + ' Lv' + q.lv + ' 接得到的，列出最划算的 <b>' + list.length + '</b> 張' : esc(q.job) + '全部 <b>' + list.length + '</b> 張';
@@ -362,6 +370,7 @@
         if (id === 'toIn') toTouched = $('toIn').value !== '';
         // 換職業或等級，上一格的「已有經驗」就不算數了
         if ((id === 'jobSel' || id === 'lvIn') && !applying) $('xpIn').value = 0;
+        if (id === 'jobSel' && MJ) { MJ.use(abbr($('jobSel').value)); setLv(MJ.level(abbr($('jobSel').value))); }
         render();
       });
     });
@@ -380,7 +389,9 @@
       applying = true;
       var p = new URLSearchParams(INITIAL_QUERY);
       if (p.get('job') && jobs.indexOf(p.get('job')) >= 0) $('jobSel').value = p.get('job');
+      else if (MJ) $('jobSel').value = MJ.name(MJ.last(MJ.CRAFT)) || $('jobSel').value;
       if (p.get('lv')) $('lvIn').value = p.get('lv');
+      else if (MJ) setLv(MJ.level(abbr($('jobSel').value)));
       if (p.get('xp')) $('xpIn').value = p.get('xp');
       if (p.get('to')) { $('toIn').value = p.get('to'); toTouched = true; }
       if (p.get('b')) $('bonusIn').value = p.get('b');

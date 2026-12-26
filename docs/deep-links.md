@@ -89,22 +89,22 @@
 |------|------|------|
 | 收藏追蹤（13 頁） | `q` `own` `sort` `f_<id>` `p` `id` | 引擎統一提供，各頁不必自己寫 |
 | 市場查價 `/tools/market/` | `#item=<id>` `#node=<id>` `#craft` `#craft=<id>:<數量>,…` `#profit` `#lists` `#collect`<br>別名：`?item=<id>` `?tab=<分頁>` `?craft=<id>:<數量>,…`；`?view=simple\|tree\|route` 指定製作清單的檢視 | **內部導覽用 hash**（歷史因素，與上一頁／下一頁的狀態機綁在一起）；<br>外部連進來兩種都收 |
-| 製作理符 `/tools/leves/` | `job`＝職業名、`lv`、`to`＝目標等級、`xp`＝這一級已有經驗、`b`＝經驗加成 %、`by=item`、`m=all`、`s` | 市場頁「製作理符」用途連 `?job=&lv=` |
-| 料理・藥品 `/tools/food/` | `k=med`＝藥品、`u`＝用途（`craft`／`gather`／`other`／`exp`）、`s`＝屬性 id（逗號分隔，**順序＝排序先後**）、`q=nq`、`o=price`、`scope`、`n`＝名稱 | 只給 `s` 時用途跟著屬性走。使用者的數值存 `ffxiv_food_stats`，不寫網址 |
+| 製作理符 `/tools/leves/` | `job`＝職業名、`lv`、`to`＝目標等級、`xp`＝這一級已有經驗、`b`＝經驗加成 %、`by=item`、`m=all`、`s` | 沒給 `job`／`lv` 就用記錄的。市場頁「製作理符」用途連 `?job=&lv=` |
+| 料理・藥品 `/tools/food/` | `k=med`＝藥品、`u`＝用途（`craft`／`gather`／`other`／`exp`）、`s`＝屬性 id（逗號分隔，**順序＝排序先後**）、`q=nq`、`o=price`、`scope`、`n`＝名稱 | 只給 `s` 時用途跟著屬性走。使用者的數值存 `ffxiv_food_stats`（`craft`／`gather`＝改用哪一頁的），不寫網址 |
 | 同外觀 `/tools/look-alikes/` | `id`＝物品 id、`q`、`job`＝職業縮寫、`mk=1`＝市場板有的、`dye=1`＝能染的、`cat`＝部位（沒選裝備時） | 幻化配裝圖鑑的裝備列連 `?id=`；`q` 與 `id` 同時給時看 `q` |
-| 隨機任務 `/tools/roulettes/` | `r`＝隨機任務 id、`left=1`＝只看沒解鎖的 | 已解鎖的副本存 `ffxiv_duty_unlocked`，不寫網址 |
+| 隨機任務 `/tools/roulettes/` | `r`＝隨機任務 id、`left=1`＝只看沒解鎖的 | 已解鎖的副本存 `ffxiv_duty_unlocked`，等級跟著選的職業或手填，都不寫網址 |
 | 文字指令 `/tools/text-commands/` | `q`、`c`＝分類序號（`p`＝代名詞）、`id`＝指令 id（展開那一個） | |
 | 製作筆記 `/tools/crafting-log/` | `job`＝職業 id（8–15）、`page`＝頁 id、`left=1`＝只看沒做過的、`q` | 不認得的退回第一頁。進度存 `ffxiv_crafting_log` |
-| FATE `/tools/fates/` | `m`＝地圖 mapId、`id`＝FATE id（攤開那張圖並標出來）、`lv`＝等級、`q`、`k`＝種類（`S` 討伐・`N` 頭目・`G` 收集・`D` 防衛・`E` 護送・`X` 其他，可連寫） | `id` 優先於 `m`。同一隻頭目有好幾個出現點時只有第一個 id 認得 |
+| FATE `/tools/fates/` | `m`＝地圖 mapId、`id`＝FATE id（攤開那張圖並標出來）、`lv`＝等級、`q`、`k`＝種類（`S` 討伐・`N` 頭目・`G` 收集・`D` 防衛・`E` 護送・`X` 其他，可連寫） | `id` 優先於 `m`。`lv` 只有手填的才寫進網址，跟著職業的不寫。同一隻頭目有好幾個出現點時只有第一個 id 認得 |
 | 藍色任務 `/tools/blue-quests/` | `st`＝狀態（`now` 現在能接／`chain` 差前置／`msq` 差主線／`done` 做完／`all`）、`k`＝解鎖種類、`s`＝分組（`lv` 等級／`place` 地區）、`q` | 做完的任務存 `ffxiv_blue_quests` |
-| 採集點加成 `/tools/gathering-bonus/` | `lv`＝等級段上限（100…50，`0`＝全部）、`j`＝0 採掘師／1 園藝師、`t`＝`n` 常駐／`l` 限時、`q` | 數值存 `ffxiv_gather_stats`＝`{g,p,gp}`，配裝計算頁也會寫 |
+| 採集點加成 `/tools/gathering-bonus/` | `lv`＝等級段上限（100…50，`0`＝全部）、`j`＝0 採掘師／1 園藝師、`t`＝`n` 常駐／`l` 限時、`q` | 沒給 `lv` 就照記錄的採掘師／園藝師等級挑。數值存 `ffxiv_gather_stats`＝`{g,p,gp}`，配裝計算頁也會寫（另帶 `raw`＝沒吃料理的） |
 | 配裝計算 `/tools/gear-calc/` | `j`＝職業序（0 木工師…10 漁師）、`s`＝整套配裝的一行字（格式在 `engine.js` 的 `encode()`）、`add`＝裝備 id（放進自己存的那一套，先不存） | 開分享連結不會動到自己的存檔 `ffxiv_gearcalc`，改了才存 |
 | 箱子內容 `/tools/containers/` | `k`＝種類（`map`／`triad`／`maze`／`field`／`gift`／`gear`）、`q`、`m=1`＝只看還有缺的收藏、`id`＝箱子的物品 id（展開） | |
 | 傢俱圖鑑 `/tools/furniture/` | `a`＝分區（0–7、`fish`、`list`）、`s`＝細分類、`g`＝取得方式、`d=1` 可染色、`m=1` 可上市、`q`、`id`＝打開哪一件 | 清單存 `ffxiv_furniture_list` |
 | 陸行鳥染色 `/tools/chocobo-dye/` | `to`、`from`＝顏色（Stain）id | 沒給 `from` 就是陸行鳥黃 |
 | NPC 服裝 `/tools/npc-outfits/` | `n`＝NPC 名字、`item`＝裝備 id（反查誰在穿）、`q`、`m`＝地圖、`full=1`＝只列整套都拿得到的 | |
 | 小地名與傳送點 `/tools/places/` | `m`＝地圖 mapId、`p=X,Y`＝標出這個座標並找最近的傳送點、`q` | 別頁要「在地圖上看」就連這裡 |
-| 戰鬥職業任務 `/tools/job-quests/` | `j`＝職業縮寫 | 等級存 `ffxiv_job_quests`；同時讀主線與藍色任務的進度 |
+| 戰鬥職業任務 `/tools/job-quests/` | `j`＝職業縮寫 | 等級存 `ffxiv_job_quests`（全站共用的職業等級，知識庫 §4.140）；同時讀主線與藍色任務的進度 |
 | 改版內容 `/tools/patch-contents/` | `v`＝版本（沒給就是最新版）、`miss=1`＝收藏品只列還沒有的 | |
 | 裝備查詢 `/tools/gear-finder/` | `j`＝職業縮寫、`s`＝部位、`q`、`lv`／`il`＝`起-迄`、`st`＝要有的數值（BaseParam id，逗號分隔）、`src`＝取得方式、`o`＝排序、`nq=1`、`c`＝比較的物品 id（第一件是基準）、`view=cmp` | 例：`?c=46553,46630&view=cmp` |
 | 神典石計畫 `/tools/tome-plan/` | `t`＝1 詩學／2 天道／3 數理、`j`＝職業縮寫、`q` | 計畫存 `ffxiv_tome_plan`，網址不帶計畫 |

@@ -11,6 +11,8 @@
   var ORDER = [12, 13, 14, 17, 18, 21, 24, 1, 2, 4, 5, 3, 27, 44, 22, 45, 46, 19, 6, 70, 71, 11, 72, 73, 10], ASK = ORDER.slice(7), PAGE = 60, MAX = 6, DELAY = 14;
   var P = {}, ALL = [], BY = {}, TYPES = null, SRC = {}, S = { j: '', s: '', q: '', lv: ['', ''], il: ['', ''], st: [], src: '', o: '', nq: false, c: [], view: '' }, limit = PAGE, srcRows = {};
 
+  var MJ = window.MyJobs;      // 別頁記錄的職業等級
+
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
@@ -90,8 +92,15 @@
     $('stats').innerHTML = l.map(function (p) { return '<button type="button" class="chip" data-st="' + p + '" aria-pressed="' + (S.st.indexOf(p) >= 0) + '">' + esc(P[p]) + '</button>'; }).join('');
     $('sort').innerHTML = [['', '品級，高的在前'], ['il', '品級，低的在前'], ['lv', '裝備等級，高的在前']].concat(l.map(function (p) { return [String(p), P[p] + '，高的在前']; })).map(function (o) { return '<option value="' + o[0] + '"' + (S.o === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
     var jl = $('jobLinks'); jl.setAttribute('data-name', S.j ? window.OfficialTerms.jobName(S.j) : ''); jl.setAttribute('data-lv', S.lv[1]); jl.setAttribute('data-id', S.j);
-    $('job').value = S.j; $('src').value = S.src; $('nq').checked = S.nq;
+    mine(); $('job').value = S.j; $('src').value = S.src; $('nq').checked = S.nq;
     [['q', S.q], ['lv0', S.lv[0]], ['lv1', S.lv[1]], ['il0', S.il[0]], ['il1', S.il[1]]].forEach(function (y) { if ($(y[0]) !== document.activeElement) $(y[0]).value = y[1]; });
+  }
+  /** 別頁記錄的等級：選了職業就能一鍵只看穿得上的；還沒選就給最近用的那個 */
+  function mine() {
+    var el = $('mine'), all = JOBS.map(function (x) { return x[1]; }).join().split(','), a = S.j || MJ && MJ.last(all), lv = a && MJ ? MJ.level(a) : 0, n = lv && esc(MJ.name(a));
+    if (!MJ) return; MJ.style(); el.className = 'mj'; el.hidden = !lv; el.dataset.a = a; if (!lv) return;
+    el.innerHTML = !S.j ? '<button type="button">看我的' + n + ' Lv' + lv + ' 穿得上的</button>' : S.lv[1] === String(lv) ? '<span>' + n + ' Lv' + lv + ' 是你記錄的等級</span>'
+      : '<span>你記錄的' + n + '是 Lv' + lv + '</span><button type="button">只看穿得上的</button>';
   }
   function tabs() {
     var cmp = S.view === 'cmp'; $('tFind').setAttribute('aria-pressed', !cmp); $('tCmp').setAttribute('aria-pressed', cmp); $('tCmp').textContent = '比較' + (S.c.length ? ' ' + S.c.length + ' 件' : '');
@@ -126,7 +135,16 @@
   $('tCmp').addEventListener('click', function () { S.view = 'cmp'; render(true); });
   $('slots').addEventListener('click', function (e) { var b = e.target.closest('[data-slot]'); if (b) { S.s = b.dataset.slot; render(); press('[data-slot="' + S.s + '"]'); } });
   $('stats').addEventListener('click', function (e) { var b = e.target.closest('[data-st]'), i; if (!b) return; i = S.st.indexOf(+b.dataset.st); if (i >= 0) S.st.splice(i, 1); else S.st.push(+b.dataset.st); render(); press('[data-st="' + b.dataset.st + '"]'); });
-  $('job').addEventListener('change', function () { S.j = this.value; render(); });
+  $('job').addEventListener('change', function () {
+    var was = MJ ? MJ.level(S.j) : 0; S.j = this.value;
+    if (MJ) { MJ.use(S.j); if (was && S.lv[1] === String(was)) S.lv[1] = String(MJ.level(S.j) || ''); }        // 上限是照前一個職業的等級帶的，換職業就跟著換
+    render();
+  });
+  $('mine').addEventListener('click', function (e) {
+    if (!e.target.closest('button')) return;
+    S.j = this.dataset.a; S.lv[1] = String(MJ.level(S.j)); if (+S.lv[0] > +S.lv[1]) S.lv[0] = '';
+    MJ.use(S.j); render(); $('job').focus({ preventScroll: true });
+  });
   $('src').addEventListener('change', function () { S.src = this.value; render(); });
   $('sort').addEventListener('change', function () { S.o = this.value; render(); });
   $('nq').addEventListener('change', function () { S.nq = this.checked; render(); });

@@ -57,7 +57,7 @@ const WIKI = "1496 S 71 8.6 9.8,1505 D 71 29.1 23.2,1504 S 71 17.6 12,1507 N 71 
 
 // ── ② 頁面 ────────────────────────────────────────
 const HTML = R("tools/fates/index.html").replace(/<script[^>]*src=[^>]*><\/script>/g, "").replace(/<link[^>]*>/g, "");
-const SCR = ["assets/js/official-terms.js", "assets/js/collection-owned.js", "tools/fates/fates.js"].map(R);
+const SCR = ["assets/js/official-terms.js", "assets/js/collection-owned.js", "assets/js/my-jobs.js", "tools/fates/fates.js"].map(R);
 async function open(qs = "", ls = {}) {
   const vc = new VirtualConsole(), errs = [], copied = [];
   vc.on("jsdomError", (e) => { if (!/scrollTo/.test(String(e.message))) errs.push(String(e.detail || e.message)); });

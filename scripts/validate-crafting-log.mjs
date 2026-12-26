@@ -64,6 +64,7 @@ async function open(qs = "", ls = {}) {
   Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, v));
   w.fetch = async (u) => { got.push(u); return { ok: true, json: async () => J(u.split("/data/")[1]) }; };
   w.Toast = { show: (t) => toasts.push(t), action: (t, o) => undo.push(o.onClick) };
+  w.eval(R("assets/js/my-jobs.js"));
   w.eval(R("tools/crafting-log/crafting-log.js"));
   const wait = (n = 60) => new Promise((r) => setTimeout(r, n)); await wait(150);
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];

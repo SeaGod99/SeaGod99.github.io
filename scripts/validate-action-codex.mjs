@@ -95,6 +95,7 @@ const HTML = readFileSync(join(ROOT, 'tools/action-codex/index.html'), 'utf8');
     return { ok: true, status: 200, json: async () => JSON.parse(readFileSync(join(ROOT, rel), 'utf8')) };
   };
   window.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
+  for (const f of ['official-terms', 'my-jobs']) window.eval(readFileSync(join(ROOT, 'assets/js/' + f + '.js'), 'utf8'));
   window.eval([...doc.querySelectorAll('script:not([src])')].map((s) => s.textContent).join(';\n'));
   await new Promise((r) => setTimeout(r, 900));
 

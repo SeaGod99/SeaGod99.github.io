@@ -17,10 +17,11 @@
     [hidden] { display: none !important; }
     .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
     a { color: var(--blue); }
-    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
     .top { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-bottom: 0.9rem; font-size: 0.82rem; color: var(--text-dim); }
     .top label { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .top select { min-height: 42px; padding: 0.4rem 0.6rem; font: inherit; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
     .top input { width: 5rem; min-height: 42px; padding: 0.4rem 0.6rem; text-align: right; font: inherit; font-variant-numeric: tabular-nums; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
 
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.6rem; }
@@ -77,6 +78,7 @@
 
 <div class="wrap">
   <div class="top">
+    <label id="jobBox" hidden>職業 <select id="jobIn"></select></label>
     <label>你的等級 <input id="lvIn" type="number" inputmode="numeric" min="1" max="100"></label>
     <span id="msq"></span>
   </div>
@@ -94,6 +96,8 @@
 </footer>
 
 <script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/official-terms.js"></script>
+<script src="../../assets/js/my-jobs.js"></script>
 <script src="roulettes.js"></script>
 </body>
 </html>

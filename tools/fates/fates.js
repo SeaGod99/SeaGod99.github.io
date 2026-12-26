@@ -1,11 +1,12 @@
 /* FATE 查詢（/tools/fates/）。資料：data/fates.json（scripts/build-fates.mjs）、data/maps.json
-   網址：?m=地圖 id ?id=FATE id（攤開那張圖並標出來） ?lv=等級 ?q=名稱 ?k=種類（SNGDEX 的組合） */
+   網址：?m=地圖 id ?id=FATE id（攤開那張圖並標出來） ?lv=等級（手填的才寫進網址，跟著職業的不寫） ?q=名稱 ?k=種類（SNGDEX 的組合） */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   var KIND = { S: '討伐', N: '頭目', G: '收集', D: '防衛', E: '護送', X: '其他' }, ORDER = 'SNGDEX', LS = 'ffxiv_fates_lv';
+  var LV = window.MyJobs.follow({ input: $('lvIn'), box: $('jobBox'), own: LS, change: function (lv) { st.lv = lv; if (DB) { draw(); sync(); } } });     // 沒手填就跟著職業的等級
   var DB = null, MAPS = new Map(), LIST = [], st = { m: 0, id: 0, lv: 0, q: '', k: '' };
   /* 客戶端的說明是照視窗寬度硬斷行的：標點後面直接接起來，沒有標點的地方留一個空格 */
   function para(s) { return esc(s).replace(/([，。、！？；：」])\s*\n\s*/g, '$1').replace(/\s*\n\s*/g, ' '); }
@@ -123,7 +124,7 @@
   function draw() { document.body.classList.toggle('inmap', !!st.m); if (st.m) drawMap(); else drawList(); }
   function url() {
     var p = new URLSearchParams();
-    if (st.m) p.set('m', st.m); if (st.id) p.set('id', st.id); if (st.lv) p.set('lv', st.lv); if (st.q && !st.m) p.set('q', st.q); if (st.k) p.set('k', st.k);
+    if (st.m) p.set('m', st.m); if (st.id) p.set('id', st.id); if (st.lv && !LV.on()) p.set('lv', st.lv); if (st.q && !st.m) p.set('q', st.q); if (st.k) p.set('k', st.k);
     var s = p.toString(); return location.pathname + (s ? '?' + s : '');
   }
   function sync() { history.replaceState(null, '', url()); }
@@ -135,9 +136,7 @@
     var p = new URLSearchParams(location.search), id = +p.get('id'), one = LIST.filter(function (r) { return r[0] === id; })[0], m = +p.get('m');
     st.id = one ? id : 0; st.m = one ? one[5] : mapIds().indexOf(m) >= 0 ? m : 0;
     st.q = (p.get('q') || '').trim(); st.k = ORDER.split('').filter(function (k) { return (p.get('k') || '').indexOf(k) >= 0; }).join('');
-    var keep = 0; try { keep = +localStorage.getItem(LS); } catch (e) {}
-    var lv = p.has('lv') ? +p.get('lv') : keep; st.lv = lv >= 1 && lv <= 100 ? Math.floor(lv) : 0;
-    $('q').value = st.q; $('lvIn').value = st.lv || '';
+    st.lv = LV.read(p.get('lv')); $('q').value = st.q;
   }
 
   $('main').addEventListener('click', function (e) {
@@ -158,11 +157,7 @@
   $('main').addEventListener('mouseover', over); $('main').addEventListener('focusin', over);
   var t = 0;
   $('q').addEventListener('input', function () { clearTimeout(t); var el = this; t = setTimeout(function () { st.q = el.value.trim(); st.m = 0; st.id = 0; draw(); sync(); }, 150); });
-  $('lvIn').addEventListener('input', function () {
-    var v = Math.floor(+this.value); st.lv = v >= 1 && v <= 100 ? v : 0;
-    try { if (st.lv) localStorage.setItem(LS, String(st.lv)); else localStorage.removeItem(LS); } catch (e) {}
-    draw(); sync();
-  });
+  $('lvIn').addEventListener('input', function () { st.lv = LV.typed(); draw(); sync(); });
   window.addEventListener('popstate', function () { read(); draw(); });
   window.addEventListener('storage', function (e) {
     if (DB && (!e.key || Object.keys(DB.items).some(function (i) { return DB.items[i][2] && DB.items[i][2][1] === e.key; }))) draw();

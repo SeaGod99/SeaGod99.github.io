@@ -23,7 +23,7 @@
     /* 五種任務的顏色：圖釘在底圖上要亮，兩種主題同一套；文字一定同時寫出種類 */
     .kS { --c: #4fc3f7; } .kN { --c: #f87171; } .kG { --c: #4ade80; } .kD { --c: #f3dc9b; } .kE { --c: #b9a3fc; } .kX { --c: #cbd5e1; }
     .top { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-bottom: 1rem; }
-    .top input { min-height: 46px; padding: 0.5rem 0.9rem; font: inherit; font-size: 0.9rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .top input, .top select { min-height: 46px; padding: 0.5rem 0.9rem; font: inherit; font-size: 0.9rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); }
     #q { flex: 1 1 16rem; min-width: 0; }
     .top label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--text-dim); } #lvIn { width: 5.2rem; text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -91,6 +91,7 @@
 <div class="wrap">
   <div class="top">
     <input id="q" type="search" placeholder="FATE、獎勵或地圖的名稱" aria-label="搜尋 FATE、獎勵或地圖" autocomplete="off">
+    <label id="jobBox" hidden>職業 <select id="jobIn"></select></label>
     <label>你的等級 <input id="lvIn" type="number" inputmode="numeric" min="1" max="100"></label>
   </div>
   <div id="main"><p class="empty">載入中…</p></div>
@@ -106,6 +107,7 @@
 
 <script src="../../assets/js/toast.js"></script>
 <script src="../../assets/js/collection-owned.js"></script>
+<script src="../../assets/js/my-jobs.js"></script>
 <script src="fates.js"></script>
 </body>
 </html>

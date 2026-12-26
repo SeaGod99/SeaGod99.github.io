@@ -1,6 +1,6 @@
 // gathering-bonus.js — 採集點加成（/tools/gathering-bonus/）。資料是 data/gathering-bonus.json（scripts/build-gathering-bonus.mjs）。
 //
-// 存檔：ffxiv_gather_stats＝{g: 獲得力, p: 鑑別力, gp: GP}（製作採集配裝頁也會寫這一份）。
+// 存檔：ffxiv_gather_stats＝{g: 獲得力, p: 鑑別力, gp: GP}（製作採集配裝頁也會寫這一份，另帶 raw＝沒吃料理的；在這裡手改過就不知道沒吃的是多少，raw 會拿掉）。
 // 網址：lv=等級段的上緣（60／70／80…；0＝全部）、j=0 採掘師／1 園藝師、t=常駐 n／限時 l、q=搜尋。
 (function () {
   'use strict';
@@ -11,6 +11,7 @@
   var LIMIT = ['', '限時', '傳說', '短暫'];
   var DB = null, groups = [], mine = { g: 0, p: 0, gp: 0 };
   var S = { lv: 100, j: '', t: '', q: '' };
+  var MJ = window.MyJobs, byLv = null;      // byLv＝這一段是照哪個職業的等級挑的 {name, lv}
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -93,6 +94,21 @@
     }).join('');
   }
 
+  /** 沒指定等級段：照記錄的採掘師、園藝師等級挑，兩個都有就看高的 */
+  function autoTier() {
+    byLv = null; if (!MJ) return;
+    var l = MJ.known(S.j === '' ? ['MIN', 'BTN'] : [['MIN', 'BTN'][S.j]]).sort(function (a, b) { return b.lv - a.lv; })[0]; if (!l) return;
+    byLv = l; S.lv = Math.max(50, Math.ceil(l.lv / 10) * 10);
+  }
+  /** 數值還是空的、料理頁填過，就可以帶過來；不然說明這一段是怎麼挑的 */
+  function bring() {
+    if (!MJ) return;
+    var el = $('bring'), f = mine.g || mine.p || mine.gp ? null : MJ.food([72, 73, 10]), t = '';
+    MJ.style(); el.className = 'mj';
+    if (f) t = '<span>你在料理頁填過' + [['獲得力', 72], ['鑑別力', 73], ['GP', 10]].filter(function (x) { return f[x[1]]; }).map(function (x) { return x[0] + ' ' + num(f[x[1]]); }).join('、') + '（沒吃料理的）</span><button type="button">帶過來</button>';
+    else if (byLv && !S.q.trim()) t = '<span>照你記錄的' + esc(byLv.name) + ' Lv' + byLv.lv + '，先列這一段</span>';
+    el.innerHTML = t; el.hidden = !t;
+  }
   function chips(el, list, cur, key) {
     $(el).innerHTML = list.map(function (x) { return '<button type="button" class="chip" data-v="' + x[0] + '" aria-pressed="' + (String(cur) === String(x[0])) + '">' + x[1] + '</button>'; }).join('');
     $(el).dataset.key = key;
@@ -102,12 +118,13 @@
     chips('tiers', TIERS, S.q.trim() ? 0 : S.lv, 'lv');
     chips('jobs', [['', '採掘＋園藝'], ['0', '採掘師'], ['1', '園藝師']], S.j, 'j');
     chips('kinds', [['', '全部'], ['n', '常駐'], ['l', '限時']], S.t, 't');
+    bring();
     $('sum').innerHTML = sumHtml(withB);
     $('sum').hidden = !withB.length;
     $('out').innerHTML = (list.length ? listHtml(list) : '<p class="empty">' + (S.q ? '找不到這個物品或地圖的採集點。' : '沒有符合的採集點。') + '</p>') +
       (none && !S.q.trim() ? '<p class="dim last">另外有 ' + none + ' 個採集點沒有任何加成，沒列出來。</p>' : '');
     var p = new URLSearchParams();
-    if (S.lv !== 100) p.set('lv', S.lv);
+    if (!byLv && (S.lv !== 100 || MJ && MJ.known(['MIN', 'BTN']).length)) p.set('lv', S.lv);        // 自動挑的不寫；自己挑的一定寫，不然重新整理又被換掉
     if (S.j !== '') p.set('j', S.j);
     if (S.t) p.set('t', S.t);
     if (S.q.trim()) p.set('q', S.q.trim());
@@ -121,7 +138,8 @@
       var b = e.target.closest('[data-v]');
       if (!b || !DB) return;
       var v = b.dataset.v;
-      if (id === 'tiers') { S.lv = +v; S.q = ''; $('q').value = ''; } else S[$(id).dataset.key] = v;
+      if (id === 'tiers') { S.lv = +v; S.q = ''; $('q').value = ''; byLv = null; } else S[$(id).dataset.key] = v;
+      if (id === 'jobs') { if (byLv) autoTier(); if (MJ && v) MJ.use(['MIN', 'BTN'][v]); }
       render();
       $(id).querySelector('[data-v="' + v + '"]').focus({ preventScroll: true });
     });
@@ -132,6 +150,13 @@
     var v = Math.floor(Number(e.target.value));
     mine[k] = v > 0 && v < 100000 ? v : 0;
     saveStats(); render();
+  });
+  $('bring').addEventListener('click', function (e) {
+    if (!e.target.closest('button')) return;
+    var f = MJ.food([72, 73, 10]); if (!f) return;
+    mine = { g: f[72], p: f[73], gp: f[10] };
+    try { localStorage.setItem(LS, JSON.stringify(Object.assign({ raw: mine }, mine))); } catch (x) { if (window.Toast) window.Toast.show('瀏覽器存不進去，下次要重填。'); }
+    fill(); render(); $('in-g').focus({ preventScroll: true });
   });
   $('q').addEventListener('input', function () { S.q = this.value; if (DB) render(); });
   function fill() { STAT.forEach(function (s) { $('in-' + s[0]).value = mine[s[0]] || ''; }); }
@@ -144,6 +169,7 @@
     var p = new URLSearchParams(location.search), lv = p.get('lv');
     if (TIERS.some(function (t) { return String(t[0]) === lv; })) S.lv = +lv;
     if (p.get('j') === '0' || p.get('j') === '1') S.j = p.get('j');
+    if (!p.has('lv') && !p.get('q')) autoTier();
     if (p.get('t') === 'n' || p.get('t') === 'l') S.t = p.get('t');
     S.q = $('q').value = p.get('q') || '';
     readStats(); fill(); render();

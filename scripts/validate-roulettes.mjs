@@ -56,6 +56,7 @@ async function open(qs = "", ls = {}) {
   Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, v));
   w.fetch = async (u) => { got.push(u); return { ok: true, json: async () => JSON.parse(R("data/" + u.split("/data/")[1])) }; };
   w.Toast = { show: (t) => toasts.push(t) };
+  w.eval(R("assets/js/official-terms.js")); w.eval(R("assets/js/my-jobs.js"));
   w.eval(R("tools/roulettes/roulettes.js"));
   await new Promise((r) => setTimeout(r, 120));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];

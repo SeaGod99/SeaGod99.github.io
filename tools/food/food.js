@@ -3,6 +3,7 @@
 // 網址：k=med（藥品）、u=craft|gather|other|exp（用途）、s=屬性 id（逗號分隔，順序＝排序的先後）、
 //       q=nq、o=price、scope=伺服器 id、n=名稱。
 // 使用者的數值存 ffxiv_food_stats（{屬性 id: 沒吃的數值}），不寫進網址。
+// 製作三項、採集三項可以直接用別頁的（assets/js/my-jobs.js）：同一份存檔的 craft＝職業縮寫、gather＝'page'；'own'＝自己填；沒有這個鍵＝沒手填過就自動帶。
 (function () {
   'use strict';
 
@@ -35,7 +36,32 @@
     } catch (e) { /* 存檔壞掉就當沒填 */ }
     return out;
   }
-  function baseOf(p) { return vals[p] == null ? null : vals[p]; }
+  var MJ = window.MyJobs, SETS = { craft: [70, 71, 11], gather: [72, 73, 10] }, from = readFrom();
+  function readFrom() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(LS)); } catch (e) { /* 當作沒選過 */ }
+    return { craft: o && typeof o.craft === 'string' ? o.craft : '', gather: o && typeof o.gather === 'string' ? o.gather : '' };
+  }
+  function saveVals() {
+    var o = Object.assign({}, vals); ['craft', 'gather'].forEach(function (k) { if (from[k]) o[k] = from[k]; });
+    try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { /* 存不進去：這次照算，只是下次不記得 */ }
+  }
+  /** 這一組可以從哪裡帶：[[代號, 說法, [三項數值]]] */
+  function sources(k) {
+    if (!MJ) return [];
+    if (k === 'gather') { var g = MJ.gather(), r = g && (g.raw || g); return r ? [['page', g.raw ? '配裝計算存的' : '採集點加成', [r.g, r.p, r.gp]]] : []; }
+    return MJ.CRAFT.map(function (a) { var c = MJ.craft(a); return c && [a, MJ.name(a), [c.craftsmanship, c.control, c.cp]]; }).filter(Boolean);
+  }
+  /** 現在用哪一個來源；自己填是 null。沒選過、也沒手填過，就用最近用的那個製作職 */
+  function source(k) {
+    if (from[k] === 'own' || !from[k] && SETS[k].some(function (p) { return vals[p]; })) return null;
+    var l = sources(k), want = from[k] || (k === 'craft' && MJ ? MJ.last(l.map(function (x) { return x[0]; })) : '');
+    return l.find(function (x) { return x[0] === want; }) || l[0] || null;
+  }
+  function setOf(p) { return SETS.craft.indexOf(p) >= 0 ? 'craft' : SETS.gather.indexOf(p) >= 0 ? 'gather' : ''; }
+  function baseOf(p) {
+    var k = setOf(p), s = k && source(k);
+    return s ? s[2][SETS[k].indexOf(p)] || null : vals[p] == null ? null : vals[p];
+  }
 
   // ── 篩選與排序 ─────────────────────────────────────
   function statsHere() {
@@ -151,12 +177,22 @@
     $('valRow').hidden = !ask.length;
     $('valRow').innerHTML = ask.map(function (p) {
       return '<div class="f"><label for="v' + p + '">你的' + esc(STAT[p].n) + '（沒吃的數值）</label>' +
-        '<input class="num" id="v' + p + '" data-val="' + p + '" type="number" inputmode="numeric" min="0" step="1" value="' + (vals[p] || '') + '"></div>';
+        '<input class="num" id="v' + p + '" data-val="' + p + '" type="number" inputmode="numeric" min="0" step="1" value="' + (baseOf(p) || '') + '"></div>';
     }).join('');
+    fromHtml(ask);
     $('hqSel').value = S.hq ? 'hq' : 'nq';
     $('sortSel').value = S.o;
     $('scopeSel').value = S.scope;
     if ($('qIn').value !== S.n) $('qIn').value = S.n;
+  }
+
+  /** 數值從哪一頁帶：接在輸入框後面 */
+  function fromHtml(ask) {
+    var k = ask.map(setOf).filter(Boolean)[0], l = k ? sources(k) : [], s = l.length ? source(k) : null;
+    if (l.length) $('valRow').insertAdjacentHTML('beforeend', '<div class="f"><label for="fromSel">' + (k === 'craft' ? '用製作模擬器的' : '數值從哪裡來') + '</label><select id="fromSel" data-k="' + k + '"><option value="own">自己填</option>' +
+      l.map(function (x) { return '<option value="' + x[0] + '"' + (s && s[0] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>');
+    var warn = k === 'gather' && s && !MJ.gather().raw;
+    if (warn) $('valRow').insertAdjacentHTML('beforeend', '<p class="sub" id="valHint" style="flex-basis:100%;grid-column:1/-1">採集點加成那一頁填的如果是吃過料理的，這裡會多算一點。</p>');
   }
 
   function priceHtml(x) {
@@ -322,12 +358,23 @@
   $('valRow').addEventListener('input', function (e) {
     var p = e.target.dataset.val;
     if (!p) return;
-    var v = Math.floor(Number(e.target.value));
+    var v = Math.floor(Number(e.target.value)), k = setOf(+p), s = k && source(k);
+    if (s) { SETS[k].forEach(function (q, i) { if (s[2][i]) vals[q] = s[2][i]; }); from[k] = 'own'; $('fromSel').value = 'own'; if ($('valHint')) $('valHint').hidden = true; }       // 改了一格，另外兩格留著帶來的
     if (v > 0) vals[p] = Math.min(v, 99999); else delete vals[p];
-    try { localStorage.setItem(LS, JSON.stringify(vals)); } catch (err) { /* 存不進去：這次照算，只是下次不記得 */ }
+    saveVals();
     limit = PAGE;
     renderResult();
   });
+  $('valRow').addEventListener('change', function (e) {
+    if (e.target.id !== 'fromSel') return;
+    var k = e.target.dataset.k, s = source(k), v = e.target.value;
+    if (v === 'own') { if (s) SETS[k].forEach(function (q, i) { if (s[2][i]) vals[q] = s[2][i]; }); } else { SETS[k].forEach(function (q) { delete vals[q]; }); if (k === 'craft') MJ.use(v); }
+    from[k] = v; saveVals(); update(true);
+    $('fromSel').focus({ preventScroll: true });
+  });
+  function again() { if (DB) { vals = readVals(); from = readFrom(); update(true); } }
+  window.addEventListener('storage', function (e) { if (!e.key || MJ && MJ.KEYS.indexOf(e.key) >= 0) again(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) again(); });
   $('hqSel').addEventListener('change', function () { S.hq = this.value === 'hq'; update(); });
   $('sortSel').addEventListener('change', function () { S.o = this.value; update(); });
   $('scopeSel').addEventListener('change', function () { S.scope = this.value; priceErr = false; update(); });

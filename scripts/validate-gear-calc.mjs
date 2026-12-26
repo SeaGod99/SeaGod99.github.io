@@ -90,6 +90,7 @@ async function open(qs = "", ls = {}) {
   Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)));
   w.fetch = async () => ({ ok: true, json: async () => J("gear-calc.json") });
   w.Toast = { msgs: [], show(m) { this.msgs.push(m); }, action(m) { this.msgs.push(m); } };
+  w.eval(R("assets/js/official-terms.js")); w.eval(R("assets/js/my-jobs.js"));
   w.eval(R("tools/gear-calc/engine.js")); w.eval(R("tools/gear-calc/gear-calc.js"));
   await new Promise((r) => setTimeout(r, 60));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
@@ -115,7 +116,7 @@ const vals = (p) => p.$$(".tv").map((e) => parseInt(e.firstChild.textContent.rep
   p.$$("#jobs .chip")[8].click();
   push("換職業：各存各的", vals(p).join() === "0,0,400" && p.get("ffxiv_gearcalc").job === 8 && !!p.get("ffxiv_gearcalc").sets[0]);
   p.$("#best").click(); p.$("#send").click();
-  push("存到採集點加成", JSON.stringify(Object.values(p.get("ffxiv_gather_stats"))) === JSON.stringify(vals(p)));
+  push("存到採集點加成", JSON.stringify(["g", "p", "gp"].map((k) => p.get("ffxiv_gather_stats")[k])) === JSON.stringify(vals(p)));
 }
 {
   // 真的讓那兩頁讀讀看
@@ -123,10 +124,10 @@ const vals = (p) => p.$$(".tv").map((e) => parseInt(e.firstChild.textContent.rep
   push("製作模擬器認得這些欄位", ["level", "craftsmanship", "control", "cp", "specialist"].every((k) => src.match(/var DEFAULT_STATS = \{[^}]*\}/)[0].includes(k + ":")) && /raw\.foodHq/.test(src) && /raw\.medHq/.test(src));
   push("採集點加成認得這些欄位", /ffxiv_gather_stats/.test(g) && /\bgp\b/.test(g));
   const old = { v: 3, lastJob: 9, jobs: { 8: { level: 90, craftsmanship: 1, control: 2, cp: 3, relicTool: true }, 9: { level: 80, craftsmanship: 4, control: 5, cp: 6 } }, food: 5 };
-  const p = await open("", { ffxiv_craftsim_stats: old }); p.$("#best").click(); p.$("#send").click();
+  const p = await open("?j=0", { ffxiv_craftsim_stats: old }); p.$("#best").click(); p.$("#send").click();
   const s = p.get("ffxiv_craftsim_stats");
   push("  只動這一個職業，其他職業和它自己的其他欄位留著", JSON.stringify(s.jobs[9]) === JSON.stringify(old.jobs[9]) && s.jobs[8].relicTool === true && s.jobs[8].craftsmanship > 1000);
-  const q = await open("", { ffxiv_craftsim_stats: "{壞" }); q.$("#best").click(); q.$("#send").click();
+  const q = await open("?j=0", { ffxiv_craftsim_stats: "{壞" }); q.$("#best").click(); q.$("#send").click();
   push("  那一頁的存檔壞掉：不覆蓋並講出來", q.raw("ffxiv_craftsim_stats") === "{壞" && q.w.Toast.msgs.some((m) => /讀不出來/.test(m)));
 }
 {
