@@ -1303,6 +1303,15 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - `expToNext[等級]`：升到下一級要的經驗（索引 1–99，第 0 格不用），來源是台服客戶端 `ParamGrow`。
 - `npcs[at]`：`[發放人, mapId, 地圖名, x, y]`。
 
+### 2.33 foods（料理與藥品）
+
+`node scripts/build-foods.mjs --apply`（台服客戶端解包；**items／recipes／vendor-prices／npc-shops 重建後要重跑**）。前端：`/tools/food/`。
+
+- `data[]`：`{ id, name, k, il, ic, pt, sec, b, x?, hq?, mk?, r?, v? }`。`k`＝`food`／`med`、`il`＝道具等級、`ic`＝圖示、`pt`＝版本、`sec`＝持續秒數、`x`＝經驗加成 %（藥品沒有）、`hq`＝有 HQ、`mk`＝可上市場。
+- `b[]`：`[屬性 id, 是否百分比, NQ 值, NQ 上限, HQ 值, HQ 上限]`。固定值的上限是 0，意思是沒有上限。
+- `r`：`[配方 id, 職業, 等級]`；`v`：`[金幣, NPC, 地圖, mapId]`，mapId 是 0＝商店目錄裡沒有這位 NPC 賣這件，不給連結。
+- `stats[]`：`[屬性 id, 名稱, 用途]`，用途是 `battle`／`craft`／`gather`／`other`，順序就是畫面上的順序。
+
 ## 3. 前端載入慣例
 
 ```js

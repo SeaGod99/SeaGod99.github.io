@@ -138,6 +138,14 @@
       "desc": "八大製作職的製作理符 1,120 張（交付物、經驗、gil、配額、可否三倍），來源 XIVAPI Leve + CraftLeve"
     },
     {
+      "name": "料理與藥品",
+      "file": "foods.json",
+      "count": 591,
+      "updated": "2026-12-26",
+      "desc": "料理 460、藥品 131 的屬性加成（百分比＋上限，NQ／HQ）、持續時間、經驗加成、配方、NPC 直購價；給料理・藥品查詢頁用",
+      "source": "台服客戶端解包 ItemFood／ItemAction／BaseParam × items.json、recipes.json、vendor-prices.json"
+    },
+    {
       "schema": "craft-recipes",
       "file": "craft-recipes.json",
       "name": "製作模擬用配方（除數／修正／HQ 材料）",

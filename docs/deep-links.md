@@ -90,6 +90,7 @@
 | 收藏追蹤（13 頁） | `q` `own` `sort` `f_<id>` `p` `id` | 引擎統一提供，各頁不必自己寫 |
 | 市場查價 `/tools/market/` | `#item=<id>` `#node=<id>` `#craft` `#craft=<id>:<數量>,…` `#profit` `#lists` `#collect`<br>別名：`?item=<id>` `?tab=<分頁>` `?craft=<id>:<數量>,…`；`?view=simple\|tree\|route` 指定製作清單的檢視 | **內部導覽用 hash**（歷史因素，與上一頁／下一頁的狀態機綁在一起）；<br>外部連進來兩種都收 |
 | 製作理符 `/tools/leves/` | `job`＝職業名、`lv`、`to`＝目標等級、`xp`＝這一級已有經驗、`b`＝經驗加成 %、`by=item`、`m=all`、`s` | 市場頁「製作理符」用途連 `?job=&lv=` |
+| 料理・藥品 `/tools/food/` | `k=med`＝藥品、`u`＝用途（`craft`／`gather`／`other`／`exp`）、`s`＝屬性 id（逗號分隔，**順序＝排序先後**）、`q=nq`、`o=price`、`scope`、`n`＝名稱 | 只給 `s` 時用途跟著屬性走。使用者的數值存 `ffxiv_food_stats`，不寫網址 |
 | 貨幣變現 `/tools/gc-exchange/` | `c`＝貨幣 id、`scope` | |
 | 雇員探險 `/tools/ventures/` | `c`＝職業分類 id、`lv`、`s`＝識別力／裝等、`scope` | ⚠ 這裡的 `c` 與貨幣變現的 `c` 不同義 |
 | 季節活動商店 `/tools/seasonal-shop/` | `t`＝分頁（`salvager`／`currency`）、`g`＝分組名、`q` | |

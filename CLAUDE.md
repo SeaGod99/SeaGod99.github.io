@@ -128,6 +128,8 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | Universalis 客戶端回歸（**改完 `assets/js/universalis.js` 的請求／快取段必跑**） | `node scripts/validate-universalis.mjs`（9 項：在途請求合併、4xx 不重試、5xx 重試、逾時 signal、配額滿時清最舊快取、`homeWorld()`、兩個賣出頁扣稅）|
 | 收益排行接製作數值的回歸（**改完 `market.js` 的 `gateOf`／`applyMyStats` 必跑**） | `node scripts/validate-profit-stats.mjs`（18 項：沒存數值的人要完全不受影響、門檻欄位靠 `columns` 對位）|
 | 重建製作理符（改版時才跑） | `node scripts/build-craft-leves.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/craft-leves.json`（1,120 張，另帶每級所需經驗與 22 位發放人）；跑完必接 `build-item-uses.mjs --apply`（市場頁的「製作理符」用途吃這份）|
+| 重建料理與藥品（換台服版本後；**items／recipes／vendor-prices／npc-shops 重建後也要重跑**） | `node scripts/build-foods.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/foods.json`（591 件，台服客戶端 `ItemFood`）；持續時間與經驗加成逐件對官方說明，對不上就中止；順便報與 Teamcraft 的數值差異。**藥品沒有經驗加成**（`ItemFood` 每列都填 3 是假的，知識庫 §4.115）|
+| ↑ 那一頁的回歸（**改完 `tools/food/`、上面那支或 `foods.json` 必跑**） | `node scripts/validate-food.mjs`（jsdom，40 項：算式去小數／封頂／固定值不可被上限 0 吃掉、「多少才加滿」＝暴力解、抄來的欄位與上游一致、與製作模擬器那份逐值相同、最便宜的指得對、查價失敗要講出來）|
 | 製作理符回歸（**改完 `tools/leves/` 或 `craft-leves.json` 必跑**） | `node scripts/validate-leves.mjs`（40 項；最重要的是「頁面不得宣稱 HQ 加成倍率」與「一張的經驗要乘上可交次數」，知識庫 §4.114）|
 | 重建練級裝備路線（改完 items.json 後） | `node scripts/build-leveling-gear.mjs`（dry-run 預設／`--apply`）→ `data/leveling-gear/`（43 個職業檔＋`_index.json`）；**刻意不進 `minify-data.mjs`** |
 | 練級裝備回歸（**改完 `tools/leveling-gear/` 或該目錄資料必跑**） | `node scripts/validate-leveling-gear.mjs`（25 項：槽位眾數比對、前緣單調性、取得管道真的有填上）|
