@@ -1349,6 +1349,45 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - 同一張圖同名同等級的合併成一筆、座標放好幾個；座標是空陣列＝兩個來源說法不同，不列。
 - `mapItems{mapId}`：那張圖大部分 FATE 都給的（十二魂晶、優雷卡水晶），不逐筆重複。`items{id}`：`[名稱, 圖示, [收藏頁, 存檔鍵, 格]?]`。`books{文書 id}`：書名。
 
+### 2.39 blue-quests（藍色任務清單）
+
+`node scripts/build-blue-quests.mjs --apply`（台服客戶端 `Quest`；**quests／msq／system-unlocks／dungeons／aether-currents／beast-tribes 重建後要重跑**）。前端：`/tools/blue-quests/`。每個欄位的意思寫在檔案自己的 `note`。
+
+### 2.40 gathering-bonus（採集點加成）
+
+`node scripts/build-gathering-bonus.mjs --apply`（台服客戶端 `GatheringPoint`／`GatheringPointBonus`＋`gathering.json`）。前端：`/tools/gathering-bonus/`。
+
+- `nodes[]`：`[節點 id, 0 採掘師／1 園藝師, 等級, 種類, mapId, x, y, 0 常駐／1 限時／2 傳說／3 短暫, [加成 id], [物品 id]]`。同一片裡有好幾處，每一處最多帶兩項。
+- `bonus{id}`：`[條件 g 獲得力／p 鑑別力／gp／item 裝備, 門檻, 效果 yield／times／boon／item, 數值, 上限門檻?, 上限數值?]`。
+
+### 2.41 gear-calc（製作採集配裝計算）
+
+`node scripts/build-gear-calc.mjs --apply`（**items／materia／foods／recipes 重建後要重跑**）。前端：`/tools/gear-calc/`。
+
+- `stats` 的順序＝作業精度、加工精度、CP、獲得力、鑑別力、GP；`base`＝什麼都沒穿的底（CP 180、GP 400）；`crystal`＝專家之證。
+- `gear[]`：`[id, 名稱, 部位（EquipSlotCategory）, 裝備等級, 品級, 職業位元, 旗標 1可HQ 2可禁忌鑲嵌 4獨佔 8可製作, 保證的孔, [[stat, NQ, HQ?]…]]`。
+- 單件上限＝四捨五入（`il[品級][stat]` × `pct[部位][stat]` ÷ 1000）。`materia[stat]`：`[道具 id, 名稱, 數值, 裝備最低品級]` × 12 階。
+
+### 2.42 containers（箱子內容查詢）
+
+`node scripts/build-containers.mjs --apply`（**obtainable-methods／items／各收藏庫重建後要重跑**）。前端：`/tools/containers/`。
+
+- `boxes[]`：`[箱子 id, kinds 的索引, [內容物 id…（收藏品在前）]]`。**沒有機率、不保證完整。**
+- `own{物品 id}`：`[cols 的索引, 收藏頁的鍵（字串，一件解鎖好幾格時是陣列）]`；`cols[]`：`[名稱, 路徑, 存檔 key]`；`mk`＝可以上市的物品。
+
+### 2.43 furniture（傢俱圖鑑）
+
+`node scripts/build-furniture.mjs --apply`（**items／item-source-types／recipes 重建後要重跑**）。前端：`/tools/furniture/`。
+
+- `data[]`：`[id, 名稱, areas 的索引, subs 的索引（-1＝遊戲的傢俱圖錄沒收）, 圖示編號, 旗標 1可染色 2可上市 4可製作, 版本, 取得方式遮罩（第 n 位＝types[n]）, 官方說明]`。
+- `fish[]`：`[id, 名稱, 1 淡水／2 海水, 至少幾級水族箱, 圖示編號, 旗標, 版本, 官方說明]`。
+
+### 2.44 chocobo-dye（陸行鳥染色計算）
+
+`node scripts/build-chocobo-dye.mjs --apply`。前端：`/tools/chocobo-dye/`。
+
+- `colors[]`：`[Stain id, 名稱, R, G, B, 色系]`；`fruits[]`：`[道具 id, 名稱, R／G／B 的方向, 可上市]`；**`step`＝每顆改變多少，不是遊戲資料**。
+
 ## 3. 前端載入慣例
 
 ```js

@@ -96,6 +96,12 @@
 | 文字指令 `/tools/text-commands/` | `q`、`c`＝分類序號（`p`＝代名詞）、`id`＝指令 id（展開那一個） | |
 | 製作筆記 `/tools/crafting-log/` | `job`＝職業 id（8–15）、`page`＝頁 id、`left=1`＝只看沒做過的、`q` | 不認得的退回第一頁。進度存 `ffxiv_crafting_log` |
 | FATE `/tools/fates/` | `m`＝地圖 mapId、`id`＝FATE id（攤開那張圖並標出來）、`lv`＝等級、`q`、`k`＝種類（`S` 討伐・`N` 頭目・`G` 收集・`D` 防衛・`E` 護送・`X` 其他，可連寫） | `id` 優先於 `m`。同一隻頭目有好幾個出現點時只有第一個 id 認得 |
+| 藍色任務 `/tools/blue-quests/` | `st`＝狀態（`now` 現在能接／`chain` 差前置／`msq` 差主線／`done` 做完／`all`）、`k`＝解鎖種類、`s`＝分組（`lv` 等級／`place` 地區）、`q` | 做完的任務存 `ffxiv_blue_quests` |
+| 採集點加成 `/tools/gathering-bonus/` | `lv`＝等級段上限（100…50，`0`＝全部）、`j`＝0 採掘師／1 園藝師、`t`＝`n` 常駐／`l` 限時、`q` | 數值存 `ffxiv_gather_stats`＝`{g,p,gp}`，配裝計算頁也會寫 |
+| 配裝計算 `/tools/gear-calc/` | `j`＝職業序（0 木工師…10 漁師）、`s`＝整套配裝的一行字（格式在 `engine.js` 的 `encode()`） | 開分享連結不會動到自己的存檔 `ffxiv_gearcalc`，改了才存 |
+| 箱子內容 `/tools/containers/` | `k`＝種類（`map`／`triad`／`maze`／`field`／`gift`／`gear`）、`q`、`m=1`＝只看還有缺的收藏、`id`＝箱子的物品 id（展開） | |
+| 傢俱圖鑑 `/tools/furniture/` | `a`＝分區（0–7、`fish`、`list`）、`s`＝細分類、`g`＝取得方式、`d=1` 可染色、`m=1` 可上市、`q`、`id`＝打開哪一件 | 清單存 `ffxiv_furniture_list` |
+| 陸行鳥染色 `/tools/chocobo-dye/` | `to`、`from`＝顏色（Stain）id | 沒給 `from` 就是陸行鳥黃 |
 | 貨幣變現 `/tools/gc-exchange/` | `c`＝貨幣 id、`scope` | |
 | 雇員探險 `/tools/ventures/` | `c`＝職業分類 id、`lv`、`s`＝識別力／裝等、`scope` | ⚠ 這裡的 `c` 與貨幣變現的 `c` 不同義 |
 | 季節活動商店 `/tools/seasonal-shop/` | `t`＝分頁（`salvager`／`currency`）、`g`＝分組名、`q` | |

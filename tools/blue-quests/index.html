@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 藍色任務清單 — 依主線進度列出現在可以接的藍色驚嘆號任務，會開啟什麼副本、功能、職業、風脈泉，在哪裡接、前面還卡著什麼">
+  <title>藍色任務清單 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    #msq { font-size: 0.88rem; color: var(--text-dim); line-height: 1.7; margin-bottom: 0.9rem; }
+    #msq strong { color: var(--text); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .tab, .chip { min-height: 42px; padding: 0 0.9rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+    .tab { background: var(--bg-card); }
+    .tab b { font-variant-numeric: tabular-nums; margin-left: 0.2rem; }
+    .chip { min-height: 38px; font-size: 0.8rem; padding: 0 0.8rem; }
+    .tab:hover, .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .tab[aria-pressed="true"], .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; }
+    .bar input, .bar select { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .bar input { flex: 1 1 16rem; min-width: 0; }
+
+    .qs { list-style: none; }
+    .hd h2 { font-size: 0.95rem; padding: 1.2rem 0 0.4rem; border-bottom: 1px solid var(--border); }
+    .q { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .q:hover { background: var(--bg-card-hover); }
+    .q label { display: flex; align-items: center; gap: 0.7rem; min-height: 50px; padding: 0.3rem 0.2rem; cursor: pointer; }
+    .q input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .nm { font-weight: 600; }
+    .q.on .nm { color: var(--text-dim); font-weight: 400; }
+    .lv { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; flex: none; }
+    .mid, .pl { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.4rem 0; line-height: 1.6; }
+    .cd { font-size: 0.78rem; color: var(--orange); }
+    .why { font-size: 0.78rem; color: var(--text-muted); }
+    .xy { font-variant-numeric: tabular-nums; color: var(--text-dim); white-space: nowrap; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .did { min-height: 32px; margin-left: 0.5rem; padding: 0 0.6rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.75rem; cursor: pointer; }
+    .did:hover { border-color: var(--border-hover); color: var(--text); }
+    .go { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.3rem; font-size: 0.78rem; color: var(--text-muted); }
+    .more { display: block; width: 100%; min-height: 46px; margin-top: 0.8rem; background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+    .more:hover { border-color: var(--border-hover); color: var(--text); }
+    .empty { padding: 1.4rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .empty .chip { margin-left: 0.6rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+
+    @media (max-width: 760px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .q { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 0.4rem; }
+      .q label, .mid { grid-column: 1 / -1; }
+      .mid, .pl { padding: 0 0 0.2rem calc(20px + 0.9rem); }
+    }
+    @media (pointer: coarse) { .chip, .did, .go { min-height: 44px; } .mid a { display: inline-flex; align-items: center; min-height: 32px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F535; 藍色任務清單</h1>
+  <p class="tool-subtitle">現在可以接哪些藍色驚嘆號、會開啟什麼、在哪裡接</p>
+</div>
+
+<div class="wrap">
+  <p id="msq"></p>
+  <div class="tabs" id="states" role="group" aria-label="狀態"></div>
+  <div class="tabs" id="kinds" role="group" aria-label="任務的種類"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="搜尋任務、副本、地點、NPC" aria-label="搜尋任務、副本、地點、NPC">
+    <select id="sort" aria-label="排序"><option value="">照種類排</option><option value="lv">照等級排</option><option value="place">照接取地點排</option></select>
+  </div>
+  <div id="out"><p class="empty">載入中…</p></div>
+  <p class="note">不含季節活動、可重複的任務，以及轉職之後的職業任務。<br>
+    勾一個任務，它前面的任務會一起算做過。隨機任務頁勾過的副本、風脈泉頁勾過的任務也會算進來。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="blue-quests.js"></script>
+</body>
+</html>

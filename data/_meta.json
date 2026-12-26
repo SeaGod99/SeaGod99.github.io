@@ -532,7 +532,7 @@
       "source": "xivapi-quest+tw-quests+npcs+maps；對照表 scripts/lib/system-unlock-map.mjs",
       "status": "script-ready",
       "count": 26,
-      "updated": "2026-11-17"
+      "updated": "2026-12-26"
     },
     {
       "schema": "treasure-fragments",
@@ -598,7 +598,7 @@
       "name": "任務查詢",
       "file": "quests/_index.json",
       "count": 5239,
-      "updated": "2026-11-19",
+      "updated": "2026-12-26",
       "desc": "台服任務 5,130 個：等級、手帳章節、區域（索引），接取 NPC＋座標、前置任務、物品報酬與金幣（依資料片分片 6 檔）",
       "source": "out_data/tw-quests.json ＋ XIVAPI v2 Quest／Level（Reward 只收 Item 表）＋ tw-locales journalGenre ＋ places.msgpack；scripts/build-quests.mjs"
     },
@@ -735,6 +735,54 @@
       "updated": "2026-12-26",
       "desc": "FATE 查詢：野外 47 張圖與特殊場景 7 張圖的 FATE 等級、種類、座標、指定掉落",
       "source": "台服客戶端 Fate／BNpcName＋Teamcraft fates.json（座標）"
+    },
+    {
+      "name": "blue-quests",
+      "file": "blue-quests.json",
+      "count": 1015,
+      "updated": "2026-12-26",
+      "desc": "藍色任務清單：藍色驚嘆號任務的前置、主線條件、接取地點與解鎖內容",
+      "source": "台服客戶端 Quest＋msq／dungeons／system-unlocks／aether-currents／beast-tribes"
+    },
+    {
+      "name": "gathering-bonus",
+      "file": "gathering-bonus.json",
+      "count": 592,
+      "updated": "2026-12-26",
+      "desc": "採集點加成：每個採集點的獲得力、鑑別力、GP 門檻與效果",
+      "source": "台服客戶端 GatheringPoint／GatheringPointBonus＋gathering.json"
+    },
+    {
+      "name": "gear-calc",
+      "file": "gear-calc.json",
+      "count": 3043,
+      "updated": "2026-12-26",
+      "desc": "製作採集配裝計算：生產職業裝備數值、單件上限、魔晶石、料理藥品",
+      "source": "台服客戶端 Item／ItemLevel／BaseParam＋materia.json、foods.json"
+    },
+    {
+      "name": "containers",
+      "file": "containers.json",
+      "count": 489,
+      "updated": "2026-12-26",
+      "desc": "箱子內容查詢：藏寶圖、寶箱、幻卡包、裝備箱開得出什麼（沒有機率）",
+      "source": "obtainable-methods 的 treasure＋items.json"
+    },
+    {
+      "name": "furniture",
+      "file": "furniture.json",
+      "count": 2320,
+      "updated": "2026-12-26",
+      "desc": "傢俱圖鑑：傢俱、庭具、內外裝與水族箱的魚",
+      "source": "items.json＋台服客戶端傢俱圖錄、AquariumFish"
+    },
+    {
+      "name": "chocobo-dye",
+      "file": "chocobo-dye.json",
+      "count": 85,
+      "updated": "2026-12-26",
+      "desc": "陸行鳥染色計算：一般色 85 種與六種果實（每顆的量是玩家整理的）",
+      "source": "台服客戶端 Stain／Item／LogMessage"
     }
   ],
   "twClient": {

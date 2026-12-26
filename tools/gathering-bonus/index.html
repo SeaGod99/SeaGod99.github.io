@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 採集點加成查詢 — 填自己的獲得力、鑑別力、GP，看每個採集點會不會多拿一個、多採一次、額外獎勵加多少，還差多少過門檻">
+  <title>採集點加成查詢 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .chip { min-height: 40px; padding: 0 0.85rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    .in { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    #stats { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; margin-bottom: 0.9rem; }
+    #stats label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--text-dim); }
+    #stats input { width: 6rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .row { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+    #q { width: 100%; margin-bottom: 1rem; }
+    #sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
+    .sm { padding: 0.8rem 1rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.82rem; color: var(--text-dim); line-height: 1.7; }
+    .sm h2 { font-size: 0.88rem; color: var(--text); }
+    .sm b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .big { font-size: 1.25rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .big span { font-size: 0.78rem; font-weight: 400; color: var(--text-muted); }
+    .ok { color: var(--green); } .no { color: var(--orange); }
+
+    .g { padding: 0.9rem 0; border-top: 1px solid var(--border); display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: 0.6rem 1.6rem; align-items: start; }
+    .cs, .ns { list-style: none; }
+    .cs li { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 0 0.6rem; padding: 0.25rem 0; font-size: 0.84rem; line-height: 1.6; }
+    .cs li.dim { display: block; }
+    .cv b { font-variant-numeric: tabular-nums; }
+    .ce { color: var(--text-dim); }
+    .st { grid-column: 2; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+    .n { display: grid; grid-template-columns: 15rem 7.5rem minmax(0, 1fr); gap: 0 0.8rem; align-items: baseline; padding: 0.3rem 0; font-size: 0.84rem; line-height: 1.7; }
+    .n + .n { border-top: 1px dashed var(--border); }
+    .xy { color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ni a { color: var(--text); text-decoration-color: var(--border-hover); }
+    .last { padding-top: 1rem; border-top: 1px solid var(--border); }
+    @media (max-width: 900px) { .g { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      #sum { grid-template-columns: 1fr; }
+      .n { grid-template-columns: 1fr auto; padding: 0.5rem 0; }
+      .ni { grid-column: 1 / -1; }
+    }
+    @media (pointer: coarse) { .chip { min-height: 44px; } .n a { display: inline-block; padding: 0.35rem 0; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x26CF;&#xFE0F; 採集點加成查詢</h1>
+  <p class="tool-subtitle">獲得力、鑑別力、GP 到多少，哪些採集點會多給</p>
+</div>
+
+<div class="wrap">
+  <div id="stats" role="group" aria-label="你的數值">
+    <label>獲得力 <input class="in" id="in-g" data-s="g" type="number" inputmode="numeric" min="1" max="99999"></label>
+    <label>鑑別力 <input class="in" id="in-p" data-s="p" type="number" inputmode="numeric" min="1" max="99999"></label>
+    <label>GP <input class="in" id="in-gp" data-s="gp" type="number" inputmode="numeric" min="1" max="99999"></label>
+  </div>
+  <div class="chips" id="tiers" role="group" aria-label="採集點等級"></div>
+  <div class="row"><div class="chips" id="jobs" role="group" aria-label="職業"></div><div class="chips" id="kinds" role="group" aria-label="常駐或限時"></div></div>
+  <input class="in" id="q" type="search" placeholder="搜尋物品或地圖（不分等級）" aria-label="搜尋物品或地圖">
+  <div id="sum" aria-live="polite"></div>
+  <div id="out"><p class="empty">載入中…</p></div>
+  <p class="note">一個採集點裡有好幾處可以採，每處最多帶其中兩項，所以三項不會同時出現。數值要填採集時的總數，吃了料理就用吃完的。額外獎勵是「額外採集獎勵發生率」，在門檻與上限之間會慢慢增加；上限是從遊戲資料推的，沒有官方說明。<br>
+    刺魚、釣魚，還有沒有地圖座標的特殊區域不在這裡。碎晶、水晶、晶簇沒有列。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="gathering-bonus.js"></script>
+</body>
+</html>

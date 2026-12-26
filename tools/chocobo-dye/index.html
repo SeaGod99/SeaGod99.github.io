@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 陸行鳥染色計算 — 選現在的顏色和想要的顏色，算出要餵哪幾種果實、各幾顆、照什麼順序，還有果實要多少錢">
+  <title>陸行鳥染色計算 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .chip { min-height: 40px; padding: 0 0.85rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    .in { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 0.88rem; margin-bottom: 1rem; }
+    .sw { display: inline-block; width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border-hover); flex: none; vertical-align: middle; }
+    .sw.big { width: 52px; height: 52px; border-radius: 10px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 2rem; align-items: start; }
+    #pal h3 { font-size: 0.86rem; margin: 1rem 0 0.45rem; } #pal section:first-child h3 { margin-top: 0; }
+    .pg { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: 0.4rem; }
+    .pc { display: flex; align-items: center; gap: 0.55rem; min-height: 44px; padding: 0.3rem 0.55rem; font: inherit; font-size: 0.84rem; text-align: left; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+    .pc:hover { border-color: var(--border-hover); }
+    .pc[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); font-weight: 700; }
+    #res { position: sticky; top: 62px; padding: 1rem 1.1rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); scroll-margin-top: 60px; }
+    .ft { display: flex; align-items: center; gap: 0.6rem; } .ft div { margin-left: 0.3rem; } .ft h2 { font-size: 1.1rem; }
+    #res h3 { font-size: 0.88rem; margin: 1rem 0 0.2rem; }
+    .sm { font-size: 0.82rem; color: var(--text-dim); line-height: 1.8; }
+    .us { list-style: none; margin-top: 0.8rem; font-size: 0.9rem; }
+    .us li { display: flex; justify-content: space-between; align-items: center; min-height: 34px; border-bottom: 1px solid var(--border); }
+    .us a { color: var(--blue); text-decoration: none; display: inline-flex; align-items: center; min-height: 34px; } .us a:hover { text-decoration: underline; }
+    #price { margin-top: 0.3rem; }
+    .st { list-style: none; font-size: 0.9rem; }
+    .st label { display: flex; align-items: center; gap: 0.7rem; min-height: 44px; cursor: pointer; } .st label > span:nth-child(2) { flex: 1; }
+    .st input { width: 20px; height: 20px; accent-color: var(--gold); flex: none; }
+    .st li + li { border-top: 1px dashed var(--border); }
+    .ok { color: var(--green); font-size: 0.84rem; line-height: 1.8; margin-top: 0.4rem; } .wr { color: var(--orange); font-size: 0.84rem; line-height: 1.8; margin-top: 0.4rem; }
+    .link { font: inherit; color: var(--blue); background: none; border: 0; min-height: 40px; text-decoration: underline; cursor: pointer; }
+    @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } #res { position: static; order: -1; } }
+    @media (max-width: 700px) { .wrap { padding: 0.6rem 1rem 2rem; } }
+    @media (pointer: coarse) { .us li, .us a, .chip { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F425; 陸行鳥染色計算</h1>
+  <p class="tool-subtitle">選想要的顏色，列出要餵哪些果實、照什麼順序</p>
+</div>
+
+<div class="wrap">
+  <p class="empty" id="load">載入中…</p>
+  <div id="main" hidden>
+    <div class="top"><label for="from">現在的顏色</label><span id="fromSw"></span><select class="in" id="from"></select></div>
+    <div class="cols">
+      <div id="pal" role="group" aria-label="想要的顏色"></div>
+      <div id="res" aria-live="polite"></div>
+    </div>
+    <p class="note">把陸行鳥寄養在鳥棚再餵。餵到出現「好像要換羽毛了」就代表顏色會變，大約 6 小時後換好，從第一顆開始算。<br>
+      官方沒有公布每顆果實改變多少，這裡用的是玩家整理的值（紅綠藍各 5），偶爾會差一個相近的顏色。差一點的話，把「現在的顏色」改成結果，再算一次補餵。<br>
+      餵一顆拉札漢檸檬會變回陸行鳥黃，從那裡開始算最準。</p>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/universalis.js"></script>
+<script src="chocobo-dye.js"></script>
+</body>
+</html>

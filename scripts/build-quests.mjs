@@ -15,7 +15,8 @@
 //              （**兩邊都沒有台服名的任務整筆不收**＝台服未開放；台服客戶端只含台服已開放的內容）
 //   交付物品   台服客戶端 Quest 的 Script{Instruction}＝RITEMn 的參數（物品 id，601 個任務）。**沒有數量欄**，
 //              所以只列物品；物品名取 data/items.json 的台服名，查不到的（任務專用的 EventItem）不列。
-//   等級／章節／區域／前置／接取 NPC／接取點   XIVAPI v2 Quest（快取 out_data/cache/quests-v2.json，
+//   章節的編號   台服客戶端 Quest.JournalGenre（**不可以用 XIVAPI 的**：全球版重編過，見 §4.122）
+//   等級／區域／前置／接取 NPC／接取點   XIVAPI v2 Quest（快取 out_data/cache/quests-v2.json，
 //              build-system-unlocks.mjs 建的）＋ Level（快取 out_data/cache/levels-all.json）
 //   報酬       XIVAPI v2 Quest 的 Reward／OptionalItemReward（快取 out_data/cache/quest-finder-rewards.json）。
 //              **只收 sheet 是 Item 的**——Reward 是多型欄位，可能指向別張表，照 id 去查 items.json
@@ -144,7 +145,9 @@ async function main() {
     if (!expIdx.has(ex)) { expIdx.set(ex, exps.length); exps.push({ id: ex, name: expName.get(ex) || null, n: 0 }); }
     const ei = expIdx.get(ex);
     exps[ei].n++;
-    const genre = genreName(f["JournalGenre@as(raw)"]);
+    // 章節編號只能用客戶端自己的：全球版改版時會重編 JournalGenre（7.4 起多半差 2），拿 XIVAPI 的編號查台服名，
+    // 4,073 個任務會對到別的章節，而且每個看起來都是正常的章節名（2026-10-03～12-26 就是這樣）。
+    const genre = genreName(+(tcQuest.get(q.id)?.JournalGenre || 0));
     const place = placeName(f["PlaceName@as(raw)"]);
     if (place) cover.place++;
     const flags = msqIds.has(q.id) ? 1 : 0;

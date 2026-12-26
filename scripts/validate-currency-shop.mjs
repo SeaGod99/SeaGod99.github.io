@@ -173,6 +173,8 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
     ["tools/market/index.html", "tools/market/market.js"],
     ["tools/duty-codex/index.html", "tools/duty-codex/index.html"],
     ["tools/npc-shops/index.html", "tools/npc-shops/index.html"],
+    ["tools/fates/index.html", "tools/fates/fates.js"],
+    ["tools/containers/index.html", "tools/containers/containers.js"],
   ];
   const bad = [];
   for (const [page, code] of CONSUMERS) {
@@ -182,7 +184,7 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
     if (/function\s+\w*[oO]wnedSet\s*\(/.test(c)) bad.push(code + " 又自己寫了一份 ownedSet");
     if (/localStorage\.getItem\(\s*(sk|storageKey|src\.ls|o\.sk)\b/.test(c)) bad.push(code + " 自己讀收藏進度");
   }
-  push("⑦ 讀收藏進度的 5 頁都載共用的 collection-owned.js、沒有人自己再寫一份", bad.length === 0, bad.join("；") || CONSUMERS.length + " 頁");
+  push(`⑦ 讀收藏進度的 ${CONSUMERS.length} 頁都載共用的 collection-owned.js、沒有人自己再寫一份`, bad.length === 0, bad.join("；") || CONSUMERS.length + " 頁");
 
   // 共用檔本身：數字鍵（寵物頁）與字串鍵都認得、壞掉的存檔不炸
   const { JSDOM } = await import("jsdom");
@@ -204,12 +206,12 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
   /* 頁面不准再直接 encodeURIComponent(資料的鍵) 或 read(sk).has(String(k))：k 是陣列時連結變成
      "id%3A207%2Cid%3A296"（收藏頁找不到）、has 永遠 false（已有的算成缺）——兩種都不報錯 */
   const rawK = [];
-  for (const [page] of [["tools/gc-exchange/index.html"], ["tools/gold-saucer/index.html"], ["tools/market/market.js"], ["tools/duty-codex/index.html"], ["tools/npc-shops/index.html"]]) {
+  for (const [, page] of CONSUMERS) {
     const src = read(page);
     for (const m of src.matchAll(/encodeURIComponent\((?:o\.k|it\.own\.k|r\[6\]\.k|it\[3\]|o\[1\])\)/g)) rawK.push(page + "：" + m[0]);
     for (const m of src.matchAll(/\.has\(String\((?:o\.k|x\.own\.k|r\[6\]\.k)\)\)/g)) rawK.push(page + "：" + m[0]);
   }
-  push("⑦ 5 頁的收藏連結都走 firstKey、判斷都走 CollectionOwned.has（鍵可能是陣列）", rawK.length === 0, rawK.slice(0, 3).join("；"));
+  push("⑦ 各頁的收藏連結都走 firstKey、判斷都走 CollectionOwned.has（鍵可能是陣列）", rawK.length === 0, rawK.slice(0, 3).join("；"));
 
   /* 市場頁「補收藏」的來源清單是另一份（它要掃整本圖鑑，不是逐件查對照）——存檔鍵要與共用對照表一致，
      髮型也要在（12-13 前因為同一個「沒有 itemId」的誤判而沒收） */

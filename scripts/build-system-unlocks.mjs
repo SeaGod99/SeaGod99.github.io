@@ -45,6 +45,8 @@ import { decode } from "@msgpack/msgpack";
 import { SYSTEMS, NO_SINGLE_QUEST, GUILD_QUESTS } from "./lib/system-unlock-map.mjs";
 import { loadTwLocales, twName } from "./lib/tw-locales.mjs";
 import { preferClient } from "./lib/client-names.mjs";
+import { loadTcSheet } from "./lib/tc-datamining.mjs";
+import { isTw } from "./lib/tw-text.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -152,6 +154,10 @@ async function main() {
   // 地名：台服客戶端 PlaceName 優先、twPlaces 備援（lib/client-names.mjs，2026-10-11）
   placeMsg.twPlaces = await preferClient(placeMsg.twPlaces, "place", { offline });
   const tw = await loadTwLocales();
+  // 手帳章節：編號與名稱都取台服客戶端。全球版重編過 JournalGenre，拿 XIVAPI 的編號查會對到別的章節（知識庫 §4.122）
+  const tcQuest = new Map((await loadTcSheet("Quest", { offline })).map((q) => [q.id, q]));
+  const tcGenre = new Map((await loadTcSheet("JournalGenre", { offline })).map((g) => [g.id, g.Name]));
+  const genreOf = (id) => { const n = tcGenre.get(+(tcQuest.get(id)?.JournalGenre || 0)); return n && isTw(n) ? n : null; };
   const npcById = new Map(npcs.map((n) => [n.id, n]));
   const mapById = new Map(maps.map((m) => [m.id, m]));
 
@@ -327,7 +333,7 @@ async function main() {
     if (issuer) cover.npc++;
     const at = toMapCoords(r.f["IssuerLocation@as(raw)"]);
     if (at) cover.place++;
-    const genre = twName(tw.journalGenre, r.f["JournalGenre@as(raw)"]);
+    const genre = genreOf(r.id);
     if (genre) cover.genre++;
 
     // 前置任務：只往上追一層（再往上多半接到主線，列出來反而是雜訊）

@@ -81,6 +81,8 @@ function pages() {
     list.push({ name: "市場頁（自採路線）", path: "/tools/market/?view=route&craft=35383:1,2556:2,4682:9,44104:1" });   // 採集／打怪／NPC 都有
     list.push({ name: "狩獵目標（一張圖）", path: "/tools/hunts/?m=15" }, { name: "狩獵目標（通緝令）", path: "/tools/hunts/?t=bill" });
     list.push({ name: "FATE 查詢（一張圖）", path: "/tools/fates/?m=4" }, { name: "同外觀查詢（選了一件）", path: "/tools/look-alikes/?id=1675" });
+    list.push({ name: "配裝計算（一整套）", path: "/tools/gear-calc/?j=0&s=100.0...5600.5300.630~10e3-111110.10ee-112327.10eo-23232303.10ep-23232315.10eq-2323232203.10er-23232327.10es-23233522.10ey-233527.10ez-233527.10f0-233527.10f1-11232727.10f1-11232727" }, { name: "箱子內容（展開）", path: "/tools/containers/?id=23224" });
+    list.push({ name: "傢俱圖鑑（單件視窗）", path: "/tools/furniture/?id=6603" }, { name: "陸行鳥染色（選了顏色）", path: "/tools/chocobo-dye/?to=73" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
     void nav;
     return list;

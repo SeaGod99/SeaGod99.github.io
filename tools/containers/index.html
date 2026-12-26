@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 箱子內容查詢 — 藏寶圖、上鎖的寶箱、九宮幻卡包、配給貨箱、裝備箱開得出什麼，內容物市價，以及你還缺哪些收藏品">
+  <title>箱子內容查詢 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .chip { min-height: 40px; padding: 0 0.85rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    .in { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .top { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin-bottom: 0.4rem; font-size: 0.86rem; }
+    #q { flex: 1 1 16rem; min-width: 0; }
+    .ck { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 42px; cursor: pointer; }
+    .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
+    #cnt { color: var(--text-muted); font-size: 0.8rem; }
+    .bx { border-bottom: 1px solid var(--border); }
+    .bx h3 { font: inherit; }
+    .hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; width: 100%; min-height: 48px; padding: 0.7rem 0.2rem; font: inherit; color: var(--text); background: none; border: 0; text-align: left; cursor: pointer; }
+    .hd:hover .nm { color: var(--gold); }
+    .nm { font-size: 0.94rem; font-weight: 600; }
+    .nm::before { content: '▸'; display: inline-block; width: 1.1em; color: var(--text-muted); font-weight: 400; }
+    .hd[aria-expanded="true"] .nm::before { content: '▾'; }
+    .ct { font-size: 0.8rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    b.miss { color: var(--orange); font-weight: 600; margin-left: 0.3em; }
+    .fd { font-size: 0.8rem; color: var(--text-dim); padding: 0 0.2rem 0.7rem 1.3rem; margin-top: -0.4rem; line-height: 1.7; }
+    .bd { padding: 0 0.2rem 1.1rem 1.3rem; }
+    .src { font-size: 0.8rem; line-height: 1.8; margin-bottom: 0.6rem; }
+    .pr { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.5rem; line-height: 1.8; }
+    .link { font: inherit; color: var(--blue); background: none; border: 0; min-height: 40px; padding: 0 0.4rem; text-decoration: underline; cursor: pointer; }
+    .in-l { list-style: none; columns: 2; column-gap: 2.4rem; font-size: 0.86rem; }
+    .in-l li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.7rem; min-height: 34px; break-inside: avoid; border-bottom: 1px dashed var(--border); }
+    .in-l a { color: var(--blue); text-decoration: none; display: inline-flex; align-items: center; min-height: 34px; }
+    .in-l a:hover { text-decoration: underline; }
+    .in-l .hit > a:first-child { font-weight: 700; }
+    .in-l a.own { font-size: 0.76rem; } .own.got { color: var(--green); } .own.miss { color: var(--orange); }
+    .g { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+    @media (max-width: 760px) { .in-l { columns: 1; } .bd, .fd { padding-left: 0.2rem; } }
+    @media (max-width: 700px) { .wrap { padding: 0.6rem 1rem 2rem; } }
+    @media (pointer: coarse) { .chip, .in-l li, .in-l a { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F4E6; 箱子內容查詢</h1>
+  <p class="tool-subtitle">寶箱、藏寶圖、幻卡包開得出什麼，哪些你還沒有</p>
+</div>
+
+<div class="wrap">
+  <p class="empty" id="load">載入中…</p>
+  <div id="main" hidden>
+    <div class="top"><input class="in" id="q" type="search" placeholder="搜尋箱子或裡面的東西" aria-label="搜尋箱子或裡面的東西" autocomplete="off">
+      <label class="ck"><input type="checkbox" id="miss"> 只看還有缺的收藏</label></div>
+    <div class="chips" id="kinds" role="group" aria-label="箱子種類"></div>
+    <p id="cnt" aria-live="polite"></p>
+    <div id="out"></div>
+    <p class="note">內容是玩家回報整理的，不一定齊全，新的箱子收得比較少；也沒有開到的機率。裝備箱通常只會給符合你目前職業的那一件。<br>
+      「有了」看的是你在本站收藏頁打的勾。</p>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/collection-owned.js"></script>
+<script src="../../assets/js/item-sources.js"></script>
+<script src="../../assets/js/universalis.js"></script>
+<script src="containers.js"></script>
+</body>
+</html>
