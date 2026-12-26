@@ -83,6 +83,8 @@ function pages() {
     list.push({ name: "FATE 查詢（一張圖）", path: "/tools/fates/?m=4" }, { name: "同外觀查詢（選了一件）", path: "/tools/look-alikes/?id=1675" });
     list.push({ name: "配裝計算（一整套）", path: "/tools/gear-calc/?j=0&s=100.0...5600.5300.630~10e3-111110.10ee-112327.10eo-23232303.10ep-23232315.10eq-2323232203.10er-23232327.10es-23233522.10ey-233527.10ez-233527.10f0-233527.10f1-11232727.10f1-11232727" }, { name: "箱子內容（展開）", path: "/tools/containers/?id=23224" });
     list.push({ name: "傢俱圖鑑（單件視窗）", path: "/tools/furniture/?id=6603" }, { name: "陸行鳥染色（選了顏色）", path: "/tools/chocobo-dye/?to=73" });
+    list.push({ name: "NPC 服裝（一個 NPC）", path: "/tools/npc-outfits/?n=" + encodeURIComponent("塔塔露") }, { name: "小地名（貼了座標）", path: "/tools/places/?m=4&p=17,27.5" });
+    list.push({ name: "裝備查詢（比較三件）", path: "/tools/gear-finder/?c=46553,46630,31811&view=cmp" }, { name: "神典石計畫（詩學）", path: "/tools/tome-plan/?t=1&j=PLD" }, { name: "改版內容（2.0）", path: "/tools/patch-contents/?v=2.0" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
     void nav;
     return list;

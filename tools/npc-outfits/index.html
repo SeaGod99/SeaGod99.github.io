@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 NPC 服裝查詢 — 塔塔露、桑克瑞德、路邊的 NPC 身上穿的是哪些裝備、染什麼顏色、玩家拿不拿得到，也能反查哪些 NPC 在穿某一件">
+  <title>NPC 服裝查詢 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .chip { min-height: 40px; padding: 0 0.85rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    .in { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .top { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: flex-end; margin-bottom: 1.2rem; font-size: 0.8rem; color: var(--text-dim); }
+    .top label { display: flex; flex-direction: column; gap: 0.25rem; } .top .w { flex: 1 1 18rem; }
+    .top .ck { flex-direction: row; align-items: center; gap: 0.5rem; min-height: 42px; font-size: 0.88rem; color: var(--text); cursor: pointer; }
+    .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
+    h2 { font-size: 1.05rem; margin: 1.4rem 0 0.6rem; } h2:first-child, .hd h2 { margin-top: 0; } h2 span { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 0.3rem; font-variant-numeric: tabular-nums; } h2:focus { outline: none; }
+    .sub { font-size: 0.78rem; color: var(--text-muted); line-height: 1.7; }
+    ul { list-style: none; } img { border-radius: 5px; flex: none; background: var(--bg-card-hover); }
+    .ls { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.5rem; margin-bottom: 0.9rem; }
+    .ls button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.7rem 0.85rem; font: inherit; text-align: left; color: var(--text); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+    .ls button:hover, .gs button:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+    .nn { font-weight: 700; font-size: 0.93rem; } .nn small { font-weight: 400; font-size: 0.76rem; color: var(--text-muted); }
+    .ic { display: flex; gap: 0.3rem; min-height: 32px; } .ic img { width: 32px; height: 32px; }
+    .gs { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.4rem; }
+    .gs button { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; font: inherit; text-align: left; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; } .gs .nn { flex: 1; font-weight: 400; font-size: 0.86rem; }
+    .hd { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.9rem; } .hd > div { flex: 1; }
+    .fits { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 0.8rem; align-items: start; margin-bottom: 0.9rem; }
+    .fit { padding: 0.85rem 1rem 0.7rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .fit header { padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    .tag { margin-left: 0.6rem; font-size: 0.78rem; color: var(--text-dim); } .tag.ok { color: var(--green); font-weight: 600; }
+    .fit li { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0.3rem 0; font-size: 0.87rem; } .fit li + li { border-top: 1px dashed var(--border); }
+    .sl { width: 2rem; flex: none; font-size: 0.76rem; color: var(--text-muted); } .pc { flex: 1; min-width: 0; } .no { color: var(--text-muted); font-size: 0.82rem; }
+    .pc a { text-decoration: none; } .pc a:hover { text-decoration: underline; }
+    .dy { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.7rem; } .dy i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--border-hover); }
+    .nt { color: var(--orange); }
+    .pr { flex: none; max-width: 40%; text-align: right; font-size: 0.82rem; font-variant-numeric: tabular-nums; } .pr small { display: block; color: var(--text-muted); font-size: 0.72rem; }
+    .sum { padding-top: 0.5rem; border-top: 1px solid var(--border); font-size: 0.84rem; }
+    #back { margin-bottom: 0.9rem; }
+    @media (max-width: 700px) { .wrap { padding: 0.6rem 1rem 2rem; } .fits, .ls, .gs { grid-template-columns: minmax(0, 1fr); } .top label { flex: 1 1 9rem; } .top select { width: 100%; } }
+    @media (pointer: coarse) { .chip, .in { min-height: 44px; } .pc a { display: inline-flex; min-height: 44px; align-items: center; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F9E5; NPC 服裝查詢</h1>
+  <p class="tool-subtitle">NPC 身上穿的是哪幾件，玩家拿不拿得到</p>
+</div>
+
+<div class="wrap">
+  <p class="empty" id="load">載入中…</p>
+  <div id="main" hidden>
+    <div class="top">
+      <label class="w">NPC 或裝備名稱<input class="in" id="q" type="search" autocomplete="off"></label>
+      <label>地圖<select class="in" id="map"></select></label>
+      <label class="ck"><input type="checkbox" id="full">整套都拿得到</label>
+    </div>
+    <button type="button" class="chip" id="back" hidden>← 主要角色</button>
+    <div id="out"></div>
+    <p class="note">照遊戲裡的模型編號比對，所以列的是「長得一樣的裝備」，不代表 NPC 真的穿那一件。同款有好幾件時，先列染得了那個顏色、市場買得到的。<br>
+      同一個 NPC 在不同劇情會換裝，新的排前面；版本是那個 NPC 加進遊戲的版本。價格是全 DC（陸行鳥）目前在架的最低價，不分 NQ、HQ。</p>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/universalis.js"></script>
+<script src="../look-alikes/look-data.js"></script>
+<script src="npc-outfits.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 戰鬥職業任務清單 — 填上每個職業的等級，列出現在該接的職業任務和職能任務、去哪接、會學到哪些技能">
+  <title>戰鬥職業任務 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .chip { min-height: 40px; padding: 0 0.85rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    .in { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    #lv { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.4rem 1.2rem; }
+    fieldset { border: 0; min-width: 0; } legend { font-size: 0.78rem; color: var(--text-muted); padding-bottom: 0.15rem; }
+    fieldset label { display: flex; align-items: center; gap: 0.45rem; min-height: 38px; font-size: 0.86rem; } fieldset label span { flex: 1; }
+    fieldset input { width: 4rem; min-height: 34px; padding: 0.2rem 0.4rem; font: inherit; font-size: 0.86rem; text-align: right; font-variant-numeric: tabular-nums; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.8rem 0 0.4rem; padding-top: 0.9rem; border-top: 1px solid var(--border); } .bar .chips { margin: 0; } #max { margin-left: auto; }
+    h2 { font-size: 1.05rem; margin: 1.3rem 0 0.6rem; } h2 span { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 0.3rem; }
+    .sub { font-size: 0.77rem; color: var(--text-muted); line-height: 1.7; } ul, ol { list-style: none; }
+    .lns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr)); gap: 0.8rem; align-items: start; }
+    .ln { min-width: 0; padding: 0.8rem 1rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .ln header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; padding-bottom: 0.5rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--border); } h3 { font-size: 0.95rem; }
+    .se { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.76rem; color: var(--text-muted); } .se select { width: 9.5rem; min-height: 34px; padding: 0.2rem 0.4rem; font: inherit; font-size: 0.8rem; background: var(--bg-surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .nx { display: flex; gap: 0.8rem; align-items: flex-start; } .nx > div { flex: 1; min-width: 0; } .nx .chip { flex: none; }
+    .lv { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: 0.5rem; } .qn { font-size: 1rem; font-weight: 700; line-height: 1.5; } .qn a, ol a { text-decoration: none; } .qn a:hover, ol a:hover { text-decoration: underline; }
+    .pl { font-size: 0.82rem; color: var(--text-dim); line-height: 1.9; } .gn { font-size: 0.84rem; margin-top: 0.15rem; } .gn b { color: var(--green); } .sk { margin-top: 0.4rem; font-size: 0.82rem; color: var(--orange); }
+    .xy { margin-left: 0.6rem; min-height: 30px; padding: 0 0.6rem; font: inherit; font-size: 0.76rem; font-variant-numeric: tabular-nums; color: var(--text-dim); background: transparent; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; white-space: nowrap; } .xy:hover { border-color: var(--border-hover); color: var(--text); }
+    summary { display: inline-flex; align-items: center; min-height: 36px; font-size: 0.8rem; color: var(--blue); cursor: pointer; } details li { display: flex; padding: 0.35rem 0; font-size: 0.85rem; border-top: 1px dashed var(--border); } details .lv { flex: none; width: 2.8rem; } .ok a { color: var(--text-muted); }
+    .rs li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.8rem; min-height: 48px; padding: 0.3rem 0; border-bottom: 1px solid var(--border); font-size: 0.87rem; } .li { display: inline-flex; gap: 0.15rem; min-width: 22px; } .why { flex: 1 1 14rem; color: var(--text-dim); font-size: 0.82rem; }
+    @media (max-width: 600px) { .wrap { padding: 0.6rem 1rem 2rem; } #lv { grid-template-columns: 1fr 1fr; gap: 0.4rem 1rem; } fieldset label span { font-size: 0.8rem; } fieldset input { width: 3.3rem; } .se { margin-left: 0; width: 100%; } .se select { flex: 1; } #max { margin-left: 0; } }
+    @media (pointer: coarse) { .chip, .xy, .se select, fieldset input, summary { min-height: 44px; } .qn a, .pl a, ol a { display: inline-flex; min-height: 44px; align-items: center; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x2694;&#xFE0F; 戰鬥職業任務</h1>
+  <p class="tool-subtitle">填上等級，看現在該接哪些職業任務和職能任務</p>
+</div>
+
+<div class="wrap">
+  <p class="empty" id="load">載入中…</p>
+  <div id="main" hidden>
+    <div id="lv"></div>
+    <div class="bar"><div class="chips" id="roles" role="group" aria-label="只看哪一種職業"></div><button type="button" class="chip" id="max">全部填滿級</button></div>
+    <div id="out"></div>
+    <p class="note">職業任務和職能任務，不含製作採集職。有些技能要做完任務才會學到，練等級跳過的話就會一直缺著。<br>
+      職能任務用任何一個同職能的職業都能做，青魔道士不行。每個資料片的職能劇情任務，要把那個資料片的職能任務全部做完才會出現。</p>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/toast.js"></script>
+<script src="job-quests.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 裝備查詢與比較 — 依職業、部位、裝備等級、品級、屬性和取得方式找裝備，最多 6 件並排比較數值差多少，NQ／HQ 可切換">
+  <title>裝備查詢與比較 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .chip { min-height: 40px; padding: 0 0.85rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    .in { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .tabs { position: sticky; top: 47px; z-index: 3; display: flex; gap: 0.5rem; padding: 0.5rem 0; margin-bottom: 0.6rem; background: var(--bg-base); } .tabs .chip { min-width: 6.5rem; font-size: 0.9rem; }
+    .fl { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: flex-end; margin-bottom: 0.8rem; } .fl label, .fl .fg { display: grid; gap: 0.25rem; font-size: 0.76rem; color: var(--text-dim); } .fl .rg { display: flex; align-items: center; gap: 0.35rem; } .fl .rg .in { width: 4.8rem; } #q { width: 13rem; max-width: 100%; }
+    .lb { font-size: 0.76rem; color: var(--text-dim); margin-bottom: 0.3rem; } .chips { gap: 0.4rem; }
+    .fl .ck { display: inline-flex; flex-direction: row; align-items: center; gap: 0.45rem; min-height: 42px; font-size: 0.86rem; color: var(--text); cursor: pointer; } .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; padding-top: 0.5rem; border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--text-dim); } #msg { min-height: 1.4em; font-size: 0.84rem; color: var(--gold); }
+    .sub { font-size: 0.76rem; color: var(--text-muted); } img { flex: none; border-radius: 6px; background: var(--bg-card-hover); } i { font-style: normal; font-size: 0.68rem; font-weight: 700; margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid var(--border-hover); border-radius: 4px; color: var(--text-dim); }
+    #list { list-style: none; } #list li:not(.empty) { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--border); } .nm a { font-size: 0.94rem; color: var(--text); text-decoration: none; } .nm a:hover { text-decoration: underline; }
+    .st { display: flex; flex-wrap: wrap; gap: 0 0.9rem; font-size: 0.8rem; color: var(--text-dim); } .st b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; } .st .hit { color: var(--gold); } #more { margin: 0.9rem 0; }
+    .tb { overflow-x: auto; max-width: 100%; border: 1px solid var(--border); border-radius: 10px; } table { border-collapse: collapse; width: 100%; font-size: 0.86rem; } th, td { padding: 0.5rem 0.8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); } tbody tr:last-child > * { border-bottom: 0; }
+    thead th { min-width: 11rem; font-weight: 600; } thead th a { display: block; margin-top: 0.3rem; color: var(--text); text-decoration: none; } thead th a:hover { text-decoration: underline; } thead th i { margin-left: 0; } tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 6.4rem; background: var(--bg-card); } tbody th { font-weight: 400; color: var(--text-dim); white-space: nowrap; }
+    td b { font-variant-numeric: tabular-nums; font-weight: 600; } td small { display: block; font-size: 0.75rem; color: var(--text-muted); } td b + small { display: inline; margin-left: 0.5rem; font-variant-numeric: tabular-nums; } small.up { color: var(--green); } small.dn { color: var(--red); } .src { font-size: 0.78rem; line-height: 1.55; } .src div { margin-bottom: 0.3rem; }
+    .ac { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; font-weight: 400; } .ln { min-height: 32px; padding: 0; display: inline-flex; align-items: center; font: inherit; font-size: 0.78rem; font-weight: 400; color: var(--blue); background: none; border: 0; cursor: pointer; text-decoration: none; } .ln:hover { text-decoration: underline; }
+    @media (max-width: 600px) { .wrap { padding: 0.4rem 1rem 2rem; } #list li:not(.empty) { grid-template-columns: 40px minmax(0, 1fr); } #list .chip { grid-column: 2; justify-self: start; } thead th { min-width: 7.7rem; } .ac { gap: 0 0.5rem; } thead th a { font-size: 0.82rem; } tr > :first-child { min-width: 4.6rem; } tbody th { white-space: normal; font-size: 0.8rem; } th, td { padding: 0.45rem 0.5rem; } .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -1rem; padding: 2px 1rem 6px 2px; } .chips .chip { flex: none; } .fl { gap: 0.6rem 0.8rem; } .fl .rg .in { width: 3.5rem; padding: 0.4rem 0.5rem; } .fl > label:not(.w):not(.ck) { flex: 1 1 8rem; min-width: 0; } .fl select { width: 100%; min-width: 0; } #q { width: 100%; } .fl label.w { flex: 1 1 100%; } }
+    @media (pointer: coarse) { .chip, .in, .ck, .ln { min-height: 44px; } .nm a { display: inline-flex; align-items: center; min-height: 32px; } thead th a { min-height: 32px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F50E; 裝備查詢與比較</h1>
+  <p class="tool-subtitle">依職業、部位和數值找裝備，並排看差多少</p>
+</div>
+
+<div class="wrap">
+  <p class="empty" id="load">載入中…</p>
+  <div id="main" hidden>
+    <div class="tabs" role="group" aria-label="畫面"><button type="button" class="chip" id="tFind">找裝備</button><button type="button" class="chip" id="tCmp">比較</button></div>
+    <div id="find">
+      <div class="fl">
+        <label class="w">名稱<input class="in" id="q" type="search" autocomplete="off" placeholder="例：女王騎士"></label>
+        <label>職業<select class="in" id="job"></select></label>
+        <div class="fg" role="group" aria-label="裝備等級範圍">裝備等級<span class="rg"><input class="in" id="lv0" inputmode="numeric" aria-label="裝備等級最低"> 到 <input class="in" id="lv1" inputmode="numeric" aria-label="裝備等級最高"></span></div>
+        <div class="fg" role="group" aria-label="品級範圍">品級<span class="rg"><input class="in" id="il0" inputmode="numeric" aria-label="品級最低"> 到 <input class="in" id="il1" inputmode="numeric" aria-label="品級最高"></span></div>
+        <label>取得方式<select class="in" id="src"></select></label>
+      </div>
+      <div class="lb" id="slLb">部位</div><div class="chips" id="slots" role="group" aria-labelledby="slLb"></div>
+      <div class="lb" id="stLb">要有這些數值</div><div class="chips" id="stats" role="group" aria-labelledby="stLb"></div>
+      <div class="fl"><label>排序<select class="in" id="sort"></select></label><label class="ck"><input type="checkbox" id="nq">看 NQ 的數值</label><button type="button" class="chip" id="clear">清掉條件</button></div>
+      <div class="bar"><span id="count" role="status"></span><span id="msg" role="status"></span></div>
+      <ul id="list"></ul>
+      <button type="button" class="chip" id="more" hidden>再列 60 件</button>
+    </div>
+    <div id="cmp" hidden></div>
+    <p class="note">能做成 HQ 的先列 HQ 的數值。都是裝備本身的，沒有算魔晶石、料理和等級同步。<br>
+      只列差多少，哪件適合你要看副屬性怎麼配。</p>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/official-terms.js"></script>
+<script src="../../assets/js/item-sources.js"></script>
+<script src="../look-alikes/look-data.js"></script>
+<script src="gear-finder.js"></script>
+</body>
+</html>

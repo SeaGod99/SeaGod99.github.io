@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 台服改版內容一覽 — 選一個版本，看新增了哪些副本、坐騎、寵物、樂譜、裝備、素材，還有你還缺哪些收藏品">
+  <title>改版內容一覽 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .chip { min-height: 40px; padding: 0 0.85rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .dim { color: var(--text-muted); font-size: 0.78rem; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    .in { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    #pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem; margin-bottom: 0.8rem; } #pick .chips { margin: 0; } #pick .chip { min-width: 3.6rem; font-variant-numeric: tabular-nums; } #pick label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-dim); }
+    .ck { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; font-size: 0.88rem; cursor: pointer; } .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
+    #jump { display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; padding: 0.4rem 0; margin-bottom: 0.4rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); } #jump a { display: inline-flex; align-items: center; min-height: 34px; font-size: 0.84rem; text-decoration: none; } #jump a:hover { text-decoration: underline; } #jump b { margin-left: 0.3rem; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    section { scroll-margin-top: 60px; } h2 { font-size: 1.05rem; margin: 1.5rem 0 0.6rem; } h2 span { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
+    .sub { font-size: 0.76rem; color: var(--text-muted); } .sub.ok { color: var(--green); } ul { list-style: none; } img, .noimg { flex: none; border-radius: 5px; background: var(--bg-card-hover); }
+    .du { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 0 1.5rem; } .du li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.8rem; min-height: 42px; border-bottom: 1px solid var(--border); font-size: 0.9rem; } .du a { text-decoration: none; } .du a:hover { text-decoration: underline; }
+    .gr { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.4rem; margin-bottom: 0.6rem; }
+    .gr a { display: flex; align-items: center; gap: 0.6rem; min-height: 50px; padding: 0.35rem 0.6rem; font-size: 0.86rem; color: var(--text); text-decoration: none; border: 1px solid var(--border); border-radius: 8px; } .gr a:hover { border-color: var(--border-hover); background: var(--bg-card-hover); } .gr .on { border-color: color-mix(in srgb, var(--green) 45%, var(--border)); } .gr small { display: block; font-size: 0.72rem; color: var(--green); } .noimg { width: 36px; height: 36px; }
+    details { border-bottom: 1px solid var(--border); } summary { display: flex; align-items: center; min-height: 42px; font-size: 0.9rem; cursor: pointer; } summary::before { content: "▸"; margin-right: 0.6rem; color: var(--text-muted); } details[open] > summary::before { content: "▾"; } summary span { margin-left: 0.6rem; font-size: 0.78rem; color: var(--text-muted); } summary:hover { color: var(--gold); }
+    .it { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 0 1.2rem; padding: 0 0 0.8rem 1.2rem; } .it li { display: flex; align-items: center; gap: 0.6rem; min-height: 38px; } .it a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; min-height: 36px; font-size: 0.84rem; color: var(--text); text-decoration: none; } .it a:hover span { text-decoration: underline; } .mk { font-size: 0.72rem; color: var(--text-dim); white-space: nowrap; }
+    @media (max-width: 600px) { .wrap { padding: 0.6rem 1rem 2rem; } .it { padding-left: 0; } }
+    @media (pointer: coarse) { .chip, .in, .ck, #jump a, .it a, .du a { min-height: 44px; } .du a { display: inline-flex; align-items: center; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F195; 改版內容一覽</h1>
+  <p class="tool-subtitle">每個版本多了哪些副本、收藏品、裝備和道具</p>
+</div>
+
+<div class="wrap">
+  <p class="empty" id="load">載入中…</p>
+  <div id="main" hidden>
+    <div id="pick"></div>
+    <label class="ck"><input type="checkbox" id="miss">收藏品只列我還沒有的</label>
+    <nav id="jump" aria-label="跳到分類"></nav>
+    <div id="out"></div>
+    <p class="note">7.25 起照台服客戶端前後兩版的差別算，更早的用國際服的版號，所以同一件東西在別的網站可能寫另一個版本。<br>
+      任務在遊戲資料裡沒有寫是哪一版加的，沒有收。收藏進度讀的是各收藏頁的紀錄。</p>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/official-terms.js"></script>
+<script src="../../assets/js/collection-owned.js"></script>
+<script src="patch-contents.js"></script>
+</body>
+</html>

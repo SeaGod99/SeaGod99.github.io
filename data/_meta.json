@@ -783,6 +783,54 @@
       "updated": "2026-12-26",
       "desc": "陸行鳥染色計算：一般色 85 種與六種果實（每顆的量是玩家整理的）",
       "source": "台服客戶端 Stain／Item／LogMessage"
+    },
+    {
+      "name": "npc-outfits",
+      "file": "npc-outfits.json",
+      "count": 7199,
+      "updated": "2026-12-26",
+      "desc": "NPC 服裝查詢：NPC 身上每個部位對得到的裝備，也能從裝備反查誰在穿",
+      "source": "台服客戶端 ENpcBase／NpcEquip＋look-alikes.json"
+    },
+    {
+      "name": "places",
+      "file": "places.json",
+      "count": 3843,
+      "updated": "2026-12-26",
+      "desc": "小地名與傳送點：每張地圖的地名、傳送點、都市傳送網、設施與座標",
+      "source": "台服客戶端 MapMarker／Aetheryte／Map"
+    },
+    {
+      "name": "job-quests",
+      "file": "job-quests.json",
+      "count": 518,
+      "updated": "2026-12-26",
+      "desc": "戰鬥職業任務清單：職業、職能、職能劇情任務與學到的技能",
+      "source": "台服客戶端 Quest／Action／ClassJob"
+    },
+    {
+      "name": "patch-contents",
+      "file": "patch-contents/_index.json",
+      "count": 94,
+      "updated": "2026-12-26",
+      "desc": "改版內容一覽：每個版本新增的副本、收藏品與道具（一版一檔）",
+      "source": "data/ 各資料庫的 patch 欄"
+    },
+    {
+      "name": "gear-stats",
+      "file": "gear-stats.json",
+      "count": 27524,
+      "updated": "2026-12-26",
+      "desc": "裝備查詢與比較：每件裝備 NQ／HQ 的數值、魔晶石孔、特殊效果",
+      "source": "台服客戶端 Item／BaseParam／ItemSpecialBonus"
+    },
+    {
+      "name": "tome-plan",
+      "file": "tome-plan.json",
+      "count": 2093,
+      "updated": "2026-12-26",
+      "desc": "神典石兌換計畫：三種神典石現在能換的東西、價錢、店家，與隨機任務、副本給多少",
+      "source": "台服客戶端 SpecialShop／ENpcBase／TomestonesItem／InstanceContent＋roulettes.json"
     }
   ],
   "twClient": {

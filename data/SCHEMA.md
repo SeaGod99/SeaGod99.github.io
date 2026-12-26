@@ -1388,6 +1388,44 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 - `colors[]`：`[Stain id, 名稱, R, G, B, 色系]`；`fruits[]`：`[道具 id, 名稱, R／G／B 的方向, 可上市]`；**`step`＝每顆改變多少，不是遊戲資料**。
 
+### 2.45 npc-outfits（NPC 服裝查詢）
+
+`node scripts/build-npc-outfits.mjs --apply`（台服客戶端 `ENpcBase`／`NpcEquip`；**look-alikes／items／npcs／maps 重建後要重跑**）。前端：`/tools/npc-outfits/`。每個欄位的意思寫在檔案自己的 `note`。
+
+### 2.46 places（小地名與傳送點）
+
+`node scripts/build-places.mjs --apply`（台服客戶端 `MapMarker`／`Aetheryte`／`Map`）。前端：`/tools/places/`。
+
+- `info{mapId}`：`[名稱, 分層, 種類, 比例, 底圖代號, 本地有沒有底圖]`；`maps{mapId}` 是那張圖的標記；欄位意思見 `note`。
+
+### 2.47 job-quests（戰鬥職業任務清單）
+
+`node scripts/build-job-quests.mjs --apply`（台服客戶端 `Quest`／`Action`；**quests／msq 重建後要重跑**）。前端：`/tools/job-quests/`。
+
+- `lines[]`：一條任務線，`t`＝`base` 基礎職業／`job` 進階職業／`role` 職能／`story` 職能劇情；`q[]` 是照順序的任務。
+
+### 2.48 patch-contents（改版內容一覽）
+
+`node scripts/build-patch-contents.mjs --apply`（**items／各收藏庫／dungeons／fishes／achievements／recipes 重建後要重跑**）。前端：`/tools/patch-contents/`。刻意不進 `minify-data.mjs`。
+
+- `_index.json`：`versions[]`＝`[版本, 各類件數]`，新到舊；`shelves{}`＝`[名稱, 收藏頁路徑, 存檔 key]`。
+- `<版本>.json`：`duty[]`、`shelf{圖鑑}[]`＝`[名稱, 圖示, 收藏頁的鍵]`、`item{大類}{分類}[]`＝`[id, 名稱, 圖示, 品級, 可不可以製作]`。已經列在收藏那邊的解鎖道具不重複列。
+
+### 2.49 gear-stats（裝備數值）
+
+`node scripts/build-gear-stats.mjs --apply`（台服客戶端 `Item`；**look-alikes 重建後要重跑**，兩份的裝備清單要一樣）。前端：`/tools/gear-finder/`。
+
+- `id` 是差分；`p[i]` 指到 `pats`，內容是「NQ 的數值代號|HQ 多加的數值代號」；`v` 把所有數值依序接起來。代號＝客戶端 `BaseParam` 的 id，名稱在 `params`；攻擊間隔的單位是毫秒。
+- `bonus{id}`：套裝效果、神應效果、優雷卡／天佑女王／新月島專用效果，**不算在一般數值裡**。
+
+### 2.50 tome-plan（神典石兌換計畫）
+
+`node scripts/build-tome-plan.mjs --apply`（台服客戶端 `SpecialShop` 等）。前端：`/tools/tome-plan/`。
+
+- `tomes[]`：`[id, 名稱, 圖示, 每週上限（0＝沒有）, 最多持有]`，順序是詩學、天道、數理。
+- `goods[]`：`[shops 的索引, tomes 的索引, 價錢, [[道具, 個數]…], [另外要付的道具…]?, 要先完成的任務?]`；`shops[]`：`[店 id, 店名, [[NPC, mapId, 地名, x, y]…]]`。
+- `roulettes[]` 的數字＝每日第一次的加成＋副本本身，`[最少, 最多]`。
+
 ## 3. 前端載入慣例
 
 ```js

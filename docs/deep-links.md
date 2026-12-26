@@ -102,6 +102,12 @@
 | 箱子內容 `/tools/containers/` | `k`＝種類（`map`／`triad`／`maze`／`field`／`gift`／`gear`）、`q`、`m=1`＝只看還有缺的收藏、`id`＝箱子的物品 id（展開） | |
 | 傢俱圖鑑 `/tools/furniture/` | `a`＝分區（0–7、`fish`、`list`）、`s`＝細分類、`g`＝取得方式、`d=1` 可染色、`m=1` 可上市、`q`、`id`＝打開哪一件 | 清單存 `ffxiv_furniture_list` |
 | 陸行鳥染色 `/tools/chocobo-dye/` | `to`、`from`＝顏色（Stain）id | 沒給 `from` 就是陸行鳥黃 |
+| NPC 服裝 `/tools/npc-outfits/` | `n`＝NPC 名字、`item`＝裝備 id（反查誰在穿）、`q`、`m`＝地圖、`full=1`＝只列整套都拿得到的 | |
+| 小地名與傳送點 `/tools/places/` | `m`＝地圖 mapId、`p=X,Y`＝標出這個座標並找最近的傳送點、`q` | 別頁要「在地圖上看」就連這裡 |
+| 戰鬥職業任務 `/tools/job-quests/` | `j`＝職業縮寫 | 等級存 `ffxiv_job_quests`；同時讀主線與藍色任務的進度 |
+| 改版內容 `/tools/patch-contents/` | `v`＝版本（沒給就是最新版）、`miss=1`＝收藏品只列還沒有的 | |
+| 裝備查詢 `/tools/gear-finder/` | `j`＝職業縮寫、`s`＝部位、`q`、`lv`／`il`＝`起-迄`、`st`＝要有的數值（BaseParam id，逗號分隔）、`src`＝取得方式、`o`＝排序、`nq=1`、`c`＝比較的物品 id（第一件是基準）、`view=cmp` | 例：`?c=46553,46630&view=cmp` |
+| 神典石計畫 `/tools/tome-plan/` | `t`＝1 詩學／2 天道／3 數理、`j`＝職業縮寫、`q` | 計畫存 `ffxiv_tome_plan`，網址不帶計畫 |
 | 貨幣變現 `/tools/gc-exchange/` | `c`＝貨幣 id、`scope` | |
 | 雇員探險 `/tools/ventures/` | `c`＝職業分類 id、`lv`、`s`＝識別力／裝等、`scope` | ⚠ 這裡的 `c` 與貨幣變現的 `c` 不同義 |
 | 季節活動商店 `/tools/seasonal-shop/` | `t`＝分頁（`salvager`／`currency`）、`g`＝分組名、`q` | |
