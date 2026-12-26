@@ -627,7 +627,9 @@
       '<div class="hq-list">' + rows + "</div>" +
       '<p class="muted-sm" id="hqSum" style="margin-top:0.4rem"></p>' +
       (craftLink
-        ? '<p style="margin-top:0.5rem"><a class="mat-cost-link" href="' + craftLink + '">&#x1F4B0; 帶這些材料去市場頁算成本 →</a></p>'
+        ? '<p class="mat-links"><a class="mat-cost-link" href="' + craftLink + '">&#x1F4B0; 帶這些材料去市場頁算成本 →</a>' +
+          /* 帶成品本身：HQ 材料區不含沒有 HQ 的材料，路線要拆到底才完整 */
+          '<a class="mat-cost-link" href="../market/?view=route#craft=' + r.itemId + ':1">&#x1F9ED; 看材料去哪採 →</a></p>'
         : '');
 
     el.querySelectorAll("input").forEach(function (inp) {

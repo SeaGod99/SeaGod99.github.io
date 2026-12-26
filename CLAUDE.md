@@ -87,7 +87,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 地圖待辦回歸（**改完 `tools/zone/`、`collection-owned.js` 的 `mark()`，或它吃的六份資料必跑**） | `node scripts/validate-zone.mjs`（jsdom，57 項：**把這頁產生的鍵餵給真的追蹤頁**，看它認不認得——鍵的型別錯了比原始碼是比不出來的；打勾只動一格、存檔壞掉不覆蓋、別的分頁勾了要跟上、`?m=` 深連結）。這頁沒有自己的資料檔，`tools/zone/zone-data.js` 的 `buildZones()` 也給 `build-site-index.mjs` 用 |
 | 重建狩獵目標（換台服版本後；**重建怪物庫後也要重跑**） | `node scripts/build-hunts.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/hunts.json`（47 張圖的精英與出現點、316 張通緝令）；跑完接 `sync-meta.mjs --apply` 與 `build-site-index.mjs --apply`。精英的階級與地圖只有一份：`scripts/lib/hunt-marks.mjs`（`build-monsters.mjs` 也用它；**階級不可從通緝令推**，知識庫 §4.112）。出現點來自 HuntHelper（MIT），`tools/hunts/LICENSE-HuntHelper.txt` 不可刪 |
 | ↑ 那一頁的回歸（**改完 `tools/hunts/`、上面兩支或 `data/hunts.json` 必跑**） | `node scripts/validate-hunts.mjs`（jsdom，52 項：階級與 `monsters.json` 逐隻相同、出現點對玩家回報座標、每週通緝令＝全部 B 級、同種通緝令只留一張、存檔壞掉、授權檔還在）|
-| 重建怪物庫（座標、掉落、狩獵階級） | `node scripts/build-monsters.mjs` → **必接** `patch-backfill-proxy.mjs --apply`（會順手動到別的檔，只留 `monsters.json` 的變動）、`build-hunting-log.mjs --apply`、`build-relic-note.mjs --apply`、`build-hunts.mjs --apply` → `minify-data`／`sync-meta`。**上游的鍵是 BNpcName 的 id，不是 baseid**（知識庫 §4.110）；三隻哨兵的地圖不對就中止。替一隻怪挑代表座標走 `scripts/lib/mob-spot.mjs` |
+| 重建怪物庫（座標、掉落、狩獵階級） | `node scripts/build-monsters.mjs` → **必接** `patch-backfill-proxy.mjs --apply`（會順手動到別的檔，只留 `monsters.json` 的變動）、`build-hunting-log.mjs --apply`、`build-relic-note.mjs --apply`、`build-hunts.mjs --apply`、`build-market-sources.mjs` → `minify-data`／`sync-meta`。**上游的鍵是 BNpcName 的 id，不是 baseid**（知識庫 §4.110）；三隻哨兵的地圖不對就中止。替一隻怪挑代表座標走 `scripts/lib/mob-spot.mjs` |
 | 幻卡來源語意修正（**跑完 `build-triple-triad-all.mjs` 必接**） | `node scripts/patch-triple-triad-sources.mjs`（dry-run 預設／`--apply`／`--offline`） |
 | 探索筆記補座標（已補完 338/340，留著備查） | `node scripts/patch-exploration-coords.mjs`（dry-run 預設／`--apply`／`--offline`） |
 | `_meta.json` 與資料檔同步（validate 報不同步時跑） | `node scripts/sync-meta.mjs`（`--apply`） |
@@ -116,7 +116,8 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 台服新條目的取得方式（收藏頁） | `node scripts/patch-collection-client-shops.mjs`（dry-run 預設／`--apply`）：只動台服版本清單裡的道具、只補細節是空的來源；商店結構走 Teamcraft 全球 `shops.json`、NPC 名與位置走 `scripts/lib/client-shop-sources.mjs`。**地點的 mapId 不在 `maps.json` 的記 null**（新地圖還沒收進 maps.json 時；新月島南部 967、渴望灣 1003 已於 10-10 補進，之後地名能唯一對到的會補回 mapId），地名與座標照留 |
 | 補新開放條目的繁中名（魚／園藝／鳥鞍／隨從） | `node scripts/patch-tw-names.mjs`（dry-run 預設／`--apply`，來源＝items.json，只補不覆蓋） |
 | 重建物品精簡表（改完 items.json **兩支都要跑**） | `node scripts/build-items-lite.mjs`（採集兩頁用）＋`node scripts/build-items-market.mjs`（市場頁用） |
-| 重建市場頁的「取得管道」索引（改完 recipes／gathering／obtainable-methods） | `node scripts/build-market-sources.mjs` |
+| 重建市場頁的「取得管道」索引（改完 recipes／gathering／obtainable-methods／**monsters**） | `node scripts/build-market-sources.mjs` → 必接 `minify-data.mjs --apply`（怪物掉落的名字、等級、座標從 `monsters.json` 反查，知識庫 §4.113） |
+| 自採路線回歸（**改完 `tools/market/route.js`、`market.js` 的製作清單段、限時採集頁的追蹤，或重建 gathering／fishing-spots／vendor-prices／market-sources／recipes 必跑**） | `node scripts/validate-craft-route.mjs`（jsdom，35 項：批次進位與「已有」只扣一次、每種材料剛好列一次、地圖數＝暴力解、填「已有」不改變地圖與順序、怪物座標對得回怪物庫、追蹤寫的是數字且存檔壞掉不覆蓋、`?view=route` 不改平常的檢視）|
 | 更新 SW 快取版本（改完 assets/ 的 css/js 必跑） | `node scripts/bump-sw-version.mjs`（`--check` 只驗證） |
 | 重建 PWA 圖示（改了 `assets/icons/icon.svg` 才要跑） | `node scripts/build-pwa-icons.mjs`（dry-run 預設／`--apply`）→ 192／512／180／maskable-512 四張 PNG |
 | PWA 可安裝性回歸（**改完 `manifest.json`、`assets/icons/` 或 `theme.js` 的注入區必跑**） | `node scripts/validate-pwa.mjs`（jsdom，36 項：圖示規格、shortcuts 指得到頁、三種深度的頁面都注入得到 link、安裝鈕行為）|

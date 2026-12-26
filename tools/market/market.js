@@ -90,6 +90,7 @@
   // 不該把整棵樹的價格重查一遍——命中這裡就完全不碰網路，也不重新 parse。
   var priceStore = new Map();
   var lastUpload = 0;
+  var routeNpc = true;               // 自採路線：NPC 有賣的材料就用買的
   var excludeCrystals = true;        // 省略水晶（不列入樹與成本），預設開
   var hqProduct = true;              // 可製作成品以 HQ 市價比較，預設開
   var craftView = 'simple';          // 製作清單子分頁：simple（簡易清單）/ tree（樹狀分析）
@@ -169,8 +170,8 @@
     } catch (e) {}
     try { lists = JSON.parse(localStorage.getItem(LS_LISTS) || '[]'); } catch (e) { lists = []; }
     try { craft = JSON.parse(localStorage.getItem(LS_DRAFT) || '[]'); } catch (e) { craft = []; }
-    try { var o = JSON.parse(localStorage.getItem(LS_OPTS) || '{}'); if (o && typeof o === 'object') { if (o.excludeCrystals != null) excludeCrystals = !!o.excludeCrystals; if (o.hqProduct != null) hqProduct = !!o.hqProduct; } } catch (e) {}
-    try { var cv = localStorage.getItem(LS_CVIEW); if (cv === 'simple' || cv === 'tree') craftView = cv; } catch (e) {}
+    try { var o = JSON.parse(localStorage.getItem(LS_OPTS) || '{}'); if (o && typeof o === 'object') { if (o.excludeCrystals != null) excludeCrystals = !!o.excludeCrystals; if (o.hqProduct != null) hqProduct = !!o.hqProduct; if (o.routeNpc != null) routeNpc = !!o.routeNpc; } } catch (e) {}
+    try { var cv = localStorage.getItem(LS_CVIEW); if (cv === 'simple' || cv === 'tree' || cv === 'route') craftView = cv; } catch (e) {}
     try { gotMap = JSON.parse(localStorage.getItem(LS_GOT) || '{}'); } catch (e) { gotMap = {}; }
     try { var pv = localStorage.getItem(LS_PVIEW); if (pv && ['tree', 'direct', 'all', 'base', 'mid'].indexOf(pv) >= 0) planView = pv; } catch (e) {}
     try { hqOverride = JSON.parse(localStorage.getItem(LS_HQO) || '{}'); } catch (e) { hqOverride = {}; }
@@ -188,7 +189,7 @@
   function saveLists() { try { localStorage.setItem(LS_LISTS, JSON.stringify(lists)); } catch (e) {} }
   function saveDraft() { try { localStorage.setItem(LS_DRAFT, JSON.stringify(craft)); } catch (e) {} }
   function saveHome() { try { localStorage.setItem(LS_HOME, homeWorld == null ? '' : String(homeWorld)); } catch (e) {} }
-  function saveOpts() { try { localStorage.setItem(LS_OPTS, JSON.stringify({ excludeCrystals: excludeCrystals, hqProduct: hqProduct })); } catch (e) {} }
+  function saveOpts() { try { localStorage.setItem(LS_OPTS, JSON.stringify({ excludeCrystals: excludeCrystals, hqProduct: hqProduct, routeNpc: routeNpc })); } catch (e) {} }
   function saveCview() { try { localStorage.setItem(LS_CVIEW, craftView); } catch (e) {} }
   function saveGot() { try { localStorage.setItem(LS_GOT, JSON.stringify(gotMap)); } catch (e) {} }
   function savePview() { try { localStorage.setItem(LS_PVIEW, planView); } catch (e) {} }
@@ -284,7 +285,7 @@
   }
 
   var vendorDb = null;
-  lazyJson('../../data/vendor-prices.json')().then(function (d) {
+  var vendorReady = lazyJson('../../data/vendor-prices.json')().then(function (d) {
     vendorDb = d.data || {};
     // 載入完成前算過的成本不含 NPC 價；載到之後把畫面重畫一次才會一致
     if (typeof renderCraft === 'function' && craft.length) { quoteCache.clear(); renderCraft(); }
@@ -330,8 +331,10 @@
       return;
     }
 
-    var main = list.filter(function (s) { return SRC_ACTIONABLE[s.t]; });
-    var vague = list.filter(function (s) { return !SRC_ACTIONABLE[s.t]; });
+    // 怪物掉落有寫是哪隻、在哪（w）的才算；只有四個字的歸到「另可由」
+    var doable = function (s) { return SRC_ACTIONABLE[s.t] || (s.t === '怪物掉落' && s.w); };
+    var main = list.filter(doable);
+    var vague = list.filter(function (s) { return !doable(s); });
     var vagueTypes = [];
     vague.forEach(function (s) { if (vagueTypes.indexOf(s.t) < 0) vagueTypes.push(s.t); });
 
@@ -1623,6 +1626,7 @@
     return '<div class="craft-subtabs"><span class="seg">' +
       '<button data-cview="simple" class="' + (craftView === 'simple' ? 'active' : '') + '">📋 簡易清單</button>' +
       '<button data-cview="tree" class="' + (craftView === 'tree' ? 'active' : '') + '">🌲 樹狀分析</button>' +
+      '<button data-cview="route" class="' + (craftView === 'route' ? 'active' : '') + '">🧭 自採路線</button>' +
       '</span></div>';
   }
   // mode='tree' 才顯示「省略水晶」（簡易模式只看成品、不展開材料）
@@ -2046,7 +2050,76 @@
       body.innerHTML = sub + '<div class="empty-state">製作清單是空的。<br>到「物品查詢」找物品，按「＋ 加入」開始試算。</div>';
       return Promise.resolve();
     }
-    return craftView === 'simple' ? renderCraftSimple(body, sub) : renderCraftTree(body, sub);
+    return craftView === 'simple' ? renderCraftSimple(body, sub) : craftView === 'route' ? renderCraftRoute(body, sub) : renderCraftTree(body, sub);
+  }
+
+  // ── 自採路線 ────────────────────────────────────────────────────────
+  // 算與畫都在 route.js（ES module，打開這個檢視才載）。不查市場價，Universalis 掛了也能用。
+  // 「✓ 已有」走同一組 data-got／data-gotall，三個檢視是同一份存量。
+  var route = null;                  // { mod, r, ctx }，給按鈕與倒數用
+  var loadNodes = lazyJson('../../data/gathering.json');
+  var loadSpots = lazyJson('../../data/fishing-spots.json');
+  var loadMaps = lazyJson('../../data/maps.json');
+  function loadRouteMod() { return window.MarketRoute ? Promise.resolve(window.MarketRoute) : import('./route.js'); }
+
+  // 沒有固定地點的材料：講第一個有對象或價錢的管道，其餘只列類型
+  function sourceText(id) {
+    var list = (sourcesDb && sourcesDb[id]) || [];
+    var first = list.find(function (s) { return SRC_ACTIONABLE[s.t]; });
+    var types = [];
+    list.forEach(function (s) { if (s !== first && types.indexOf(s.t) < 0 && !(first && s.t === first.t)) types.push(s.t); });
+    var it = itemById.get(id);
+    if (!first && !types.length) return it && it.marketable ? '站內查不到取得管道，可在市場板買賣' : '站內查不到取得管道';
+    return (first ? first.t + '：' + first.d + (first.w ? '（' + first.w + '）' : '') : '') + (types.length ? (first ? '　另可由' : '') + types.join('、') : '');
+  }
+
+  async function renderCraftRoute(body, sub) {
+    var token = ++craftToken;
+    // 只有第一次才先換成「載入中」；勾一項就整塊閃掉的話，手機上會跳回頂端
+    if (!route) body.innerHTML = sub + '<div class="loading">展開配方、排路線中…</div>';
+    try {
+      var got = await Promise.all([loadRouteMod(), loadNodes(), loadMaps(), ensureRecipes(), ensureSources(), vendorReady]);
+      var mod = got[0], maps = new Map(got[2].data.map(function (m) { return [m.id, m]; }));
+      var ex = mod.expandAll(craft, recipesByItem, gotMap, function (id) { return excludeCrystals && isCrystal(id); }, MAX_DEPTH);
+      var src = {
+        nodes: got[1].data, spots: [], maps: maps, vendor: vendorOf,
+        mobs: function (id) { return (sourcesDb[id] || []).filter(function (s) { return s.mob; }); },
+        released: function (p) { return PatchGate.released(p, gamePatch); }
+      };
+      var cand = mod.makeCandidates(src, { npcFirst: routeNpc });
+      // 釣場表只有清單裡真的有「採不到也買不到」的材料時才載
+      if (ex.base.some(function (b) { var c = cand(b.id); return !c.length || c[0].kind === 'mob'; })) {
+        src.spots = (await loadSpots()).data;
+        cand = mod.makeCandidates(src, { npcFirst: routeNpc });
+      }
+      if (token !== craftToken) return;
+      var r = mod.buildRoute(ex.base, cand);
+      var ctx = {
+        item: function (id) { var it = itemById.get(id); return { name: nameOf(id), icon: iconUrl(it) }; },
+        map: function (id) { return maps.get(id); },
+        vendor: vendorOf, stockOf: gotOf, sourceText: sourceText,
+        craftText: function (id) { var rc = recipesByItem.get(id); return rc && rc.job ? rc.job + ' Lv' + rc.level : ''; },
+        tracked: mod.trackedSet(window)
+      };
+      route = { mod: mod, r: r, ctx: ctx, maps: got[2].data };
+      var midOpen = !!body.querySelector('.rt-mid[open]');
+      body.innerHTML = sub + '<div class="craft-tools">' +
+        '<label class="switch"><input type="checkbox" id="optNpc"' + (routeNpc ? ' checked' : '') + '><span class="track"></span>NPC 有賣的就用買的</label>' +
+        '<label class="switch"><input type="checkbox" id="optCrystal"' + (excludeCrystals ? ' checked' : '') + '><span class="track"></span>省略水晶</label></div>' +
+        mod.routeHtml(r, ex.mid, ctx) + craftActionsHtml();
+      if (midOpen) body.querySelector('.rt-mid').open = true;
+      mod.tick(body, r);
+    } catch (e) {
+      if (token !== craftToken) return;
+      body.innerHTML = sub + '<div class="error">路線資料載入失敗，重新整理再試一次。</div>';
+    }
+  }
+  setInterval(function () { if (route && craftView === 'route' && craft.length && !document.hidden) route.mod.tick($('#craftBody'), route.r); }, 10000);
+
+  var routeMapReady = null;
+  function openRouteMap(opts) {
+    if (!routeMapReady) routeMapReady = import('../../assets/js/map-modal.js').then(function (m) { m.initMapModal({ mapsData: route.maps, base: '../..' }); return m; });
+    routeMapReady.then(function (m) { m.openMapModal(opts); }).catch(function () { routeMapReady = null; notify('地圖載入失敗', 'err'); });
   }
   // 勾「已有」會改變計畫（子樹整段消失），必須整區重算重繪；
   // 依 UX 準則 back-behavior：互動後要保留捲動位置，否則畫面會跳掉。
@@ -3416,6 +3489,9 @@
     //  ② 必須**等 items-market.json 載完才套用**——showDetail／openNodeDetail
     //     第一件事就是 itemById.get(id)，物品庫還沒到位時它們會靜默 return，
     //     畫面停在空白，看起來就像連結是壞的。所以這裡只記下來，稍後才套用。
+    // `?view=simple|tree|route`：製作分頁直接開在哪個檢視（製作模擬器的「材料去哪採」走這條），不寫回偏好
+    var qView = new URLSearchParams(location.search).get('view');
+    if (['simple', 'tree', 'route'].indexOf(qView) >= 0) craftView = qView;
     var pendingHash = (function () {
       var h = location.hash || '';
       var mItem = h.match(/^#item=(\d+)/);
@@ -3588,6 +3664,11 @@
     cb.addEventListener('click', function (e) {
       var cview = e.target.closest('[data-cview]');
       if (cview) { craftView = cview.getAttribute('data-cview'); saveCview(); renderCraft(); return; }
+      var rt = e.target.closest('[data-rt]');
+      if (rt && route) {
+        route.mod.handle(rt, route.r, route.ctx, { win: window, notify: notify, openMap: openRouteMap, copy: function (t) { copyName(t); } });
+        return;
+      }
       var copy = e.target.closest('.node-copy');
       if (copy) { copyName(copy.getAttribute('data-copy')); var o = copy.textContent; copy.textContent = '✓'; setTimeout(function () { copy.textContent = o; }, 900); return; }
       // 「✓ 我有了」：一次補滿該物品在計畫裡**所有分支**的剩餘需求（同一料被兩個成品用到
@@ -3664,6 +3745,7 @@
       if (e.target.matches('input[data-act="qty"]')) { setQty(Number(e.target.getAttribute('data-id')), parseInt(e.target.value, 10) || 1); }
       else if (e.target.matches('input[data-got]')) { rerenderKeepScroll(); }   // 打完數字才重算，不要邊打邊重繪
       else if (e.target.id === 'optCrystal') { excludeCrystals = e.target.checked; saveOpts(); renderCraft(); }
+      else if (e.target.id === 'optNpc') { routeNpc = e.target.checked; saveOpts(); renderCraft(); }
       else if (e.target.id === 'optHq') { hqProduct = e.target.checked; saveOpts(); renderCraft(); }
     });
     // 「已有」數量：邊打邊存（夾在 0～計畫總需求），重算等到 change

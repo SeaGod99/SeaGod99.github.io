@@ -371,6 +371,13 @@ const TRACK_KEY = 'ffxiv_gathering_tracked';
 let trackedIds = new Set();
 try { trackedIds = new Set(JSON.parse(localStorage.getItem(TRACK_KEY) || '[]')); } catch(e) {}
 function saveTracked(){ localStorage.setItem(TRACK_KEY, JSON.stringify([...trackedIds])); }
+// 市場頁的「自採路線」也會加追蹤：別的分頁改了、或按上一頁回來時重讀，不然這裡下次存檔會把它蓋掉
+function reloadTracked(){
+  try { trackedIds = new Set(JSON.parse(localStorage.getItem(TRACK_KEY) || '[]')); } catch(e) { return; }
+  if (typeof NODES !== 'undefined' && NODES.length) render();
+}
+window.addEventListener('storage', e => { if (e.key === TRACK_KEY || e.key === null) reloadTracked(); });
+window.addEventListener('pageshow', e => { if (e.persisted) reloadTracked(); });
 
 /* ─────────────────────────────────────────────
    資料載入

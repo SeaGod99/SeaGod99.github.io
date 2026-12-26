@@ -78,6 +78,7 @@ function pages() {
     list.unshift({ name: "首頁", path: "/" });
     // 主要內容在網址參數後面的頁，另外多驗那個狀態（不帶參數只看得到清單）
     list.push({ name: "地圖待辦（一張圖）", path: "/tools/zone/?m=18" });
+    list.push({ name: "市場頁（自採路線）", path: "/tools/market/?view=route&craft=35383:1,2556:2,4682:9,44104:1" });   // 採集／打怪／NPC 都有
     list.push({ name: "狩獵目標（一張圖）", path: "/tools/hunts/?m=15" }, { name: "狩獵目標（通緝令）", path: "/tools/hunts/?t=bill" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
     void nav;
@@ -280,7 +281,7 @@ async function main() {
 
       if (shotDir) {
         const { data } = await send("Page.captureScreenshot", { format: "png" });
-        await writeFile(join(ROOT, shotDir, page.path.replace(/[/?=&]/g, "_") + w + ".png"), Buffer.from(data, "base64"));
+        await writeFile(join(ROOT, shotDir, page.path.replace(/[/?=&:,]/g, "_") + w + ".png"), Buffer.from(data, "base64"));
       }
 
       if (v.scrollW > v.clientW + 1) rowIssues.push(`${w}px 水平溢出 ${v.scrollW}>${v.clientW}：${v.over.join(" | ")}`);

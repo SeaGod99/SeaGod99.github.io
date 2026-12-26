@@ -223,6 +223,7 @@ export function normalizeEntries(list, { max = 8 } = {}) {
     if (e.w) o.w = e.w;
     if (e.map != null) o.map = e.map;
     if (e.du && e.du.length) o.du = e.du;   // 副本 id（前端連副本圖鑑）
+    if (e.mob) { o.mob = e.mob; o.x = e.x; o.y = e.y; }   // 掉落的怪與代表座標（製作清單的自採路線用）
     return o;
   });
 }

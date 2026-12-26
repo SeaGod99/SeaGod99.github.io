@@ -15,6 +15,7 @@
  *   data/gathering.json           採集點座標、職業、等級、限時
  *   data/gc-shop.json             軍票兌換價
  *   data/maps.json                mapId → 地名（繁中）
+ *   data/monsters.json            誰會掉、在哪張圖（obtainable-methods 只記「怪物掉落」四個字）
  *   data/recipes.json             決定要收哪些物品
  *   data/items.json               物品名稱與 marketable（判斷是否真的需要）
  *
@@ -26,6 +27,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { convertOm, normalizeEntries } from './lib/obtainable.mjs';
 import { loadTwLocales, twName } from './lib/tw-locales.mjs';
+import { isTw } from './lib/tw-text.mjs';
+import { mobSpot } from './lib/mob-spot.mjs';
 import { createOmShopResolvers } from './lib/client-shop-sources.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,6 +44,7 @@ const vendorPrices = read('vendor-prices.json').data;
 // 理符報酬與收藏品交納：obtainable-methods 沒有這兩型，由 build-extra-sources.mjs 補
 const extra = read('extra-sources.json').data;
 const maps = read('maps.json');
+const monsters = read('monsters.json').data;
 
 // ── 索引 ────────────────────────────────────────────────────────────────
 const itemName = new Map();
@@ -71,6 +75,38 @@ for (const node of gathering.data) {
     if (!gatherByItem.has(id)) gatherByItem.set(id, []);
     gatherByItem.get(id).push(node);
   }
+}
+
+// ── 怪物掉落：itemId → 會掉的怪與代表座標 ──────────────────────────────────
+// 只收平常就在野外的（排除只在 FATE 出現的點、副本裡的、狩獵精英）；講不出名字或地點的不寫，
+// 那種維持原本只有「怪物掉落」四個字。座標的挑法只有一份：lib/mob-spot.mjs。
+const mapById = new Map(maps.data.map((m) => [m.id, m]));
+const mobsByItem = new Map();
+// 等級 0 的點是任務場景裡的同名怪，平常去那裡沒有
+const ok = (p) => !p.fate && p.level > 0 && p.x != null && mapById.get(p.mapId)?.type === 'field';
+for (const m of monsters) {
+  if (!m.drops?.length || m.huntRank || !isTw(m.name)) continue;
+  const spots = (m.positions || []).filter(ok), byMap = new Map();
+  for (const p of spots) byMap.set(p.mapId, (byMap.get(p.mapId) || 0) + 1);
+  const top = [...byMap].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  if (!top) continue;
+  const at = mobSpot(spots, [mapName.get(top[0])], mapById);
+  if (!at) continue;
+  for (const d of m.drops) {
+    if (!wanted.has(d.itemId)) continue;
+    if (!mobsByItem.has(d.itemId)) mobsByItem.set(d.itemId, []);
+    mobsByItem.get(d.itemId).push({ name: m.name, at, n: top[1] });
+  }
+}
+function mobEntries(id) {
+  // 等級低的先（好打），同等級看點多的；同一隻怪名只留一筆，最多三隻
+  const seen = new Set();
+  return (mobsByItem.get(id) || []).sort((a, b) => a.at.level - b.at.level || b.n - a.n || a.name.localeCompare(b.name))
+    .filter((m) => !seen.has(m.name) && seen.add(m.name)).slice(0, 3)
+    .map(({ name, at }) => ({
+      t: '怪物掉落', d: `${name}（Lv.${at.level}）`,
+      w: `${at.mapName} X:${at.x.toFixed(1)} Y:${at.y.toFixed(1)}`, map: at.mapId, mob: name, x: at.x, y: at.y
+    }));
 }
 
 // ── 軍票 ────────────────────────────────────────────────────────────────
@@ -127,11 +163,14 @@ for (const id of wanted) {
 
   const oms = om.data[String(id)] || [];
   const hasGatherDetail = list.some((x) => x.t === '採集' && x.w);
+  const mobs = mobEntries(id);
+  list.push(...mobs);
   for (const m of oms) {
     const c = convertOm(m, { twShop, shopWhere, vendor: vendorPrices[id] || null, itemId: id });
     if (!c) continue;
     // 已經有帶座標的採集資料，就不要再塞一筆沒座標的「採集獲得」
     if (c.t === '採集' && hasGatherDetail) continue;
+    if (c.t === '怪物掉落' && mobs.length) continue;
     list.push(c);
   }
 
@@ -152,7 +191,7 @@ const out = {
   schema: 'market-sources',
   patch: recipes.patch || null,
   updated: new Date().toISOString().slice(0, 10),
-  source: 'obtainable-methods.json + gathering.json + gc-shop.json + maps.json + extra-sources.json（皆為本庫既有資料）',
+  source: 'obtainable-methods.json + gathering.json + gc-shop.json + maps.json + monsters.json + extra-sources.json（皆為本庫既有資料）',
   note: '只收配方會用到的物品（材料 ∪ 成品）。供市場查價頁回答「不可交易的素材要去哪弄」。',
   count: nItems,
   data

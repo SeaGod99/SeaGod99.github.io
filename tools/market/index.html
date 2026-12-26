@@ -217,6 +217,44 @@
 
     /* craft 子分頁（簡易 / 樹狀）*/
     .craft-subtabs { margin-bottom: 12px; }
+    .craft-subtabs button { white-space: nowrap; }
+    @media (max-width: 480px) { .craft-subtabs .seg { display: flex; } .craft-subtabs button { flex: 1; padding: 5px 4px; } }
+
+    /* 自採路線（route.js） */
+    .rt-tools { display: flex; justify-content: flex-end; margin: 4px 0; }
+    .rt-grid { columns: 30rem; column-gap: 36px; margin-top: 10px; }   /* 分欄不用 grid：每張圖高度差很多，grid 會留大片空白 */
+    .rt-map { break-inside: avoid; padding-bottom: 18px; }
+    .rt-grid + .rt-map { margin-top: 18px; }
+    .rt-map h3 { min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; font-size: 1rem; color: var(--gold-light); border-bottom: 2px solid var(--gold-dim); }
+    .rt-map h3 span { font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
+    .rt-map h3 a { margin-left: auto; font-size: 0.78rem; font-weight: 400; color: var(--blue); text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; }
+    .rt-map h3 a:hover { text-decoration: underline; }
+    .rt-stop { padding: 8px 0 4px; }
+    .rt-stop + .rt-stop { border-top: 1px dashed var(--border); }
+    .rt-at { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.82rem; color: var(--text-dim); }
+    .rt-name { font-weight: 600; color: var(--text); }
+    .rt-live { font-variant-numeric: tabular-nums; }
+    .rt-live.open { color: var(--green); font-weight: 600; }
+    .rt-acts { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: 8px; }
+    .rt-acts .btn { font-size: 0.76rem; padding: 5px 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rt-acts .btn[aria-pressed="true"] { color: var(--gold-light); border-color: var(--gold); }
+    .rt-items { list-style: none; margin: 0; padding: 0; }
+    .rt-item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 0; }
+    .rt-main { flex: 1; min-width: 0; font-size: 0.86rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .rt-qty { font-variant-numeric: tabular-nums; }
+    .rt-sub { display: block; font-size: 0.75rem; color: var(--text-dim); }
+    .rt-sub a { color: var(--blue); padding: 6px 0; }
+    .rt-item.done .rt-main { color: var(--text-muted); text-decoration: line-through; }
+    .rt-item.done .rt-sub { color: inherit; }
+    .rt .got-all { min-width: 36px; min-height: 36px; font-size: 0.85rem; }
+    .rt .got-all[aria-pressed="true"] { color: var(--green); border-color: var(--green); background: var(--green-dim); }
+    .rt .got-input { min-height: 36px; }
+    @media (pointer: coarse) { .rt .got-all { min-width: 44px; min-height: 44px; } .rt-map h3 a { min-height: 44px; } }
+    .rt-mid { margin-top: 18px; border-top: 1px solid var(--border); }
+    .rt-mid summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 0.86rem; color: var(--text-dim); }
+    .rt-mid summary::before { content: '▸'; margin-right: 8px; }
+    .rt-mid[open] summary::before { content: '▾'; }
+    .rt-mid summary:hover { color: var(--text); }
 
     /* 簡易清單：橫向一層式（成品 ▶ 直接原料） */
     .simple-row {
