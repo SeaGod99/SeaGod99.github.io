@@ -1434,6 +1434,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 `node scripts/build-cross-links.mjs --apply`（不連網，從各頁自己讀的資料算）。前端：`assets/js/cross-links.js`。
 
 - `links-map`／`links-item`：`d` 是 `[id 的差分, 位元遮罩, …]`，第 i 個位元＝`bits[i]` 那一頁查得到。位元順序與 `cross-links.js` 的清單一致，只能往後加。
+- 「這個職業」沒有資料檔，哪一頁收哪些職業寫在 `cross-links.js` 的 `JOB`。
 - `links-quest`：任務在藍色任務清單、職業任務、系統解鎖裡各有沒有。
 - 登記：`_meta.json` 用一筆 `family: "links-"` 代表三份。
 

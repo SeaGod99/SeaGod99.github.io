@@ -65,6 +65,16 @@ async function open(qs = "", fail = () => false) {
   const total = () => +($("#count").textContent.match(/共 ([\d,]+)/) || [0, "0"])[1].replace(/,/g, "");
   return { w, $, $$, errs, wait, set, cells, total, click: async (s) => { $(s).click(); await wait(); } };
 }
+{
+  // 從練級裝備、神典石計畫、配裝計算帶一件過來（?c=…&view=cmp）
+  const p = await open("?c=46553&view=cmp"), x = 46553;
+  push("只帶一件來比：有鈕可以找同部位、品級相近的", !p.errs.length && !!p.$("#near") && p.$("#cmp").firstElementChild.contains(p.$("#near")));
+  const slot = p.cells("部位")[0], lv = +p.cells("品級")[0]; await p.click("#near");
+  push("  按了就換到清單，條件設好、那一件還在比較裡", !p.$("#find").hidden && p.total() > 1 && p.total() < 400 && p.$('[data-slot="' + slot + '"]').getAttribute("aria-pressed") === "true" && p.$("#job").value === "PLD" && p.$$("#list .sub").every((e) => Math.abs(+e.textContent.match(/品級 (\d+)/)[1] - lv) <= 20) && /c=46553/.test(p.w.location.search), slot + " " + p.total() + " 件");
+  const two = await open("?c=46553,46630&view=cmp"); push("  兩件以上就不用了", !two.$("#near"));
+  push("清單每一列與比較表都有別頁的連結區", p.$$("#list li").every((li) => li.querySelector('.xl-s[data-xl="item"][data-here="gear"]').dataset.id === li.dataset.id) && two.$$('.src .xl-s').length === 2);
+  const n = p.$("#jobLinks"); push("選了職業才有「這個職業」", n.dataset.id === "PLD" && n.dataset.name === "騎士" && (await open()).$("#jobLinks").dataset.id === "");
+}
 const il = (e) => +e.textContent.match(/品級 (\d+)/)[1], num = (s) => +s.replace(/,/g, "");
 {
   const p = await open();

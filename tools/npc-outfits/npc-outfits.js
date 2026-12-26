@@ -76,7 +76,8 @@
     var notes = [p.kind && '造型一樣、配色不同', p.kind === 0 && p.dye.length > x.dye && '這件染不了', x.limit].filter(Boolean);
     return '<li>' + label + img(x) + '<div class="pc"><a href="../look-alikes/?id=' + x.id + '">' + esc(x.name) + '</a>' +
       (others > 0 ? '<span class="sub"> ' + (p.kind ? '同造型' : '同款') + '還有 ' + others + ' 件</span>' : '') +
-      (d || notes.length ? '<div class="sub">' + d + (notes.length ? '<span class="nt">' + notes.join('・') + '</span>' : '') + '</div>' : '') + '</div>' +
+      (d || notes.length ? '<div class="sub">' + d + (notes.length ? '<span class="nt">' + notes.join('・') + '</span>' : '') + '</div>' : '') +
+      '<div class="xl xl-s" data-xl="item" data-id="' + x.id + '" data-here="look" data-name="' + esc(x.name) + '"></div></div>' +
       (priceState === 'ok' ? '<span class="pr">' + (pr ? num(pr.g) + ' G' + (pr.x !== x ? '<small>' + esc(pr.x.name) + '</small>' : '') : '<small>' + (p.kind ? '' : x.look.some(function (y) { return y.mk; }) ? '沒人在賣' : '不能買賣') + '</small>') + '</span>' : '') + '</li>';
   }
   function fitHtml(f) {
@@ -116,7 +117,7 @@
   }
   function itemHtml(x) {
     var l = (index().get(x.look) || []).filter(function (r) { return fits(r.n); });
-    return '<div class="hd">' + img(x) + '<div><h2 id="hd" tabindex="-1">誰在穿 ' + esc(x.name) + '</h2><p class="sub">' + (l.length ? l.length + ' 個 NPC' : '') + (x.look.length > 1 ? '（和它一模一樣的 ' + (x.look.length - 1) + ' 件也算）' : '') + '・<a href="../look-alikes/?id=' + x.id + '">看同外觀的裝備</a></p></div></div>' +
+    return '<div class="hd">' + img(x) + '<div><h2 id="hd" tabindex="-1">誰在穿 ' + esc(x.name) + '</h2><p class="sub">' + (l.length ? l.length + ' 個 NPC' : '') + (x.look.length > 1 ? '（和它一模一樣的 ' + (x.look.length - 1) + ' 件也算）' : '') + '</p></div></div><nav class="xl" data-xl="item" data-id="' + x.id + '" data-here="worn" data-name="' + esc(x.name) + '"></nav>' +
       listHtml(l.map(function (r) { return r.n; }), S.m || S.full ? '符合條件的 NPC 裡沒有人穿這件' : '沒有 NPC 穿這件');
   }
   function personHtml(n) {

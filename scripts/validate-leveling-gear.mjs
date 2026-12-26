@@ -120,6 +120,14 @@ const byId = new Map(ITEMS.map((i) => [i.id, i]));
   }).filter((x) => x != null);
   push('  沒有超過等級的裝備', lvs.every((l) => l <= 70), lvs.filter((l) => l > 70).slice(0, 3).join('、') || lvs.length + ' 件全對');
 
+  // 並排比較：帶過去的就是這一格列出來的那幾件，而且裝備查詢那頁都有數值
+  const st = JSON.parse(readFileSync(join(ROOT, 'data/gear-stats.json'), 'utf8')); let gid = 0; const has = new Set(st.id.map((d) => (gid += d)));
+  const boxes = [...doc.querySelectorAll(".slot")], idsOf = (s) => [...s.querySelectorAll('.cand')].map((c) => c.dataset.id).join();
+  push('每個部位可以把列出來的幾件拿去並排比較', boxes.length > 8 && boxes.every((s) => s.querySelectorAll('.cand').length < 2 || s.querySelector('.cmp').getAttribute('href') === '../gear-finder/?c=' + idsOf(s) + '&view=cmp'), boxes[0].querySelector('.cmp').textContent);
+  const all = IDX.jobs.flatMap((j) => Object.values(JSON.parse(readFileSync(join(DIR, j.job + '.json'), 'utf8')).slots).flat());
+  push('  每一件在裝備查詢都查得到', all.every((x) => has.has(x.id)), all.length + ' 列');
+  push('  每一列都有別頁的連結區；「這個職業」帶著等級', [...doc.querySelectorAll('.cand')].every((c) => c.querySelector('.xl-s[data-xl="item"]').dataset.id === c.dataset.id) && doc.querySelector('#jobLinks').dataset.lv === '70' && !!doc.querySelector('#jobLinks').dataset.name, '');
+
   // ② 取得管道真的有填上
   const srcEls = [...doc.querySelectorAll('[data-src]')];
   const filled = srcEls.filter((e) => e.textContent.trim().length > 0);

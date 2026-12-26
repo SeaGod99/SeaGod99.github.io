@@ -198,8 +198,9 @@ const PROBE = `(() => {
        被 sticky 頁首蓋住只是「量測當下的捲動位置」，不是缺陷——捲過去之後還被蓋住的才報。
        instant：頁面若設了 scroll-behavior: smooth，量的時候還沒捲到。量完捲回原位，不影響後面的元素。 */
     /* 中心點看得到、但上下被視窗邊緣切掉的也一樣要先捲進來（2026-12-26）：探點落在視窗外會被當成「太小」 */
+    /* 中心點看得到、邊緣被右下角浮動的主題切換鈕壓到的也是（2026-12-26，配裝計算的料理選單）：真的太小的捲到中央還是量得出來 */
     const mid = r.top + r.height / 2;
-    if (!isSelf(self) || mid < 20 || mid > innerHeight - 20) {
+    if (!isSelf(self) || mid < 20 || mid > innerHeight - 20 || !hitOk(el, r, 24)) {
       const y0 = scrollY, x0 = scrollX;
       el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       rr = el.getBoundingClientRect();

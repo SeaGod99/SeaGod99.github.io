@@ -66,13 +66,15 @@
   function good(g) {
     var x = DB.item[g[3][0][0]], on = has(g.key), more = extra(g), q = g[5];
     return '<li>' + img(x[1], 36) + '<div class="nm"><a href="../market/?item=' + g[3][0][0] + '">' + esc(names(g)) + '</a><div class="sub">' + (x[4] >= 0 ? '品級 ' + x[2] + '・Lv' + x[3] + '・' + esc(DB.classes[x[4]][0]) : esc(x[5])) + '</div>' +
-      (more ? '<div class="sub">另外要 ' + esc(more) + '</div>' : '') + (q ? '<div class="sub">要先完成 <a href="../quest-finder/?id=' + q + '">' + esc(DB.quests[q]) + '</a></div>' : '') + '</div><b class="pr">' + num(g[2]) + '</b>' +
+      (more ? '<div class="sub">另外要 ' + esc(more) + '</div>' : '') + (q ? '<div class="sub">要先完成 <a href="../quest-finder/?id=' + q + '">' + esc(DB.quests[q]) + '</a></div>' : '') +
+      '<div class="xl xl-s" data-xl="item" data-id="' + g[3][0][0] + '" data-here="tome1 tome2 tome3" data-name="' + esc(x[0]) + '"></div></div><b class="pr">' + num(g[2]) + '</b>' +
       '<button type="button" class="chip" data-add="' + g.key + '" aria-pressed="' + on + '" aria-label="' + (on ? '從計畫拿掉 ' : '加進計畫 ') + esc(names(g)) + '">' + (on ? '✓ 計畫中' : '加入') + '</button></li>';
   }
   function shopTitle(s) { return (s[1] || '沒有店名的店').replace(/^亞拉戈..神典石（(.*)）$/, '$1'); }
   function pick() {
     $('tomes').innerHTML = DB.tomes.map(function (t, i) { return '<button type="button" class="chip" data-t="' + i + '" aria-pressed="' + (S.t === i) + '">' + img(t[2], 22) + esc(short(i)) + '</button>'; }).reverse().join('');
     var t = DB.tomes[S.t]; $('info').textContent = t[1] + '：' + (t[3] ? '每週最多拿 ' + t[3] : '沒有每週上限') + '，身上最多放 ' + num(t[4]) + '。';
+    var jl = $('jobLinks'); jl.setAttribute('data-name', S.j ? window.OfficialTerms.jobName(S.j) : ''); jl.setAttribute('data-id', S.j);
     $('job').value = S.j; if ($('q') !== document.activeElement) $('q').value = S.q;
     var w = fold(S.q).split(/\s+/).filter(Boolean), n = 0, blocks = [];
     GROUP[S.t].forEach(function (b) { var l = b.l.filter(function (g) { return fits(g) && w.every(function (y) { return g.fold.indexOf(y) >= 0; }); }); if (l.length) { n += l.length; blocks.push([b, l]); } });
@@ -165,7 +167,8 @@
   window.addEventListener('pageshow', function (e) { if (e.persisted) again(); });
 
   window.TomePlan = { plan: plan, weekStart: weekStart };
-  fetch('../../data/tome-plan.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+  Promise.all([fetch('../../data/tome-plan.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), window.CrossLinks && window.CrossLinks.get('item')]).then(function (got) {
+    var d = got[0];
     DB = d; GROUP = d.tomes.map(function () { return []; });
     var at = {};
     d.goods.forEach(function (g) {

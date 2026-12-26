@@ -81,8 +81,9 @@
 <div class="wrap">
   <p class="empty" id="load">載入中…</p>
   <div id="main" hidden>
-    <div id="from" hidden><span>這是連結裡的配裝，改了任何一格才會存成你的。</span><button type="button" class="chip" id="mine">看我自己的</button></div>
+    <div id="from" hidden><span id="fromText">這是連結裡的配裝，改了任何一格才會存成你的。</span><button type="button" class="chip" id="keep" hidden>存起來</button><button type="button" class="chip" id="mine">看我自己的</button></div>
     <div class="chips" id="jobs" role="group" aria-label="職業"></div>
+    <nav class="xl" id="jobLinks" data-xl="job" data-id="" data-here="calc"></nav>
     <div class="top">
       <label>等級 <input class="in" id="lv" type="number" inputmode="numeric" min="1" max="100"></label>
       <label id="specBox"><input type="checkbox" id="spec"> 戴專家之證</label>
@@ -120,6 +121,7 @@
 </footer>
 
 <script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/cross-links.js"></script>
 <script src="engine.js"></script>
 <script src="gear-calc.js"></script>
 </body>

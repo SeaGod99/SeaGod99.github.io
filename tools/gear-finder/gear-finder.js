@@ -16,6 +16,7 @@
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function img(x, s) { return '<img src="' + window.LookData.iconUrl(x.icon) + '" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
+  function links(x) { return '<div class="xl xl-s" data-xl="item" data-id="' + x.id + '" data-here="gear" data-name="' + esc(x.name) + '"></div>'; }
   function isHq(x) { return x.hq && !S.nq; }
   function val(x, p) { var v = x.st[p]; return v ? v[isHq(x) ? 1 : 0] : 0; }
   function show(p, v) { return p === DELAY ? (v / 1000).toFixed(2) + ' 秒' : num(v); }
@@ -54,7 +55,7 @@
   function statText(x) { return ORDER.filter(function (p) { return x.st[p] && (p !== 13 || x.st[4] || x.st[5]) && (p !== 12 || !(x.st[4] || x.st[5])) && p !== DELAY; }).map(function (p) { return '<span' + (S.st.indexOf(p) >= 0 || S.o === String(p) ? ' class="hit"' : '') + '>' + esc(P[p]) + ' <b>' + show(p, val(x, p)) + '</b></span>'; }).join(''); }
   function row(x) {
     var on = S.c.indexOf(x.id) >= 0;
-    return '<li data-id="' + x.id + '">' + img(x, 40) + '<div class="nm"><a href="../market/?item=' + x.id + '">' + esc(x.name) + '</a>' + (isHq(x) ? '<i>HQ</i>' : '') + '<div class="sub">品級 ' + x.il + '・Lv' + x.lv + '・' + esc(x.cls.label) + (x.limit ? '・' + esc(x.limit) : '') + '</div><div class="st">' + statText(x) + '</div></div>' +
+    return '<li data-id="' + x.id + '">' + img(x, 40) + '<div class="nm"><a href="../market/?item=' + x.id + '">' + esc(x.name) + '</a>' + (isHq(x) ? '<i>HQ</i>' : '') + '<div class="sub">品級 ' + x.il + '・Lv' + x.lv + '・' + esc(x.cls.label) + (x.limit ? '・' + esc(x.limit) : '') + '</div><div class="st">' + statText(x) + '</div>' + links(x) + '</div>' +
       '<button type="button" class="chip" data-add="' + x.id + '" aria-pressed="' + on + '" aria-label="' + (on ? '從比較拿掉 ' : '加入比較 ') + esc(x.name) + '">' + (on ? '✓ 比較中' : '加入比較') + '</button></li>';
   }
   function list() {
@@ -72,13 +73,14 @@
     var l = S.c.map(function (id) { return BY[id]; }), b = l[0];
     if (!l.length) return '<p class="empty">還沒有挑裝備。在「找裝備」按「加入比較」，最多 ' + MAX + ' 件。</p>';
     var line = function (t, f, all) { var c = l.map(f); return !all && c.every(function (y) { return !y; }) ? '' : '<tr><th scope="row">' + esc(t) + '</th>' + c.map(function (y) { return '<td>' + (y || '<span class="sub">—</span>') + '</td>'; }).join('') + '</tr>'; };
-    var h = '<div class="tb" tabindex="0" role="region" aria-label="裝備比較表"><table><thead><tr><td></td>' + l.map(function (x, i) {
+    // 從別頁帶一件過來的人多半是想找別件來比，放在表格上面才看得到
+    var h = (l.length === 1 ? '<p class="near"><button type="button" class="chip" id="near">挑同部位、品級相近的來比</button></p>' : '') + '<div class="tb" tabindex="0" role="region" aria-label="裝備比較表"><table><thead><tr><td></td>' + l.map(function (x, i) {
       return '<th scope="col">' + img(x, 40) + '<a href="../market/?item=' + x.id + '">' + esc(x.name) + '</a>' + (isHq(x) ? '<i>HQ</i>' : '') + '<div class="ac">' + (i ? '<button type="button" class="ln" data-base="' + x.id + '" aria-label="以 ' + esc(x.name) + ' 為準">以這件為準</button>' : '<span class="sub">比較基準</span>') + '<button type="button" class="ln" data-del="' + x.id + '" aria-label="拿掉 ' + esc(x.name) + '">拿掉</button></div></th>';
     }).join('') + '</tr></thead><tbody>';
     h += line('部位', function (x) { return x.slot + (x.hides ? '<small>穿了不能再穿' + esc(x.hides) + '</small>' : ''); }) + line('品級', function (x) { return String(x.il); }) + line('裝備等級', function (x) { return 'Lv' + x.lv; }) + line('職業', function (x) { return esc(x.cls.label) + (x.limit ? '<small>' + esc(x.limit) + '</small>' : ''); });
     ORDER.forEach(function (p) { if (P[p]) h += line(P[p], function (x) { var o = l.some(function (y) { return y.st[p]; }); return o && (val(x, p) || (x !== b && val(b, p))) ? '<b>' + show(p, val(x, p)) + '</b>' + diff(p, x, b) : ''; }); });
     h += line('特殊效果', function (x) { return x.bonus ? esc(bonusText(x.bonus)) : ''; }) + line('魔晶石', function (x) { return x.holes ? x.holes + ' 孔' + (x.adv ? '<small>可以禁忌鑲嵌</small>' : '') : ''; }, true) + line('染色', function (x) { return x.dye ? x.dye + ' 處' : ''; }) + line('市場板', function (x) { return x.mk ? '買得到' : '不能交易'; }) + line('持有', function (x) { return x.uniq ? '只能有一件' : ''; });
-    h += '<tr><th scope="row">取得方式</th>' + l.map(function (x) { var r = srcRows[x.id]; return '<td class="src">' + (r === undefined ? '<span class="sub">讀取中…</span>' : r.length ? r.slice(0, 3).map(function (y) { return '<div>' + esc(y.t + (y.d ? '：' + y.d : '')) + (y.w ? '<small>' + esc(y.w) + '</small>' : '') + '</div>'; }).join('') + (r.length > 3 ? '<small>還有 ' + (r.length - 3) + ' 種</small>' : '') : '<span class="sub">本站資料未收錄</span>') + '<a class="ln" href="../look-alikes/?id=' + x.id + '">同外觀</a></td>'; }).join('') + '</tr></tbody></table></div>';
+    h += '<tr><th scope="row">取得方式</th>' + l.map(function (x) { var r = srcRows[x.id]; return '<td class="src">' + (r === undefined ? '<span class="sub">讀取中…</span>' : r.length ? r.slice(0, 3).map(function (y) { return '<div>' + esc(y.t + (y.d ? '：' + y.d : '')) + (y.w ? '<small>' + esc(y.w) + '</small>' : '') + '</div>'; }).join('') + (r.length > 3 ? '<small>還有 ' + (r.length - 3) + ' 種</small>' : '') : '<span class="sub">本站資料未收錄</span>') + links(x) + '</td>'; }).join('') + '</tr></tbody></table></div>';
     var sl = {}; l.forEach(function (x) { sl[x.slot] = 1; });
     return h + (Object.keys(sl).length > 1 ? '<p class="note">部位不一樣，差多少只當參考。</p>' : '');
   }
@@ -87,6 +89,7 @@
     var l = stats();
     $('stats').innerHTML = l.map(function (p) { return '<button type="button" class="chip" data-st="' + p + '" aria-pressed="' + (S.st.indexOf(p) >= 0) + '">' + esc(P[p]) + '</button>'; }).join('');
     $('sort').innerHTML = [['', '品級，高的在前'], ['il', '品級，低的在前'], ['lv', '裝備等級，高的在前']].concat(l.map(function (p) { return [String(p), P[p] + '，高的在前']; })).map(function (o) { return '<option value="' + o[0] + '"' + (S.o === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+    var jl = $('jobLinks'); jl.setAttribute('data-name', S.j ? window.OfficialTerms.jobName(S.j) : ''); jl.setAttribute('data-lv', S.lv[1]); jl.setAttribute('data-id', S.j);
     $('job').value = S.j; $('src').value = S.src; $('nq').checked = S.nq;
     [['q', S.q], ['lv0', S.lv[0]], ['lv1', S.lv[1]], ['il0', S.il[0]], ['il1', S.il[1]]].forEach(function (y) { if ($(y[0]) !== document.activeElement) $(y[0]).value = y[1]; });
   }
@@ -139,13 +142,20 @@
   });
   $('cmp').addEventListener('click', function (e) {
     var d = e.target.closest('[data-del]'), b = e.target.closest('[data-base]'), id;
+    // 從別頁帶一件過來時：條件先設成跟它同一格、品級上下 20，不然要從兩萬多件裡面找
+    if (e.target.closest('#near')) {
+      var x = BY[S.c[0]], jobs = JOBS.map(function (g) { return g[1]; }).join().split(',');
+      S.s = x.slot; S.il = [String(Math.max(1, x.il - 20)), String(x.il + 20)]; S.lv = ['', '']; S.q = S.src = S.o = ''; S.st = []; S.view = '';
+      if (x.cls.jobs.indexOf(S.j) < 0) S.j = jobs.filter(function (j) { return x.cls.jobs.indexOf(j) >= 0; })[0] || '';
+      render(); $('job').focus({ preventScroll: true }); window.scrollTo(0, 0); return;
+    }
     if (d) { id = +d.dataset.del; S.c = S.c.filter(function (x) { return x !== id; }); render(true); $('tCmp').focus({ preventScroll: true }); }
     if (b) { id = +b.dataset.base; S.c = [id].concat(S.c.filter(function (x) { return x !== id; })); render(true); press('[data-del="' + id + '"]'); }
   });
   window.addEventListener('popstate', function () { if (ALL.length) { read(); render(); } });
 
   function get(f) { return fetch('../../data/' + f).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
-  Promise.all([get('look-alikes.json'), get('gear-stats.json'), get('item-source-types.json').catch(function () { return null; })]).then(function (d) {
+  Promise.all([get('look-alikes.json'), get('gear-stats.json'), get('item-source-types.json').catch(function () { return null; }), window.CrossLinks && window.CrossLinks.get('item')]).then(function (d) {
     setup(d[0], d[1]);
     $('job').innerHTML = '<option value="">全部</option>' + JOBS.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].split(',').map(function (c) { return '<option value="' + c + '">' + esc(window.OfficialTerms.jobName(c)) + '</option>'; }).join('') + '</optgroup>'; }).join('');
     if (d[2]) {

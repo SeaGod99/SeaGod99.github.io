@@ -47,24 +47,52 @@ push("  名稱要編碼", /n=%E6%A4%92%E9%BA%BB%E9%B0%BB%E9%AD%9A%20%26%20/.test
 host.innerHTML = '<nav class="xl" data-xl="quest" data-id="65713" data-name="如何加入劍術士行會"></nav>'; await tick();
 push("  任務：藍色任務、職業任務、解鎖了什麼", same(texts(), ["藍色任務清單", "職業任務進度", "解鎖了什麼"]), texts().join("、"));
 
-// ── ③ 目的頁真的讀那個參數 ────────────────────────────
+// 清單每一列用的精簡版
+host.innerHTML = '<div class="xl xl-s" data-xl="item" data-id="47163" data-here="gear" data-name="金拇指手鋸"></div>'; await tick();
+const row = host.firstElementChild;
+push("  精簡版：字短、沒有圖示、不是導覽區（一頁幾十列）", [...row.querySelectorAll("a")].map((a) => a.textContent).includes("放進配裝") && !row.querySelector("span") && row.getAttribute("role") === "group" && row.getAttribute("aria-label") === "金拇指手鋸在其他頁", row.textContent);
+host.innerHTML = '<nav class="xl" data-xl="job" data-id="" data-here="gear"></nav>'; await tick();
+push("  還沒選職業時收起來", host.firstElementChild.hidden);
+
+// ── ③ 「這個職業」：每一條都要是目的頁真的有的職業 ───────────
+{
+  const lvIdx = J("leveling-gear/_index.json").jobs, codex = new Set(J("action-codex/_index.json").jobs.map((j) => j.name)), names = new Map(lvIdx.map((j) => [j.job, j.name]));
+  const pick = (f) => new Set([...read(f).match(/var JOBS = (\[\[[\s\S]*?\]\]);/)[1].matchAll(/[A-Z]{3}(?=[,'])/g)].map((m) => m[0]));
+  const ok = {
+    "tools/leveling-gear/": (p) => names.has(p.get("job")), "tools/gear-finder/": ((s) => (p) => s.has(p.get("j")))(pick("tools/gear-finder/gear-finder.js")),
+    "tools/tome-plan/": ((s) => (p) => s.has(p.get("j")))(pick("tools/tome-plan/tome-plan.js")), "tools/job-quests/": ((s) => (p) => s.has(p.get("j")))(new Set(J("job-quests.json").jobs.map((j) => j.a))),
+    "tools/action-codex/": (p) => codex.has(p.get("job")), "tools/crafting-log/": ((s) => (p) => s.has(+p.get("job")))(new Set(J("crafting-log/_index.json").jobs.map((j) => +(j.id ?? j[0])))),
+    "tools/leves/": ((s) => (p) => s.has(p.get("job")))(new Set(J("craft-leves.json").data.map((l) => l.job))), "tools/gathering-bonus/": (p) => /^[01]$/.test(p.get("j")) && /^(50|60|70|80|90|100)$/.test(p.get("lv")), "tools/gear-calc/": (p) => +p.get("j") >= 0 && +p.get("j") <= 10,
+  };
+  const wrong = [], count = {};
+  for (const { job, name } of lvIdx) { const l = CL.linksOf("job", job, name, "", "73"); count[job] = l.length; for (const [, , u] of l) { const [dir, qs] = u.split("?"); if (!ok[dir] || !ok[dir](new URLSearchParams(qs))) wrong.push(job + " " + u); } }
+  push("③ 43 個職業的每一條連結，目的頁都認得", !wrong.length && lvIdx.every((j) => count[j.job] >= 1), wrong.slice(0, 4).join("；") || `騎士 ${count.PLD}、木工師 ${count.CRP}、採掘師 ${count.MIN}、漁師 ${count.FSH} 條`);
+  const to = (job, dir) => CL.linksOf("job", job, names.get(job), "", "").map((x) => x[2]).find((u) => u.startsWith(dir)) || "";
+  const calc = read("tools/gear-calc/gear-calc.js").match(/var JOBS = \[([^\]]+)\]/)[1].replace(/'/g, "").split(", "), abbr = read("tools/gear-calc/gear-calc.js").match(/var ABBR = \[([^\]]+)\]/)[1].replace(/'/g, "").split(", ");
+  push("  配裝計算的職業序對得上名稱", abbr.length === 11 && abbr.every((a, i) => names.get(a) === calc[i] && to(a, "tools/gear-calc/").endsWith("?j=" + i)), calc.join("、"));
+  push("  基礎職業連到轉職後的；50 級前不提神典石", to("GLA", "tools/gear-finder/").endsWith("j=PLD") && to("ACN", "tools/job-quests/").endsWith("j=SMN") && !CL.linksOf("job", "PLD", "騎士", "", "30").some((x) => /tome-plan/.test(x[2])));
+}
+
+// ── ④ 目的頁真的讀那個參數 ────────────────────────────
 const srcOf = (dir) => readdirSync(join(ROOT, dir)).filter((f) => /\.(js|html)$/.test(f)).map((f) => read(dir + f)).join("\n");
 const bad = [];
-for (const u of [...CL.MAP.map((x) => x[3](4)), ...CL.ITEM.map((x) => x[3](1, "名")), "tools/blue-quests/?st=all&q=x", "tools/job-quests/?j=PLD", "tools/unlock-index/?id=sys%3Ax"]) {
+for (const u of [...CL.MAP.map((x) => x[3](4)), ...CL.ITEM.map((x) => x[3](1, "名")), ...CL.JOB.flatMap((x) => ["PLD", "CRP", "MIN"].map((a) => x[3](a, "名", "80"))).filter(Boolean), "tools/blue-quests/?st=all&q=x", "tools/job-quests/?j=PLD", "tools/unlock-index/?id=sys%3Ax"]) {
   const [dir, qs] = u.split("?");
   if (!existsSync(join(ROOT, dir, "index.html"))) { bad.push(dir + " 不存在"); continue; }
   const s = srcOf(dir);
   for (const k of new URLSearchParams(qs).keys()) if (!new RegExp(`(?:get|has|g|P\\.get|r)\\(['"]${k}['"]\\)`).test(s)) bad.push(`${dir} 沒有讀 ?${k}=`);
 }
-push("③ 每一種連結的參數，目的頁都真的讀", !bad.length, bad.join("；"));
+push("④ 每一種連結的參數，目的頁都真的讀", !bad.length, bad.join("；"));
 
-// ── ④ 頁面有接上 ─────────────────────────────────────
-const USE = { zone: "map", places: "map", hunts: "map", fates: "map", "npc-shops": "map", weather: "map", "aether-currents": "map", market: "item", "look-alikes": "item", furniture: "item", "quest-finder": "quest" };
+// ── ⑤ 頁面有接上 ─────────────────────────────────────
+const USE = { zone: "map", places: "map", hunts: "map", fates: "map", "npc-shops": "map", weather: "map", "aether-currents": "map", market: "item", "look-alikes": "item", furniture: "item", "gear-finder": "item", "leveling-gear": "item", "tome-plan": "item", "gear-calc": "item", "npc-outfits": "item", "quest-finder": "quest" };
 const off = Object.entries(USE).filter(([p, k]) => { const s = srcOf(`tools/${p}/`); return !s.includes(`data-xl="${k}"`) || !s.includes("../../assets/js/cross-links.js"); }).map((x) => x[0]);
-push(`④ ${Object.keys(USE).length} 頁都放了連結區，也載了元件`, !off.length, off.join("、"));
+push(`⑤ ${Object.keys(USE).length} 頁都放了連結區，也載了元件`, !off.length, off.join("、"));
 
-// ── ⑤ 例行清單 → 工具頁 ───────────────────────────────
-push("⑤ 例行清單對應的頁都存在", PAGES.every(([, p]) => existsSync(join(ROOT, p.split("?")[0], "index.html"))), `${PAGES.length} 條`);
+push("  四個裝備頁都有「這個職業」", ["gear-finder", "leveling-gear", "tome-plan", "gear-calc"].every((p) => /data-xl="job"/.test(srcOf(`tools/${p}/`))));
+
+// ── ⑥ 例行清單 → 工具頁 ───────────────────────────────
+push("⑥ 例行清單對應的頁都存在", PAGES.every(([, p]) => existsSync(join(ROOT, p.split("?")[0], "index.html"))), `${PAGES.length} 條`);
 push("  內建建議裡站上有工具的都連得到", ["隨機任務獎勵", "仙人微彩", "部族每日任務", "天書奇談"].every((n) => PRESETS.some((p) => p.name === n) && pageOf(n)) && pageOf("洗衣服") === "" && pageOf("時尚品鑑") === "tools/fashion-report/");
 
 for (const [n, ok, d] of results) console.log(`${ok ? "✓" : "✗"} ${n}${d ? (ok ? `（${d}）` : `：${d}`) : ""}`);

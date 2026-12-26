@@ -67,16 +67,20 @@
       min-height: 30px; display: inline-flex; align-items: center; white-space: nowrap;
     }
     .mk:hover { border-color: var(--border-hover); }
+    .cmp { margin-left: auto; font-size: 0.76rem; color: var(--blue); min-height: 32px; display: inline-flex; align-items: center; text-decoration: none; }
+    .cmp:hover { text-decoration: underline; }
+    .cand .xl-s { flex-basis: 100%; padding-left: calc(28px + 0.6rem); }
 
     .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1rem; }
     .note b { color: var(--text-dim); font-weight: 600; }
 
-    @media (max-width: 700px) { .src { margin-left: 0; width: 100%; text-align: left; max-width: none; } }
-    @media (pointer: coarse) { .f select, .f input, .mk { min-height: 44px; } }
+    @media (max-width: 700px) { .cand .xl-s { padding-left: 0; } .src { margin-left: 0; width: 100%; text-align: left; max-width: none; } }
+    @media (pointer: coarse) { .f select, .f input, .mk, .cmp { min-height: 44px; } }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/item-sources.js"></script>
   <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/cross-links.js"></script>
 </head>
 <body>
 <div class="tool-header">
@@ -107,6 +111,7 @@
   </div>
 
   <div class="status" id="status">載入中…</div>
+  <nav class="xl" id="jobLinks" data-xl="job" data-id="" data-here="level"></nav>
   <div id="body"></div>
 
   <p class="note">
@@ -172,6 +177,7 @@
       html += '<div class="slot"><div class="slot-head">' +
         '<span class="slot-name">' + esc(slotNames[sl]) + '</span>' +
         '<span class="slot-n">共 ' + list.filter(function (x) { return x.lv <= lv; }).length + ' 階可穿</span>' +
+        (cands.length > 1 ? '<a class="cmp" href="../gear-finder/?c=' + cands.map(function (x) { return x.id; }).join(',') + '&amp;view=cmp" aria-label="並排比較' + esc(slotNames[sl]) + '的這 ' + cands.length + ' 件">並排比較這 ' + cands.length + ' 件 →</a>' : '') +
         '</div>' +
         cands.map(function (x, i) {
           ids.push(x.id);
@@ -184,12 +190,15 @@
               ? '<a class="mk" href="../../tools/market/#item=' + x.id + '" title="到市場頁查行情">💰</a>'
               : '<span class="meta">不可交易</span>') +
             '<span class="src" data-src="' + x.id + '"></span>' +
+            '<div class="xl xl-s" data-xl="item" data-id="' + x.id + '" data-name="' + esc(x.name) + '"></div>' +
           '</div>';
         }).join('') +
       '</div>';
     });
 
     $('status').innerHTML = JOB.jobName + '　Lv<b>' + lv + '</b>　' + shown + ' 個部位';
+    var jl = $('jobLinks');
+    jl.setAttribute('data-name', JOB.jobName); jl.setAttribute('data-lv', lv); jl.setAttribute('data-id', $('jobSel').value);
     $('body').innerHTML = html || '<div class="status">這個等級還沒有可裝備的東西。</div>';
     syncURL();
     fillIcons();
@@ -251,7 +260,7 @@
   }
 
   function switchJob() {
-    loadJob($('jobSel').value).then(function (j) { JOB = j; render(); });
+    Promise.all([loadJob($('jobSel').value), window.CrossLinks && CrossLinks.get('item')]).then(function (r) { JOB = r[0]; render(); });
   }
   $('jobSel').addEventListener('change', switchJob);
   ['input', 'change'].forEach(function (ev) {

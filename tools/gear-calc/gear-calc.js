@@ -1,13 +1,14 @@
 // gear-calc.js — 製作採集配裝計算的畫面（/tools/gear-calc/）。算式在 engine.js，資料是 data/gear-calc.json（scripts/build-gear-calc.mjs）。
 //
 // 存檔：ffxiv_gearcalc＝{v:1, job, sets:{職業序: 一行字}}，一行字的格式見 engine.js 的 encode()。
-// 網址：j=職業序（0 木工師…10 漁師）、s=分享的一套。開分享連結時不寫進存檔，動了才存。
+// 網址：j=職業序（0 木工師…10 漁師）、s=分享的一套、add=裝備 id（別頁「放進配裝計算」，放進我存的那一套）。開連結時不寫進存檔，動了才存。
 // 會寫別頁的存檔（按了鈕才寫）：製作模擬器 ffxiv_craftsim_stats、採集點加成 ffxiv_gather_stats。
 (function () {
   'use strict';
 
   var LS = 'ffxiv_gearcalc', LS_SIM = 'ffxiv_craftsim_stats', LS_GATHER = 'ffxiv_gather_stats';
   var JOBS = ['木工師', '鍛造師', '甲冑師', '金工師', '皮革師', '裁縫師', '鍊金術師', '烹調師', '採掘師', '園藝師', '漁師'];
+  var ABBR = ['CRP', 'BSM', 'ARM', 'GSM', 'LTW', 'WVR', 'ALC', 'CUL', 'MIN', 'BTN', 'FSH'];
   var SHORT = ['作業', '加工', 'CP', '獲得', '鑑別', 'GP'];
   var DB = null, E = null, store = null, broken = false, shared = false;
   var S = { job: 0, set: null };
@@ -32,6 +33,7 @@
   }
   function save() {
     shared = false;
+    if (/[?&]add=/.test(location.search)) history.replaceState(null, '', location.pathname + '?j=' + S.job);      // 不然重新整理又會把那一件放回來
     if (broken) { toast('存檔讀不出來，這次的配裝沒有存。請先到首頁匯出備份再清除「' + LS + '」。'); return; }
     store.job = S.job; store.sets[S.job] = E.encode(S.set);
     try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { toast('瀏覽器存不進去，關掉分頁就會不見。'); }
@@ -64,6 +66,7 @@
       list.map(function (x) { return '<option value="' + x[0] + '"' + (p && x[0] === p.id ? ' selected' : '') + '>' + esc(gearText(x)) + '</option>'; }).join('') + '</select>' +
       (g && g[6] & 1 ? '<label class="hq"><input type="checkbox"' + (p.hq ? ' checked' : '') + '> HQ</label>' : '') + '</div>';
     if (g) {
+      h += '<div class="xl xl-s" data-xl="item" data-id="' + g[0] + '" data-here="calc" data-name="' + esc(g[1]) + '"></div>';
       var n = E.holes(g), mats = '', res = E.piece(p, S.job);
       for (var i = 0; i < n; i++) mats += matSelect(k[0], p, g, i);
       h += (mats ? '<div class="ms">' + mats + '</div>' : '') + '<p class="rs">' + res.filter(function (r) { return r.v; }).map(function (r) {
@@ -115,6 +118,7 @@
   }
   function render() {
     $('jobs').innerHTML = JOBS.map(function (n, i) { return '<button type="button" class="chip" data-j="' + i + '" aria-pressed="' + (i === S.job) + '">' + n + '</button>'; }).join('');
+    var jl = $('jobLinks'); jl.setAttribute('data-name', JOBS[S.job]); jl.setAttribute('data-lv', S.set.lv); jl.setAttribute('data-id', ABBR[S.job]);
     $('lv').value = S.set.lv; $('spec').checked = S.set.spec; $('specBox').hidden = S.job > 7;
     foodSelect('food', 0, S.set.food); foodSelect('med', 1, S.set.med);
     $('slots').innerHTML = E.SLOTS.map(slotHtml).join('');
@@ -130,6 +134,25 @@
 
   // ── 動作 ───────────────────────────────────────────
   function openJob(j) { S.job = j; S.set = E.decode(store.sets[j] || '', j); shared = false; }
+  /** 換上一件，鑲得上的魔晶石留著 */
+  function wear(key, g) {
+    var p = S.set.sl[key], np = E.put(g, true);
+    if (p) p.m.forEach(function (c, i) { if (c >= 0 && E.rate(g, np.hq, i, c)) np.m[i] = c; });
+    S.set.sl[key] = np;
+  }
+  /** ?add=：放進我存的那一套。目前的職業穿不了就換成穿得了的第一個；戒指先放空的那一格 */
+  function addFrom(id, want) {
+    var g = E.byId.get(id); if (!g) return;
+    var can = function (j) { return g[5] & (1 << j); }, j = want != null && can(want) ? want : can(store.job) ? store.job : JOBS.findIndex(function (n, i) { return can(i); });
+    openJob(j);
+    var key = String(g[2]), sl = S.set.sl;
+    if (g[2] === 12) key = sl['12a'] && !sl['12b'] && !(g[6] & 4 && sl['12a'].id === g[0]) ? '12b' : '12a';
+    var slot = E.SLOTS.find(function (k) { return k[0] === key; })[1], old = sl[key] && E.byId.get(sl[key].id);
+    if (old && old[0] === g[0]) { toast('「' + g[1] + '」本來就在你的' + JOBS[j] + '配裝裡'); return; }
+    wear(key, g); shared = true;
+    $('fromText').textContent = '「' + g[1] + '」放進了' + JOBS[j] + '的' + slot + (old ? '，換掉「' + old[1] + '」' : '') + (g[3] > S.set.lv ? '。它要 Lv' + g[3] + ' 才能裝備' : '') + '。還沒存。';
+    $('keep').hidden = false;
+  }
   function fillGear(craftOnly) {
     E.SLOTS.forEach(function (k) {
       var g = E.gearFor(k[0], S.job, S.set.lv).find(function (x) { return (!craftOnly || x[6] & 8) && !(k[0] === '12b' && x[6] & 4 && S.set.sl['12a'] && S.set.sl['12a'].id === x[0]); });
@@ -174,11 +197,7 @@
     if (e.target.classList.contains('ge')) {
       var g = E.byId.get(+e.target.value);
       if (!g) delete S.set.sl[key];
-      else {
-        var np = E.put(g, true);
-        if (p) p.m.forEach(function (c, i) { if (c >= 0 && E.rate(g, np.hq, i, c)) np.m[i] = c; });       // 鑲得上的魔晶石留著
-        S.set.sl[key] = np;
-      }
+      else wear(key, g);
     } else if (e.target.dataset.m != null) p.m[+e.target.dataset.m] = +e.target.value;
     else { p.hq = e.target.checked; p.m = p.m.map(function (c, i) { return c >= 0 && E.rate(E.byId.get(p.id), p.hq, i, c) ? c : -1; }); }
     changed(key);
@@ -210,6 +229,7 @@
   });
   $('send').addEventListener('click', send);
   $('share').addEventListener('click', share);
+  $('keep').addEventListener('click', function () { changed(); if (!broken) toast('存好了'); $('jobs').querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); });
   $('mine').addEventListener('click', function () { openJob(S.job); history.replaceState(null, '', location.pathname + '?j=' + S.job); render(); });
 
   fetch('../../data/gear-calc.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (db) {
@@ -217,7 +237,8 @@
     readStore();
     var p = new URLSearchParams(location.search), j = p.get('j');
     openJob(j != null && JOBS[+j] ? +j : store.job);
-    if (p.get('s')) { S.set = E.decode(p.get('s'), S.job); shared = true; }
+    if (p.get('add')) addFrom(+p.get('add'), j != null && JOBS[+j] ? +j : null);
+    else if (p.get('s')) { S.set = E.decode(p.get('s'), S.job); shared = true; }
     $('main').hidden = false; $('load').hidden = true;
     render();
     if (broken) toast('存檔讀不出來，先從空的開始。');

@@ -38,6 +38,7 @@
     .tb { overflow-x: auto; max-width: 100%; border: 1px solid var(--border); border-radius: 10px; } table { border-collapse: collapse; width: 100%; font-size: 0.86rem; } th, td { padding: 0.5rem 0.8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); } tbody tr:last-child > * { border-bottom: 0; }
     thead th { min-width: 11rem; font-weight: 600; } thead th a { display: block; margin-top: 0.3rem; color: var(--text); text-decoration: none; } thead th a:hover { text-decoration: underline; } thead th i { margin-left: 0; } tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 6.4rem; background: var(--bg-card); } tbody th { font-weight: 400; color: var(--text-dim); white-space: nowrap; }
     td b { font-variant-numeric: tabular-nums; font-weight: 600; } td small { display: block; font-size: 0.75rem; color: var(--text-muted); } td b + small { display: inline; margin-left: 0.5rem; font-variant-numeric: tabular-nums; } small.up { color: var(--green); } small.dn { color: var(--red); } .src { font-size: 0.78rem; line-height: 1.55; } .src div { margin-bottom: 0.3rem; }
+    .near { margin-bottom: 0.8rem; }
     .ac { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; font-weight: 400; } .ln { min-height: 32px; padding: 0; display: inline-flex; align-items: center; font: inherit; font-size: 0.78rem; font-weight: 400; color: var(--blue); background: none; border: 0; cursor: pointer; text-decoration: none; } .ln:hover { text-decoration: underline; }
     @media (max-width: 600px) { .wrap { padding: 0.4rem 1rem 2rem; } #list li:not(.empty) { grid-template-columns: 40px minmax(0, 1fr); } #list .chip { grid-column: 2; justify-self: start; } thead th { min-width: 7.7rem; } .ac { gap: 0 0.5rem; } thead th a { font-size: 0.82rem; } tr > :first-child { min-width: 4.6rem; } tbody th { white-space: normal; font-size: 0.8rem; } th, td { padding: 0.45rem 0.5rem; } .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -1rem; padding: 2px 1rem 6px 2px; } .chips .chip { flex: none; } .fl { gap: 0.6rem 0.8rem; } .fl .rg .in { width: 3.5rem; padding: 0.4rem 0.5rem; } .fl > label:not(.w):not(.ck) { flex: 1 1 8rem; min-width: 0; } .fl select { width: 100%; min-width: 0; } #q { width: 100%; } .fl label.w { flex: 1 1 100%; } }
     @media (pointer: coarse) { .chip, .in, .ck, .ln { min-height: 44px; } .nm a { display: inline-flex; align-items: center; min-height: 32px; } thead th a { min-height: 32px; } }
@@ -65,6 +66,7 @@
       <div class="lb" id="slLb">部位</div><div class="chips" id="slots" role="group" aria-labelledby="slLb"></div>
       <div class="lb" id="stLb">要有這些數值</div><div class="chips" id="stats" role="group" aria-labelledby="stLb"></div>
       <div class="fl"><label>排序<select class="in" id="sort"></select></label><label class="ck"><input type="checkbox" id="nq">看 NQ 的數值</label><button type="button" class="chip" id="clear">清掉條件</button></div>
+      <nav class="xl" id="jobLinks" data-xl="job" data-id="" data-here="gear"></nav>
       <div class="bar"><span id="count" role="status"></span><span id="msg" role="status"></span></div>
       <ul id="list"></ul>
       <button type="button" class="chip" id="more" hidden>再列 60 件</button>
@@ -85,6 +87,7 @@
 <script src="../../assets/js/toast.js"></script>
 <script src="../../assets/js/official-terms.js"></script>
 <script src="../../assets/js/item-sources.js"></script>
+<script src="../../assets/js/cross-links.js"></script>
 <script src="../look-alikes/look-data.js"></script>
 <script src="gear-finder.js"></script>
 </body>

@@ -96,8 +96,8 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 連結檢查 | `node scripts/validate-links.mjs` |
 | **站上資料有沒有過期**（升版後、改過任何建置腳本或上游資料後必跑） | `node scripts/check-rebuild.mjs`（約 40 秒，不碰 repo、不連網）：在暫存區把 59 支建置腳本全部離線重跑，逐檔和 `data/` 比；有差異就 exit 1 並列出是哪支、差在哪。漏跑某一支不會報錯、畫面只是安靜地少東西，靠這支抓（知識庫 §4.132） |
 | 操作巡查（**改完版面、共用元件或新增頁面後跑**） | `MSYS_NO_PATHCONV=1 node scripts/check-interactions.mjs`（約 1 分鐘；`--page`／`--width 1280`／`--tabs`／`--per`；兩種寬度同時跑時各給一個 `--slot`）：每一頁把看得到的鈕、選單、搜尋框都動一遍，量溢出與程式錯誤。`validate-pages` 只看剛打開的畫面，操作之後才壞的看不到 |
-| 重建頁跟頁之間的連結（**地圖待辦／小地名／狩獵／FATE／商店目錄／天氣、同外觀／裝備／NPC 服裝／傢俱／箱子／料理／神典石／採集點加成、藍色任務／職業任務／系統解鎖的資料重建後都要重跑**） | `node scripts/build-cross-links.mjs`（dry-run 預設／`--apply`，不連網）→ `data/links-map.json`／`links-item.json`／`links-quest.json`；前端走 `assets/js/cross-links.js`（知識庫 §4.137） |
-| ↑ 那一層的回歸（**改完上面那支、`cross-links.js` 或任何一頁的網址參數必跑**） | `node scripts/validate-cross-links.mjs`（jsdom，16 項；漏跑重建會紅）|
+| 重建頁跟頁之間的連結（**地圖待辦／小地名／狩獵／FATE／商店目錄／天氣、同外觀／裝備／NPC 服裝／傢俱／箱子／料理／神典石／採集點加成／配裝計算、藍色任務／職業任務／系統解鎖的資料重建後都要重跑**） | `node scripts/build-cross-links.mjs`（dry-run 預設／`--apply`，不連網）→ `data/links-map.json`／`links-item.json`／`links-quest.json`；前端走 `assets/js/cross-links.js`（知識庫 §4.137） |
+| ↑ 那一層的回歸（**改完上面那支、`cross-links.js` 或任何一頁的網址參數必跑**） | `node scripts/validate-cross-links.mjs`（jsdom，22 項；漏跑重建會紅；43 個職業的每一條連結都驗目的頁認不認得）|
 | 每日小工具四頁的回歸（**改完天書奇談／仙人微彩／幻巧拼圖／藏寶圖任一頁，或 `treasure-maps.json` 必跑**） | `node scripts/validate-dailies.mjs`（jsdom，26 項）|
 | 重建藏寶圖（換台服版本後） | `node scripts/build-treasure-maps.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/treasure-maps.json`（22 種、821 個地點，全部取自台服客戶端）；**`locations` 的順序不能改**，碎圖用「第幾個」對 |
 | 重建收藏品清單（換台服版本後；**漏跑會讓釣魚頁、名稱、市場頁少一批收藏品**） | `node scripts/build-collectable-items.mjs` → `data/collectable-items.json`（1,482 件） |
@@ -154,7 +154,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 重建採集點加成（換台服版本後；**`gathering.json`／`items.json` 重建後也要重跑**） | `node scripts/build-gathering-bonus.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/gathering-bonus.json`（592 個採集點）；`GatheringPoint` 的欄名錯位（知識庫 §4.121） |
 | ↑ 那一頁的回歸（**改完 `tools/gathering-bonus/`、上面那支或該資料必跑**） | `node scripts/validate-gathering-bonus.mjs`（jsdom，20 項：加成接在對的採集點上＝對獨立來源的值）|
 | 重建製作採集配裝（換台服版本後；**`items`／`materia`／`foods`／`recipes` 重建後也要重跑**） | `node scripts/build-gear-calc.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/gear-calc.json`（3,043 件）；自帶數值超過上限的多於一件就中止（知識庫 §4.123） |
-| ↑ 那一頁的回歸（**改完 `tools/gear-calc/`（算式在 `engine.js`）、上面那支、該資料，或製作模擬器／採集點加成的存檔格式必跑**） | `node scripts/validate-gear-calc.mjs`（jsdom，44 項：公開的畢業配裝當核對、自動鑲到得了公開的高階組、存進製作模擬器只動那一個職業）|
+| ↑ 那一頁的回歸（**改完 `tools/gear-calc/`（算式在 `engine.js`）、上面那支、該資料，或製作模擬器／採集點加成的存檔格式必跑**） | `node scripts/validate-gear-calc.mjs`（jsdom，52 項：公開的畢業配裝當核對、自動鑲到得了公開的高階組、存進製作模擬器只動那一個職業）|
 | 重建箱子內容（**`build-obtainable`／`items`／各收藏庫重建後要重跑**） | `node scripts/build-containers.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/containers.json`（489 種）；**沒有機率，不可以算期望值**；新箱子分不出種類會中止，去補 `KINDS`（知識庫 §4.124） |
 | ↑ 那一頁的回歸（**改完 `tools/containers/`、上面那支或該資料必跑**） | `node scripts/validate-containers.mjs`（jsdom，23 項）|
 | 重建傢俱圖鑑（換台服版本後；**`items`／`build-item-sources`／`recipes` 重建後也要重跑**） | `node scripts/build-furniture.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/furniture.json`（2,320 件＋243 種魚）；水族箱等級逐條對官方說明，對不上就中止（知識庫 §4.125） |
@@ -170,12 +170,12 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 重建改版內容一覽（換台服版本後；**`items`／各收藏庫／`dungeons`／`fishes`／`achievements`／`recipes` 重建後也要重跑**） | `node scripts/build-patch-contents.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/patch-contents/`（一版一檔＋`_index.json`）；副本類型的說法讀副本圖鑑頁的 `TYPES`；**刻意不進 `minify-data.mjs`** |
 | ↑ 那一頁的回歸（**改完 `tools/patch-contents/`、上面那支或該目錄資料必跑**） | `node scripts/validate-patch-contents.mjs`（jsdom，24 項：逐版件數＝各資料庫重算、存檔鍵與各頁原始碼相同）|
 | 重建裝備數值（換台服版本後；**`look-alikes` 重建後也要重跑**） | `node scripts/build-gear-stats.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/gear-stats.json`（27,524 件，只存數值；名稱、職業共用 `look-alikes.json`）；HQ 只在 `ItemSpecialBonus`＝1 時算（知識庫 §4.131） |
-| ↑ 那一頁的回歸（**改完 `tools/gear-finder/`、上面那支、`look-data.js`，或重建 `gear-calc`／`item-source-types` 後必跑**） | `node scripts/validate-gear-finder.mjs`（jsdom，30 項：製作採集裝 6,079 個數值和配裝計算那份相同）|
+| ↑ 那一頁的回歸（**改完 `tools/gear-finder/`、上面那支、`look-data.js`，或重建 `gear-calc`／`item-source-types` 後必跑**） | `node scripts/validate-gear-finder.mjs`（jsdom，35 項：製作採集裝 6,079 個數值和配裝計算那份相同）|
 | 重建神典石兌換計畫（換台服版本後；**`items`／`look-alikes`／`npcs`／`maps`／`quests`／`roulettes`／`dungeons` 重建後也要重跑**） | `node scripts/build-tome-plan.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/tome-plan.json`（2,103 種）；商店直接讀客戶端 `SpecialShop`（要每件的解鎖任務，共用的 `shops.mjs` 不帶；兩邊的價錢由回歸互相核對，知識庫 §4.128） |
 | ↑ 那一頁的回歸（**改完 `tools/tome-plan/`、上面那支、該資料或 `tools/now/reset-clock.js` 必跑**） | `node scripts/validate-tome-plan.mjs`（jsdom，33 項：店名寫的神典石＝解出來的、第幾週換得到＝對照組、過了重置就歸零、存檔壞掉不覆蓋）|
 | 製作理符回歸（**改完 `tools/leves/` 或 `craft-leves.json` 必跑**） | `node scripts/validate-leves.mjs`（40 項；最重要的是「頁面不得宣稱 HQ 加成倍率」與「一張的經驗要乘上可交次數」，知識庫 §4.114）|
 | 重建練級裝備路線（改完 items.json 後） | `node scripts/build-leveling-gear.mjs`（dry-run 預設／`--apply`）→ `data/leveling-gear/`（43 個職業檔＋`_index.json`）；**刻意不進 `minify-data.mjs`** |
-| 練級裝備回歸（**改完 `tools/leveling-gear/` 或該目錄資料必跑**） | `node scripts/validate-leveling-gear.mjs`（25 項：槽位眾數比對、前緣單調性、取得管道真的有填上）|
+| 練級裝備回歸（**改完 `tools/leveling-gear/` 或該目錄資料必跑**） | `node scripts/validate-leveling-gear.mjs`（28 項：槽位眾數比對、前緣單調性、取得管道真的有填上）|
 | 重建潛水艇資料（改版時才跑） | `node scripts/build-submarine.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/submarine.json`（部件 40／航點 123／階級 145；`airship` 區塊：部件 28／航點 24／等級 50。航點名用「Sea of Clouds NN ↔ 雲海NN」驗 row id 對齊，對不上就中止）|
 | 潛水艇回歸（**改完 `tools/submarine/` 或 `data/submarine.json` 必跑**） | `node scripts/validate-submarine.mjs`（61 項，含飛空艇分頁 17 項；最重要的是「部位名不可從 Slot 編號推」「不提供多點航程試算」「四艘存檔切艇前要先存、存 itemId 不存索引、網址參數優先」）|
 | 重建技能辭典（換台服版本後） | `node scripts/build-action-codex.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/action-codex/`（技能 1,326／特性 668／狀態 4,169；**名字客戶端優先**，說明仍走 Teamcraft）|
@@ -372,7 +372,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 - **要把一整段物品名變成清單** → 市場頁製作分頁的「📋 貼一份物品清單」：走 `assets/js/item-names.js` 的四語查名，一行一件、可帶數量。**不解析 xivgear／Etro 的連結**——兩邊的 API 都回 `ACAO: *`（技術上讀得到），但**拿不到真的 gearset 去驗證回傳的欄位結構**（兩邊的列表 API 未登入都回空、repo 的檔案樹也讀不到），照猜寫的解析器會在對方改格式時**安靜地匯入錯的裝備**。**數量前面一定要有分隔符**（空白或 ×／x／*）——少了這個要求的話「物品 12345」會被拆成名稱「物品 12」＋數量 345（數量的樣式只吃得下三位數，剩下兩位黏回名稱裡），而且畫面上看不出來。查不到的要**逐行列出來**，只報數量的話使用者不知道是哪幾行。
 - **要在頁面之間傳一份材料清單** → 市場頁的 `#craft=<id>:<數量>,…`（也收 `?craft=`）。它逐件走既有的 `addToCraft()`，上限與去重的規則只有那一份；查無的 id 安靜略過並提示件數。製作模擬器的「💰 帶這些材料去市場頁算成本」就是走這條。
 - **要打 XIVAPI** → 用 `scripts/lib/xivapi.mjs` 的 `xiv.sheet/rows/row`，**不要再手寫一份 `getJson`＋分頁迴圈**（站內曾有 13 份副本）。三個內建的雷：`?rows=` 不指名 `fields` 只回預設欄位、`?rows=` 有一個 id 不存在會整批 404、**v1（`xivapi.com/<Sheet>`）已停更但仍回 200**（TripleTriadCard 在 v1 是 425 筆、v2 是 475 筆）。注意 `xivapi.com/i/...` 是圖示 CDN，不是 v1 API。**search API 翻頁的 cursor 網址也要帶 `fields`**——不帶的話第二頁之後只回預設欄位、要的欄位全是空的而且不報錯（12-01：寵物「幻夢」因此被判成沒有解鎖道具，知識庫 §4.77）。
-- **要讓一頁連到別頁的同一張圖／同一件物品／同一個任務** → 放一個 `<nav class="xl" data-xl="map|item|quest" data-id="…" data-here="自己這頁的代號" data-name="名稱">` 並載 `assets/js/cross-links.js`，內容它自己補，**不要在各頁手寫連結**。新頁查得到地圖／物品／任務的，也要登記進 `build-cross-links.mjs`（位元順序要和 `cross-links.js` 一致，`validate-cross-links` 會驗）。
+- **要讓一頁連到別頁的同一張圖／同一件物品／同一個任務** → 放一個 `<nav class="xl" data-xl="map|item|quest" data-id="…" data-here="自己這頁的代號" data-name="名稱">` 並載 `assets/js/cross-links.js`，內容它自己補，**不要在各頁手寫連結**。同一個職業用 `data-xl="job" data-id="PLD" data-name="騎士" data-lv="70"`（不用對照表）；清單的每一列用精簡版 `<div class="xl xl-s" …>`（用 div，免得一頁幾十個導覽區），那幾頁先等 `CrossLinks.get('item')` 再畫，列高才不會跳。新頁查得到地圖／物品／任務的，也要登記進 `build-cross-links.mjs`（位元順序要和 `cross-links.js` 一致，`validate-cross-links` 會驗）。
 - **要複製文字** → 用 `window.SGT_copy(text)`（在 `theme.js`，回傳 Promise<是否成功>），成功才打 ✓。不要直接呼叫 `navigator.clipboard`：被瀏覽器擋掉時會沒反應，使用者以為複製到了。
 - **要讀商店表** → 用 `scripts/lib/shops.mjs` 的 `loadShops()`（12-26 起內容一律以台服客戶端為準，Teamcraft 只提供店的清單與 NPC，見 `lib/client-shops.mjs` 檔頭；「哪些 NPC 開這間店」走 `lib/shop-keepers.mjs`），別直接讀 `out_data/shops.msgpack`（舊 dump，7.21 後的兌換品不在裡面）或自己抓 Teamcraft `shops.json`。台服店名：**客戶端 SpecialShop／GilShop 優先**、`tw-locales` 的 `shops` 備援（10-11 起，`loadShops()` 內建）。
 - **要「依取得方式篩選」而不是「查單一物品的取得方式」** → 那是兩件事：分片層（`data/item-sources/`）按需載入、答得了「這一件哪來的」，但答不了「哪些家具是 NPC 直接買得到的」——後者要把 36,335 件掃一遍。用 `data/item-source-types.json`（類型位元遮罩，差分陣列 gzip 15KB）。**選項名單要從那份檔案自己長出來**，寫死的話新增一種管道會從篩選裡安靜消失。

@@ -139,6 +139,25 @@ const vals = (p) => p.$$(".tv").map((e) => parseInt(e.firstChild.textContent.rep
   push("  動了才存", !!q.get("ffxiv_gearcalc").sets[2] && q.get("ffxiv_gearcalc").sets[0] === "90.0..~");
 }
 {
+  // ?add=：別頁的「放進配裝計算」。會壞在哪：蓋掉人家存好的那一套、放錯格、職業穿不了也硬放
+  const g = byName("雀翎巧匠頭帶"), old = DB.gear.find((x) => x[2] === 3 && x[5] === g[5] && x[0] !== g[0] && x[7] === 2 && x[4] > 700), s = E.empty(100);
+  s.sl["3"] = E.put(old, true); s.sl["3"].m[0] = 12; s.sl["12a"] = E.put(DB.gear.find((x) => x[2] === 12 && x[5] & 1), true);
+  const mine = { v: 1, job: 2, sets: { 2: E.encode(s) } }, p = await open("?add=" + g[0], { ffxiv_gearcalc: mine });
+  push("從別頁帶一件：放進目前職業的那一格，先不存", !p.errs.length && +p.$('.sl[data-k="3"] .ge').value === g[0] && p.raw("ffxiv_gearcalc") === JSON.stringify(mine) && !p.$("#from").hidden && !p.$("#keep").hidden);
+  push("  講出放到哪、換掉什麼", p.$("#fromText").textContent.includes("甲冑師的頭部") && p.$("#fromText").textContent.includes(old[1]), p.$("#fromText").textContent);
+  push("  鑲得上的魔晶石、別的部位都留著", p.$('.sl[data-k="3"] [data-m="0"]').value === "12" && +p.$('.sl[data-k="12a"] .ge').value === s.sl["12a"].id);
+  p.$("#keep").click();
+  push("  按「存起來」才存，網址不再帶那一件", E.decode(p.get("ffxiv_gearcalc").sets[2], 2).sl["3"].id === g[0] && p.$("#from").hidden && p.w.location.search === "?j=2", p.w.location.search);
+  const b = DB.gear.find((x) => x[2] === 1 && x[5] === 1 << 9), q = await open("?add=" + b[0], { ffxiv_gearcalc: mine });
+  push("  目前的職業穿不了：換成穿得了的", q.$('#jobs [aria-pressed="true"]').textContent === "園藝師" && +q.$('.sl[data-k="1"] .ge').value === b[0] && q.raw("ffxiv_gearcalc") === JSON.stringify(mine), b[1]);
+  const r = DB.gear.find((x) => x[2] === 12 && x[5] & 4 && x[0] !== s.sl["12a"].id), t = await open("?add=" + r[0], { ffxiv_gearcalc: mine });
+  push("  戒指放空的那一格", +t.$('.sl[data-k="12b"] .ge').value === r[0] && +t.$('.sl[data-k="12a"] .ge').value === s.sl["12a"].id);
+  const again = await open("?add=" + old[0], { ffxiv_gearcalc: mine });
+  push("  本來就穿著：講一聲，不說「還沒存」", again.$("#from").hidden && again.w.Toast.msgs.some((m) => /本來就在/.test(m)));
+  const bad = await open("?add=1", { ffxiv_gearcalc: mine });
+  push("  不是生產裝備：照平常開", !bad.errs.length && bad.$("#from").hidden && bad.$('#jobs [aria-pressed="true"]').textContent === "甲冑師");
+}
+{
   const p = await open(); p.set("#lv", "50"); p.$("#best").click();
   push("等級 50：選到的都 50 以下", p.$$(".ge").every((e) => !e.value || E.byId.get(+e.value)[3] <= 50));
   const u = DB.gear.find((g) => g[2] === 12 && g[6] & 4 && g[5] & 1);
