@@ -16,7 +16,7 @@
 //   都掛在「號碼剛好相同的另一隻怪」身上：討伐筆記 116 個座標有 83 個指到錯的地圖、
 //   SS 級「得到寬恕的叛亂」的座標是紅玉海 Lv70。名字是對的、不報錯，所以半年沒人發現（知識庫 §4.110）。
 //   data/items.json                  itemId → 繁中名（掉落物對照）
-//   thewakingsands MobHuntTarget.csv + MobHuntOrder.csv → baseId → rank
+//   lib/hunt-marks.mjs               遊戲的 NotoriousMonster → baseId → rank
 //   名稱與座標地名                   patch-monster-names.mjs 的 applyMonsterNames()（建完直接呼叫，不必另外跑）：
 //                                    台服客戶端 BNpcName → Teamcraft tw-mobs → null；地名 maps.json → 客戶端 Map/PlaceName
 //
@@ -27,7 +27,7 @@
 //   nameSource  - "client" | "tw-mobs" | "none"
 //   nameEn      - 英文名（來自 mobs.json，無則 null）
 //   nameJa      - 日文名（來自 mobs.json，無則 null）
-//   huntRank    - null | "SS" | "S" | "A" | "B"（討伐怪等級）
+//   huntRank    - null | "SS" | "S" | "A" | "B"（狩獵階級，取自遊戲的 NotoriousMonster.Rank；不可從通緝令推，見 lib/hunt-marks.mjs）
 //   positions   - [{ mapId, mapName, level, hp, x, y, z, fate? }]（戶外怪才有；fate＝只在那個 FATE 期間出現）
 //   drops       - [{ itemId, name }]（有繁中名的才放）
 //
@@ -39,6 +39,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { applyMonsterNames } from "./patch-monster-names.mjs";
+import { loadHuntMarks } from "./lib/hunt-marks.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -51,7 +52,6 @@ const TC_BASE =
   "https://raw.githubusercontent.com/ffxiv-teamcraft/ffxiv-teamcraft/master/libs/data/src/lib/json";
 const CN_BASE =
   "https://raw.githubusercontent.com/thewakingsands/ffxiv-datamining-cn/master";
-const XIVAPI = "https://v2.xivapi.com/api/sheet";
 
 // ---------- 工具 ----------
 
@@ -71,20 +71,6 @@ async function fetchJson(url, label) {
   const data = await res.json();
   console.log(" OK");
   return data;
-}
-
-async function fetchXivapiAll(sheet, fields, label) {
-  const rows = [];
-  let after = 0;
-  while (true) {
-    const url = `${XIVAPI}/${sheet}?fields=${encodeURIComponent(fields)}&limit=500&after=${after}`;
-    const json = await fetchJson(url, `${label}@${after}`);
-    const batch = json.rows || [];
-    rows.push(...batch);
-    if (batch.length < 500) break;
-    after = batch[batch.length - 1].row_id;
-  }
-  return rows;
 }
 
 // ---------- CSV 解析（簡單版，處理引號跳脫）----------
@@ -144,84 +130,6 @@ async function fetchMobs() {
   return map;
 }
 
-// S/SS rank baseId 名單（來源：https://ff14.huijiwiki.com/wiki/怪物狩猎）
-// 顏色對應：#FF5FFF/yellow = S，orange = SS
-// 以繁中名反查 BNpcName row_id 取得，2026-06-09 確認
-const WIKI_S_BASE_IDS = new Set([
-  // ARR (17)
-  2953,2954,2956,2957,2958,2959,2960,2961,2962,2963,2964,2965,2966,2967,2968,2969,
-  // HW (6) — 注意 4379 缺，共5個確認，補 4373
-  4374,4375,4376,4377,4378,4380,
-  // SB (6)
-  5984,5985,5986,5987,5988,5989,
-  // ShB (7, 含1個yellow=S)
-  8653,8890,8895,8900,8905,8910,8916,
-  // EW (7, 含侍從)
-  10616,10617,10618,10619,10620,10621,10622,
-  // DT (7, 含水晶化身)
-  12754,13156,13360,13399,13407,13437,13444,13646,
-]);
-const WIKI_SS_BASE_IDS = new Set([
-  8915,   // ShB SS: 得到寬恕的叛亂
-  10615,  // EW SS: 克爾
-  13406,  // DT SS: 水晶化身之王
-]);
-
-// MobHuntTarget CSV + XIVAPI MobHuntOrder → baseId → rank ("S"/"A"/"B"/"SS")
-//
-// 策略：
-//   1. S/SS 直接用 wiki 確認的 baseId hardcode（wiki_s_base_ids / wiki_ss_base_ids）
-//   2. A/B 仍從 MobHuntOrder 取（Type=2=A, Type=1=B）
-async function fetchHuntTargets() {
-  // 1. MobHuntTarget CSV：targetId → baseId
-  const targetCsv = await fetchText(`${CN_BASE}/MobHuntTarget.csv`, "MobHuntTarget.csv");
-  const targetMap = new Map();
-  for (const line of targetCsv.split("\n").slice(3)) {
-    const f = parseCSVLine(line.trim());
-    if (f.length < 2) continue;
-    const rowId = parseInt(f[0]);
-    const baseId = parseInt(f[1]);
-    if (!isNaN(rowId) && !isNaN(baseId) && baseId > 0) targetMap.set(rowId, baseId);
-  }
-
-  // 2. XIVAPI MobHuntOrder：抓全部，只取 A/B（S/SS 用 wiki hardcode）
-  const map = new Map(); // baseId → rank
-  let after = 0;
-  while (true) {
-    const url = `${XIVAPI}/MobHuntOrder?fields=Type,Target&limit=500&after=${after}`;
-    const json = await fetchJson(url, `MobHuntOrder@${after}`);
-    const rows = json.rows || [];
-    for (const r of rows) {
-      const type = r.fields?.Type ?? -1;
-      const targetId = r.fields?.Target?.value;
-      if (targetId == null) continue;
-
-      let rank = null;
-      if (type === 2) rank = "A";
-      else if (type === 1) rank = "B";
-      // type=3/0: S rank 改用 wiki hardcode，這裡略過
-
-      if (!rank) continue;
-      const baseId = targetMap.get(targetId);
-      if (baseId == null) continue;
-      if (!map.has(baseId)) map.set(baseId, rank);
-    }
-    if (rows.length < 500) break;
-    after = rows[rows.length - 1].row_id;
-  }
-
-  // 3. 套用 wiki S/SS
-  for (const baseId of WIKI_S_BASE_IDS) map.set(baseId, "S");
-  for (const baseId of WIKI_SS_BASE_IDS) map.set(baseId, "SS");
-
-  const s = [...map.values()].filter(v => v === "S").length;
-  const ss = [...map.values()].filter(v => v === "SS").length;
-  const a = [...map.values()].filter(v => v === "A").length;
-  const b = [...map.values()].filter(v => v === "B").length;
-  console.log(`  HuntTargets 共 ${map.size} 筆（S=${s} SS=${ss} A=${a} B=${b}）`);
-  return map;
-}
-
 // ---------- 主程式 ----------
 
 async function main() {
@@ -242,7 +150,7 @@ async function main() {
       fetchJson(`${TC_BASE}/drop-sources.json`, "drop-sources.json"),
       fetchCnBNpcIds(),
       fetchMobs(),
-      fetchHuntTargets(),
+      loadHuntMarks().then((h) => h.rankOf),
     ]);
   console.log(`\n  monsters(Teamcraft) 共 ${Object.keys(tcMonsters).length} 筆`);
   console.log(`  drop-sources 共 ${Object.keys(tcDrops).length} 筆`);

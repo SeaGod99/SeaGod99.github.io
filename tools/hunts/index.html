@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 狩獵目標 — S、A、B 級精英在每張地圖的出現點，以及輸入一個名字就找出整張怪物通緝令的目標、地圖與座標">
+  <title>狩獵目標 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- 頁尾定義在 common.css，必須排在下面的 <style> 之前（它有 body／html 的全域規則） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    .wrap { max-width: var(--w-wide); margin: 0 auto; padding: 0.4rem 1.5rem 2.5rem; }
+    [hidden] { display: none !important; }
+    mark { background: var(--gold-dim); color: var(--gold-light); border-radius: 3px; padding: 0 2px; }
+
+    .h-tabs { display: flex; gap: 0.4rem; border-bottom: 1px solid var(--border); margin-bottom: 1.1rem; }
+    .h-tabs button {
+      font: inherit; font-size: 0.9rem; min-height: 44px; padding: 0.4rem 1rem; background: none; color: var(--text-dim);
+      border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; transition: color var(--transition), border-color var(--transition);
+    }
+    .h-tabs button:hover { color: var(--text); }
+    .h-tabs button[aria-selected="true"] { color: var(--gold-light); border-bottom-color: var(--gold); font-weight: 600; }
+    .h-tabs b { font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+
+    .h-search { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.6rem; }
+    .h-search input, .h-search select {
+      font: inherit; font-size: 0.85rem; min-height: 44px; padding: 0.4rem 0.8rem; background: var(--bg-card); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+    .h-search input { flex: 1 1 16rem; max-width: 28rem; min-width: 0; }
+    .h-search select { max-width: 100%; }
+    .h-empty { color: var(--text-dim); font-size: 0.85rem; padding: 1.2rem 0; line-height: 1.8; }
+
+    /* ── 階級 ── 字母本身就是標示，顏色只是輔助 */
+    .h-rk { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 0.3em; border-radius: 4px; font-size: 0.72rem; line-height: 1; border: 1px solid currentColor; }
+    .h-rk.S, .h-rk.SS { color: var(--orange); } .h-rk.A { color: var(--purple); } .h-rk.B { color: var(--blue); }
+
+    .h-gname { font-size: 0.95rem; font-weight: 700; margin: 1.3rem 0 0.6rem; }
+    .h-gname span { font-size: 0.74rem; font-weight: 400; color: var(--text-muted); margin-left: 0.3rem; }
+    .h-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.6rem; }
+    .h-tile {
+      display: flex; flex-direction: column; gap: 0.3rem; padding: 0.7rem 0.85rem; background: var(--bg-card); color: var(--text); text-decoration: none;
+      border: 1px solid var(--border); border-radius: var(--radius-md); transition: border-color var(--transition), background var(--transition);
+    }
+    .h-tile:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+    .h-tname { font-size: 0.9rem; font-weight: 600; }
+    .h-tm { font-size: 0.78rem; color: var(--text-dim); line-height: 1.6; }
+
+    /* ── 一張圖 ── */
+    .h-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
+    .h-back { color: var(--text-dim); text-decoration: none; font-size: 0.8rem; display: inline-flex; align-items: center; min-height: 44px; }
+    .h-back:hover { color: var(--gold); }
+    .h-title { font-size: 1.25rem; font-weight: 700; color: var(--gold-light); outline: none; }
+    .h-step { margin-left: auto; display: inline-flex; gap: 0.5rem; }
+    .h-step button { width: 44px; height: 44px; font: inherit; font-size: 1.1rem; background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+    .h-step button:hover:not(:disabled) { border-color: var(--border-hover); color: var(--text); }
+    .h-step button:disabled { opacity: 0.35; cursor: default; }
+    .h-ranks, .h-mine { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 1rem; }
+    .h-chip, .h-btn {
+      font: inherit; font-size: 0.8rem; min-height: 40px; padding: 0.35rem 0.75rem; background: var(--bg-card); color: var(--text-dim);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; text-align: left; transition: border-color var(--transition), color var(--transition);
+    }
+    .h-chip:hover, .h-btn:hover:not(:disabled) { border-color: var(--border-hover); color: var(--text); }
+    .h-chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); }
+    .h-btn { flex: none; font-size: 0.76rem; min-height: 36px; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
+    .h-btn:disabled { opacity: 0.55; cursor: default; }
+    .h-ss { font-size: 0.78rem; color: var(--text-dim); }
+
+    .h-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1.4rem; align-items: start; }
+    /* top 58px＝全站固定頂列 46px＋留白（知識庫 §2.6）；地圖是正方形，矮視窗要縮到整張看得到 */
+    .h-mapcol { position: sticky; top: 58px; }
+    .h-canvas { position: relative; width: 100%; max-width: calc(100vh - 74px); aspect-ratio: 1; margin: 0 auto; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-surface); }
+    .h-canvas img { display: block; width: 100%; height: 100%; user-select: none; }
+    .h-canvas.noimg::before { content: "這張圖沒有底圖"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: 0.85rem; }
+    .h-pins { position: absolute; inset: 0; }
+    /* 底圖兩種主題都一樣，所以釘子用固定的亮色底配深色字（同地圖待辦） */
+    .h-pin {
+      position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px;
+      font: 700 11px/1 var(--font-sans); font-variant-numeric: tabular-nums; color: #10141c; background: #ffd75e; border: 2px solid #10141c; box-shadow: 0 1px 4px rgba(0,0,0,0.5); cursor: pointer;
+    }
+    .h-pin:hover, .h-pin.hot { z-index: 5; border-color: #fff; transform: translate(-50%, -50%) scale(1.4); }
+    .h-pin.seen { background: #8a8f99; opacity: 0.55; text-decoration: line-through; }
+    .h-pin.seen.hot { opacity: 1; }
+
+    .h-phead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border); font-size: 0.8rem; color: var(--text-dim); }
+    .h-phead h3 { font-size: 0.95rem; color: var(--text); }
+    .h-phead span { font-variant-numeric: tabular-nums; }
+    .h-phead .h-btn { margin-left: auto; }
+    .h-phead a { color: var(--blue); text-decoration: none; display: inline-flex; align-items: center; min-height: 36px; }
+    .h-phead a:hover { text-decoration: underline; }
+    .h-pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); column-gap: 1.2rem; }
+    .h-pt, .h-tg { display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid var(--border); }
+    .h-pt:hover, .h-tg:hover { background: var(--bg-card-hover); }
+    .h-pt label, .h-tg label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; min-height: 46px; padding: 0.35rem 0; cursor: pointer; }
+    .h-pt input, .h-tg input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .h-no { min-width: 1.6em; text-align: right; font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+    .h-xy { font-size: 0.82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .h-only { font-size: 0.72rem; color: var(--text-muted); }
+    .h-pt.seen label > span, .h-tg.seen .h-tn { text-decoration: line-through; color: var(--text-muted); }
+
+    /* ── 通緝令 ── */
+    .h-hit { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+    .h-hit > div { flex: 1; min-width: 0; }
+    .h-bname { display: block; font-size: 0.76rem; color: var(--text-dim); }
+    .h-names { font-size: 0.85rem; line-height: 1.7; }
+    .h-more { font-size: 0.78rem; color: var(--text-dim); padding: 0.6rem 0; }
+    .h-picks { margin-top: 1.6rem; }
+    .h-mine { margin: 0.7rem 0 0; }
+    .h-sec { margin-top: 1.2rem; }
+    .h-sec h4 { font-size: 0.95rem; color: var(--gold-light); padding-bottom: 0.25rem; border-bottom: 2px solid var(--gold-dim); }
+    .h-tn { font-size: 0.86rem; font-weight: 600; }
+    .h-x { font-size: 0.8rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .h-meta { display: block; font-size: 0.76rem; color: var(--text-dim); line-height: 1.6; }
+    .h-acts { display: inline-flex; gap: 0.5rem; }
+    .h-co { font-variant-numeric: tabular-nums; }
+    .h-no-at { font-size: 0.76rem; color: var(--text-muted); }
+
+    .note { font-size: 0.75rem; color: var(--text-muted); line-height: 1.85; margin-top: 2rem; max-width: 60rem; }
+    .note b { color: var(--text-dim); font-weight: 600; }
+    .note a { color: var(--blue); }
+
+    @media (max-width: 900px) {
+      .h-cols { grid-template-columns: minmax(0, 1fr); }
+      .h-mapcol { position: static; }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding-left: 1rem; padding-right: 1rem; }
+      .h-tiles, .h-pts { grid-template-columns: minmax(0, 1fr); }
+      .h-pin { min-width: 20px; height: 20px; font-size: 10px; padding: 0 2px; border-width: 1.5px; }
+      .h-tg { flex-wrap: wrap; }
+      .h-tg label { flex-basis: 100%; }
+      .h-tg > .h-btn, .h-acts, .h-no-at { margin: 0 0 0.6rem 2rem; }
+    }
+    @media (pointer: coarse) { .h-chip, .h-btn, .h-phead a { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/patch-gate.js"></script>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F3AF; 狩獵目標</h1>
+  <p class="tool-subtitle">S、A、B 級精英的出現點，與怪物通緝令的目標在哪裡</p>
+  <div class="header-divider"></div>
+</div>
+
+<div class="wrap">
+  <div id="hunts"><p class="h-empty">載入資料中…</p></div>
+  <p class="note">
+    <b>出現點</b>是玩家收集的，不是官方資料；同一個階級每次會出現在其中一點。編號只是把相鄰的點排在一起，不是遊戲裡的編號。S 級的觸發條件遊戲資料裡沒有，這裡不列。<br>
+    <b>通緝令</b>的組合取自遊戲資料。一般怪的座標是那張圖上其中一處，不是唯一的位置。同一種通緝令一次只能接一張，加入新的會換掉原本那張。
+  </p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://xivapi.com" target="_blank" rel="noopener">XIVAPI</a>、<a href="https://ffxivteamcraft.com" target="_blank" rel="noopener">Teamcraft</a>、<a href="https://github.com/imaginary-png/HuntHelper" target="_blank" rel="noopener">HuntHelper</a>（出現點，<a href="LICENSE-HuntHelper.txt">MIT 授權</a>）</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script type="module">
+import { initMapModal, openMapModal } from '../../assets/js/map-modal.js';
+import { mountHunts } from './hunts.js';
+
+const get = (f) => fetch('../../data/' + f + '.json').then((r) => { if (!r.ok) throw new Error(f + ' HTTP ' + r.status); return r.json(); });
+const host = document.getElementById('hunts');
+Promise.all([get('hunts'), get('maps'), PatchGate.loadGamePatch('../../data/_meta.json')]).then(([db, mp, gp]) => {
+  const maps = mp.data.filter((m) => PatchGate.released(m.patch, gp));
+  initMapModal({ mapsData: maps, base: '../..' });
+  const page = mountHunts(host, { db, maps, openMap: openMapModal });
+  const keys = [
+    { keys: 's', label: '搜尋', run: page.search },
+    { keys: '[', label: '上一張地圖', run: () => page.step(-1) },
+    { keys: ']', label: '下一張地圖', run: () => page.step(1) },
+  ];
+  if (window.SGT_SHORTCUTS) window.SGT_SHORTCUTS.register(keys);
+  else (window.SGT_SHORTCUTS_PENDING = window.SGT_SHORTCUTS_PENDING || []).push(keys);
+}).catch((e) => {
+  host.innerHTML = '<p class="h-empty">載入失敗：' + String(e.message).replace(/</g, '&lt;') + '。重新整理再試一次。</p>';
+});
+</script>
+</body>
+</html>

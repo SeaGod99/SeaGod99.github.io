@@ -79,10 +79,13 @@ export const xiv = {
         const url = `${BASE}/${name}?limit=${limit}&fields=${enc(fields)}` + (after != null ? `&after=${after}` : "");
         const d = await getJson(url);
         if (!d.rows?.length) break;
-        for (const r of d.rows) out.push({ id: r.row_id, f: r.fields });
+        for (const r of d.rows) out.push({ id: r.row_id, ...(r.subrow_id != null ? { sub: r.subrow_id } : {}), f: r.fields });
         if (label) process.stdout.write(`\r${label}${out.length}`);
         if (out.length >= max || d.rows.length < limit) break;
-        after = d.rows[d.rows.length - 1].row_id;
+        /* 一列有好幾個子列的表（MobHuntOrder…）游標要帶子列號：只給 row_id 的話，
+           剛好切在中間那一列剩下的子列會整批跳過，而且不報錯（2026-12-26）。 */
+        const last = d.rows[d.rows.length - 1];
+        after = last.subrow_id != null ? `${last.row_id}:${last.subrow_id}` : last.row_id;
       }
       if (label) process.stdout.write("\n");
       return out;

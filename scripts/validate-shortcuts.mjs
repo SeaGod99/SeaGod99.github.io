@@ -334,6 +334,10 @@ const press = (key, target) => {
   push('索引：地圖待辦帶 qs，每筆 ?m= 是那張圖的官方地名、不重複，排在大類別區之前', SI.types[tIdx('地圖待辦')]?.qs === true && zRows.length >= 70 &&
     zRows.every((r) => [...P(r[2]).keys()].join() === 'm' && mapName.get(+P(r[2]).get('m')) === r[0]) &&
     new Set(zRows.map((r) => r[0])).size === zRows.length && tIdx('地圖待辦') < tIdx('成就'), zRows.length + ' 張');
+  /* 狩獵目標：?m=<mapId>&r=<階級>，跟 hunts.json 逐隻相同 */
+  const HZ = JSON.parse(readFileSync(join(ROOT, 'data/hunts.json'), 'utf8')).data;
+  const want = HZ.flatMap((z) => z.marks.map(([n, r]) => n + '|m=' + z.m + '&r=' + r)), got = rowsOf('狩獵目標').map((r) => r[0] + '|' + r[2]);
+  push('索引：狩獵目標帶 qs，每隻都連到牠那張圖、牠那個階級', SI.types[tIdx('狩獵目標')]?.qs === true && want.length === got.length && want.every((x) => got.includes(x)) && tIdx('狩獵目標') < tIdx('成就'), got.length + ' 隻');
   /* 無人島動物：每一筆的參數只有 t=an 與 an=<顯示名>，43 隻都收、別名＝island-animals.json 的 aliases（舊名） */
   const IA = JSON.parse(readFileSync(join(ROOT, 'data/island-animals.json'), 'utf8')).data;
   const iaRows = rowsOf('無人島動物');

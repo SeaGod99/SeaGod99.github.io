@@ -567,6 +567,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 `monsters.json` 每筆 `{id, baseId, name, nameEn, nameJa, huntRank, positions[], drops[], nameSource, patch}`：
 
+- `huntRank`＝狩獵階級 `"SS"｜"S"｜"A"｜"B"` 或 null，來自遊戲的 `NotoriousMonster.Rank`（**不是**從通緝令推的，知識庫 §4.112）。
 - `baseId`＝**BNpcName 的 row id**（歷史命名，不是 BNpcBase；知識庫 §4.110），每筆都有，查名字用它。
 - `id`＝同一個值，但只有「有座標或掉落資料」的怪才有，其餘 null。
 - `positions[]`：`{mapId, mapName, level, x, y, z}`，另可能帶 `hp`；只在 FATE 裡出現的點帶 `fate`。
@@ -1271,6 +1272,24 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 **`mats` 可能是空陣列**——那一階段不用交東西（乙太轉輪只有第 1 階段、外牆第 3 部位以後也只有第 1 階段，共 592 個空階段）；前端要濾掉，不然會印出空表格、階段數也會算錯。
 **`parts`**（2026-11-23 起，只有多部位的成品才有）：`parts[part-1]`＝台服部位名，取自客戶端 `CompanyCraftPart.CompanyCraftType`。外牆(一體型) 57 件：8 個部位的是外牆／房頂／房門／窗戶／院牆／門牌／房頂裝飾／外牆裝飾，6 個部位的是前六個。單一部位的成品不帶（部位名＝類型名）。
 前端：`/tools/fc-workshop/`（全部 162 件）與潛水艇頁的「🔨 建造材料」（只有潛水艇／飛空艇部件）。
+
+### 2.31 hunts（狩獵目標，2026-12-26）
+
+`node scripts/build-hunts.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/hunts.json`：
+
+```json
+{
+  "schema": "hunts", "count": 47,
+  "data":    [{ "m": 15, "marks": [["護土精靈", "S"], ["花林女郎", "B"]], "ss": "克爾", "pts": [[16.55, 7.9, 7]] }],
+  "bills":   [{ "id": 0, "n": "怪物通緝令", "w": 1, "o": [[[0, 3], [1, 3]]] }],
+  "targets": [{ "n": "伐木巨人", "m": 53, "p": "巨石丘", "x": 14.3, "y": 26.5, "f": "FATE 名", "r": "B" }]
+}
+```
+
+- `data[]` 一張圖一筆。`pts`＝`[x, y, 旗標]`，旗標是哪些階級會出現在這點：`S 4｜A 2｜B 1`（7＝都會）。順序是把相鄰的點排在一起，畫面上的編號＝順序＋1。`ss` 只有漆黑以後的圖有。
+- `bills[]` 一種通緝令一筆，`w`＝每週。`o[i]`＝那種的第 i 張，內容是 `[targets 的索引, 隻數]`。
+- `targets[]`：`x`／`y` 沒有就是沒有座標資料；`f`＝要在這個 FATE 裡打；`r`＝精英（出現點看 `data[]`，不給單一座標）。
+- 出現點來自 HuntHelper（MIT）。**重建怪物庫後要重跑這支**（一般怪的座標取自 `monsters.json`）。
 
 ## 3. 前端載入慣例
 

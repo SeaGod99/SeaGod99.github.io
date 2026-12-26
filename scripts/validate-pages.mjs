@@ -78,6 +78,7 @@ function pages() {
     list.unshift({ name: "首頁", path: "/" });
     // 主要內容在網址參數後面的頁，另外多驗那個狀態（不帶參數只看得到清單）
     list.push({ name: "地圖待辦（一張圖）", path: "/tools/zone/?m=18" });
+    list.push({ name: "狩獵目標（一張圖）", path: "/tools/hunts/?m=15" }, { name: "狩獵目標（通緝令）", path: "/tools/hunts/?t=bill" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
     void nav;
     return list;
@@ -190,7 +191,9 @@ const PROBE = `(() => {
     /* 中心點被別的東西蓋住時，先把它捲到畫面正中央再量一次（2026-10-03）。
        被 sticky 頁首蓋住只是「量測當下的捲動位置」，不是缺陷——捲過去之後還被蓋住的才報。
        instant：頁面若設了 scroll-behavior: smooth，量的時候還沒捲到。量完捲回原位，不影響後面的元素。 */
-    if (!isSelf(self)) {
+    /* 中心點看得到、但上下被視窗邊緣切掉的也一樣要先捲進來（2026-12-26）：探點落在視窗外會被當成「太小」 */
+    const mid = r.top + r.height / 2;
+    if (!isSelf(self) || mid < 20 || mid > innerHeight - 20) {
       const y0 = scrollY, x0 = scrollX;
       el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       rr = el.getBoundingClientRect();

@@ -710,8 +710,8 @@ body.mx-mapmode #ct-pagination { display: none !important; }
   text-align: center;
   margin-top: 48px;
 }
-.footer-text { font-size: 13px; color: var(--text-muted); }
-.footer-text a { color: var(--text-secondary); transition: var(--transition); }
+.footer-text { font-size: 13px; line-height: 2; color: var(--text-muted); }
+.footer-text a { color: var(--text-secondary); transition: var(--transition); padding: 5px 0; }  /* 17px 高點不準，內距補到 27px；維持 inline——改 inline-block 會讓「、」跑到行首 */
 .footer-text a:hover { color: var(--gold); }
 
 /* ── Responsive（外框；格線欄數由各頁自訂）──────────────────────── */

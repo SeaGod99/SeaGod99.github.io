@@ -468,6 +468,14 @@
       "source": "xivapi RelicNote/MonsterNoteTarget/Leve/Fate + teamcraft fates.json + monsters(baseId) + tw-locales + twPlaces"
     },
     {
+      "name": "狩獵目標",
+      "file": "hunts.json",
+      "count": 47,
+      "updated": "2026-12-26",
+      "desc": "47 張野外地圖的 S／A／B 級精英（201 隻）與出現點，22 種怪物通緝令共 316 張的目標組合、地點與座標",
+      "source": "xivapi NotoriousMonster/MobHuntOrder + 台服客戶端名稱 + HuntHelper（出現點，MIT）+ monsters + teamcraft fates.json"
+    },
+    {
       "schema": "seasonal-shop",
       "file": "seasonal-shop.json",
       "name": "季節活動商店（報酬管理人＋活動貨幣）",
@@ -482,7 +490,7 @@
       "name": "全站搜尋索引（命令面板用）",
       "source": "各收藏／工具資料檔；key 為該頁 keyOf",
       "status": "used",
-      "count": 15991,
+      "count": 16192,
       "updated": "2026-12-26"
     },
     {

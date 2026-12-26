@@ -57,6 +57,7 @@
 | 🏪 NPC 商店目錄 | `/tools/npc-shops/` | 我人在這張圖，附近有哪些店、賣什麼、多少錢；97 張地圖、556 位 NPC 附座標；賣的收藏品標出你有沒有 |
 | 👘 幻化配裝圖鑑 | `/tools/glamour/` | 精選配裝＋Mirapri 社群投稿＋官方套裝圖鑑，裝備來源、染色與收藏追蹤 |
 | 📖 文書跑圖 | `/tools/relic-note/` | 製作 50 級光武要填的九本文書——每本 19 個討伐目標的地名、座標與進度 |
+| 🎯 狩獵目標 | `/tools/hunts/` | 47 張地圖的 S／A／B 級精英出現點，標在底圖上、可逐點標看過了；打一個名字就找出整張怪物通緝令，把目標依地圖排好附座標（出現點來自 [HuntHelper](https://github.com/imaginary-png/HuntHelper)，MIT） |
 | 🤝 部族聲望試算 | `/tools/beast-tribes/` | 各階門檻與每個任務給多少聲望，算出到目標階級最少還要幾天；19 個部族 |
 | 🏗️ 部隊工房建造材料 | `/tools/fc-workshop/` | 房屋外牆、乙太轉輪、潛水艇與飛空艇部件——每個部位、每個階段要交哪些素材，可用素材名反查 |
 | 🛡️ 配裝規劃器 | [gearing.ffsusu.com](https://gearing.ffsusu.com/) | 外部連結，全職業配裝規劃 |

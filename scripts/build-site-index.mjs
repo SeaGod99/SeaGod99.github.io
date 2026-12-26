@@ -231,6 +231,17 @@ async function main() {
       report.push(`地圖待辦 ${seen.size}`);
     }
 
+    /* 狩獵目標（2026-12-26）：每隻精英連到牠那張圖、只看牠那個階級的出現點 */
+    {
+      const { data: hz } = JSON.parse(await readFile(join(DATA, "hunts.json"), "utf8"));
+      ti = types.length;
+      types.push({ label: "狩獵目標", path: "tools/hunts/", qs: true });
+      let n = 0;
+      for (const z of hz) for (const [name, r] of z.marks) { rows.push([name, ti, qs({ m: z.m, r })]); n++; }
+      if (n < 190) { console.error(`✗ 狩獵目標只收到 ${n} 隻，資料可能壞了`); process.exit(1); }
+      report.push(`狩獵目標 ${n}`);
+    }
+
     /* 無人島動物（2026-12-14，第八輪 ②）：12-13 起動物可以 ⭐ 追蹤、有出現提醒，但打「黃金背魔鳥」搜不到。
        深連結＝無人島頁的 ?t=an&an=<動物名>（「現在能做什麼」連過去也是這條；那頁把名字填進搜尋框，
        名稱完全相同的排第一）。名字取台服客戶端 BNpcName（build-island.mjs），社群舊名放第 4 欄當別名——
