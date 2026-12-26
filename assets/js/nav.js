@@ -15,94 +15,107 @@
 
   // 工具清單（對應首頁卡片）。ext:true = 外部連結。
   var TOOLS = [
-    // 日常工具（c:'daily'）
-    { e: '⏱️', n: '現在能做什麼', p: 'tools/now/', c: 'daily', k: 'now todo 現在 時間窗 限時 目標魚 追蹤節點 探索筆記 倒數 開窗 重置 每日重置 每週重置 例行 清單 checklist reset' },
-    { e: '🪟', n: '浮動小窗', p: 'tools/overlay/', c: 'daily', k: 'overlay pip widget 小窗 懸浮 置頂 最上層 艾歐澤亞時間 時鐘 ET 倒數 天氣 鬧鐘 重置' },
-    { e: '🧭', n: '地圖待辦', p: 'tools/zone/', c: 'daily', k: 'zone map todo 地圖 區域 待辦 還缺 跑圖 風脈泉 探索筆記 討伐筆記 幻卡對戰 採集 釣魚 清單 checklist' },
-    { e: '⛅', n: '艾歐澤亞天氣預報', p: 'tools/weather/', c: 'daily', k: 'weather tianqi 天氣 預報 天氣鏈' },
-    { e: '📖', n: '天書奇談計算器', p: 'tools/wondrous-tails/', c: 'daily', k: 'wondrous tails 天書 奇談 連線 故事線 印花 重新貼 奇想點' },
-    { e: '🎰', n: '仙人微彩計算機', p: 'tools/cactpot/', c: 'daily', k: 'cactpot 仙人 微彩 金碟' },
-    { e: '⛏️', n: '限時採集節點查詢', p: 'tools/gathering/', c: 'daily', k: 'gathering 採集 傳說 稀有 節點' },
-    { e: '⛏️', n: '採集點加成查詢', p: 'tools/gathering-bonus/', c: 'daily', k: 'gathering bonus 採集 加成 獲得力 鑑別力 GP 門檻 額外獎勵 採掘師 園藝師' },
-    { e: '🌬️', n: '風脈泉追蹤器', p: 'tools/aether-currents/', c: 'daily', k: 'aether currents 風脈泉 風脈' },
-    { e: '🦊', n: '幻巧拼圖助手', p: 'tools/faux-hollows/', c: 'daily', k: 'faux hollows 幻巧戰 幻巧葉 狐狸 宗長 雙劍' },
-    { e: '👗', n: '時尚品鑑推薦', p: 'tools/fashion-report/', c: 'daily', k: 'fashion report 時尚 品鑑 染色' },
-    { e: '👘', n: '幻化配裝圖鑑', p: 'tools/glamour/', c: 'daily', k: 'glamour 幻化 配裝 mirapri 套裝' },
-    { e: '📸', n: '穿搭卡產生器', p: 'tools/outfit-card/', c: 'daily', k: 'outfit card glamour screenshot 穿搭 幻化 截圖 圖卡 分享 裝備清單 染色 巴哈 discord 拍照' },
-    { e: '👯', n: '同外觀查詢', p: 'tools/look-alikes/', c: 'daily', k: 'look alike shared model 同模型 同外觀 同款 替身 一模一樣 幻化 投影 武器 防具 裝備 染色 配色' },
-    { e: '🔎', n: '裝備查詢與比較', p: 'tools/gear-finder/', c: 'daily', k: 'gear equipment compare 裝備 比較 品級 屬性 暴擊 信念 直擊 武器 防具 飾品 ilvl' },
-    { e: '🧥', n: 'NPC 服裝查詢', p: 'tools/npc-outfits/', c: 'daily', k: 'npc outfit clothes 服裝 衣服 穿什麼 同款 塔塔露 桑克瑞德 幻化 裝備 角色' },
-    { e: '🪑', n: '傢俱圖鑑', p: 'tools/furniture/', c: 'daily', k: 'furniture housing 家具 傢俱 庭具 房屋 裝潢 壁紙 地板 外牆 屋頂 水族箱 觀賞魚 染色' },
-    { e: '📦', n: '箱子內容查詢', p: 'tools/containers/', c: 'daily', k: 'container coffer treasure 寶箱 藏寶圖 開箱 上鎖的寶箱 幻卡包 裝備箱 配給貨箱 碎晶 掉落' },
-    { e: '📜', n: '任務查詢', p: 'tools/quest-finder/', c: 'daily', k: 'quest 任務 支線 接取 在哪接 npc 座標 前置 報酬 find' },
-    { e: '🆕', n: '改版內容一覽', p: 'tools/patch-contents/', c: 'daily', k: 'patch notes version 版本 改版 更新 新增 新內容 7.3 7.25 新坐騎 新裝備' },
-    { e: '🗝️', n: '系統解鎖索引', p: 'tools/unlock-index/', c: 'daily', k: 'unlock 解鎖 開放 前置 任務 行會 職業 轉職 靈魂水晶 quest guild job class 怎麼開 開不了' },
-    { e: '🎰', n: '金碟獎品價目表', p: 'tools/gold-saucer/', c: 'daily', k: 'gold saucer mgp 金碟 獎品 價目 兌換 金碟幣 金碟聲譽 仙人微彩 幻卡 缺口 預算' },
-    { e: '🔤', n: '名稱翻譯', p: 'tools/name-translator/', c: 'daily', k: 'translate 翻譯 物品名 副本名 地名 怪物名 任務名 英文 日文 簡中 繁中 對照 name 查名字 攻略' },
+    // 每天・每週（c:'today'）
+    { e: '⏱️', n: '現在能做什麼', p: 'tools/now/', c: 'today', k: 'now todo 現在 時間窗 限時 目標魚 追蹤節點 探索筆記 倒數 開窗 重置 每日重置 每週重置 例行 清單 checklist reset' },
+    { e: '🎲', n: '隨機任務查詢', p: 'tools/roulettes/', c: 'today', k: 'duty roulette 隨機任務 日隨 練級 拾級迷宮 高難度 討伐 團隊任務 大型任務 指導者 解鎖 神典石 詩學' },
+    { e: '🤝', n: '部族聲望試算', p: 'tools/beast-tribes/', c: 'today', k: 'beast tribe 部族 蠻族 聲望 每日任務 階級 誓約 盟友 幣' },
+    { e: '📖', n: '天書奇談計算器', p: 'tools/wondrous-tails/', c: 'today', k: 'wondrous tails 天書 奇談 連線 故事線 印花 重新貼 奇想點' },
+    { e: '🎰', n: '仙人微彩計算機', p: 'tools/cactpot/', c: 'today', k: 'cactpot 仙人 微彩 金碟' },
+    { e: '🦊', n: '幻巧拼圖助手', p: 'tools/faux-hollows/', c: 'today', k: 'faux hollows 幻巧戰 幻巧葉 狐狸 宗長 雙劍' },
+    { e: '👗', n: '時尚品鑑推薦', p: 'tools/fashion-report/', c: 'today', k: 'fashion report 時尚 品鑑 染色' },
+    { e: '⛅', n: '艾歐澤亞天氣預報', p: 'tools/weather/', c: 'today', k: 'weather tianqi 天氣 預報 天氣鏈' },
+    { e: '🧭', n: '地圖待辦', p: 'tools/zone/', c: 'today', k: 'zone map todo 地圖 區域 待辦 還缺 跑圖 風脈泉 探索筆記 討伐筆記 幻卡對戰 採集 釣魚 清單 checklist' },
+    { e: '🪟', n: '浮動小窗', p: 'tools/overlay/', c: 'today', k: 'overlay pip widget 小窗 懸浮 置頂 最上層 艾歐澤亞時間 時鐘 ET 倒數 天氣 鬧鐘 重置' },
+    // 主線・任務（c:'quest'）
+    { e: '🗺️', n: '主線進度', p: 'tools/msq/', c: 'quest', k: 'msq main scenario 主線 劇情 進度 還剩幾個 章節' },
+    { e: '🔵', n: '藍色任務清單', p: 'tools/blue-quests/', c: 'quest', k: 'blue quest unlock 藍色任務 藍任 驚嘆號 解鎖 支線 前置 副本 風脈泉 部族 職能任務' },
+    { e: '⚔️', n: '戰鬥職業任務', p: 'tools/job-quests/', c: 'quest', k: 'job quest role quest 職業任務 職能任務 技能 沒學到 騎士 白魔道士 青魔道士 行會 等級' },
+    { e: '🗝️', n: '系統解鎖索引', p: 'tools/unlock-index/', c: 'quest', k: 'unlock 解鎖 開放 前置 任務 行會 職業 轉職 靈魂水晶 quest guild job class 怎麼開 開不了' },
+    { e: '📜', n: '任務查詢', p: 'tools/quest-finder/', c: 'quest', k: 'quest 任務 支線 接取 在哪接 npc 座標 前置 報酬 find' },
+    { e: '🌬️', n: '風脈泉追蹤器', p: 'tools/aether-currents/', c: 'quest', k: 'aether currents 風脈泉 風脈' },
+    { e: '📍', n: '小地名與傳送點查詢', p: 'tools/places/', c: 'quest', k: 'map place aetheryte coord 地圖 地名 座標 傳送 水晶 以太之光 乙太之光 修理 傳喚鈴 市場佈告板 在哪' },
+    { e: '🆕', n: '改版內容一覽', p: 'tools/patch-contents/', c: 'quest', k: 'patch notes version 版本 改版 更新 新增 新內容 7.3 7.25 新坐騎 新裝備' },
+    // 副本・戰鬥（c:'battle'）
+    { e: '⚔️', n: '副本圖鑑', p: 'tools/duty-codex/', c: 'battle', k: 'duty dungeon raid trial 副本 迷宮挑戰 討伐殲滅戰 大型任務 零式 極 絕 深層迷宮 時限 同步 解鎖' },
+    { e: '🧍', n: '一個人能打的副本', p: 'tools/solo-duties/', c: 'battle', k: 'solo duty support trust 單人 自己打 一個人 NPC 劇情輔助器 親信戰友 冒險者分隊 主線 副本 迷宮 討伐戰 找真人' },
     { e: '🎯', n: '狩獵目標', p: 'tools/hunts/', c: 'battle', k: 'hunt 狩獵 怪物狩獵 精英 S級 A級 B級 SS 出現點 刷新點 怪物通緝令 通緝令 危險標的 mob hunt mark bill 座標' },
     { e: '☄️', n: 'FATE 查詢', p: 'tools/fates/', c: 'battle', k: 'fate 危命任務 F.A.T.E. 練級 魂晶 優雷卡 博茲雅 新月島 惡名 頭目 座標' },
-    { e: '📍', n: '小地名與傳送點查詢', p: 'tools/places/', c: 'daily', k: 'map place aetheryte coord 地圖 地名 座標 傳送 水晶 以太之光 乙太之光 修理 傳喚鈴 市場佈告板 在哪' },
     { e: '📘', n: '技能辭典', p: 'tools/action-codex/', c: 'battle', k: 'action codex 技能 辭典 特性 狀態 說明 威力 buff debuff' },
     { e: '⌨️', n: '快速鍵規劃', p: 'tools/hotbar/', c: 'battle', k: 'hotbar crossbar xhb 快速鍵 十字快速鍵 熱鍵 快捷列 技能 排列 手把 巨集 macro 換職業' },
-    { e: '📜', n: '巨集轉譯', p: 'tools/macro-translator/', c: 'daily', k: 'macro 巨集 轉譯 技能名 英文 日文 攻略 /ac 複製 貼上' },
-    { e: '⌨️', n: '文字指令辭典', p: 'tools/text-commands/', c: 'daily', k: 'text command 文字指令 文本指令 巨集 macro 聊天指令 代名詞 等待 wait 標記 表情指令 快捷' },
-    // 收藏 / 成就（c:'collect'）
+    { e: '📖', n: '文書跑圖', p: 'tools/relic-note/', c: 'battle', k: 'relic note 文書 光武 光之武器 50級 跑圖 討伐 fate 理符 火天 水天 風天 土天' },
+    { e: '🏰', n: '冒險者分隊計算機', p: 'tools/squadron/', c: 'battle', k: 'squadron 冒險者小隊 派遣 吉兆 大國防聯軍' },
+    // 裝備・配裝（c:'gear'）
+    { e: '🛡️', n: '練級裝備路線', p: 'tools/leveling-gear/', c: 'gear', k: 'leveling gear 練級 裝備 品級 ilvl 部位 換裝' },
+    { e: '🔎', n: '裝備查詢與比較', p: 'tools/gear-finder/', c: 'gear', k: 'gear equipment compare 裝備 比較 品級 屬性 暴擊 信念 直擊 武器 防具 飾品 ilvl' },
+    { e: '🪨', n: '神典石兌換計畫', p: 'tools/tome-plan/', c: 'gear', k: 'tomestone 神典石 數理 天道 詩學 週上限 450 兌換 裝備 幾週 點數' },
+    { e: '🍲', n: '料理・藥品查詢', p: 'tools/food/', c: 'gear', k: 'food medicine tincture 料理 食物 藥品 藥水 爆發藥 剛力 巧力 意力 屬性加成 暴擊 信念 直擊 HQ 經驗加成' },
+    { e: '💎', n: '禁忌鑲嵌花費試算', p: 'tools/melding/', c: 'gear', k: 'melding materia 鑲嵌 禁忌 魔晶石 成功率 期望值 花費' },
+    { e: '🛡️', n: '配裝規劃器（外部）', u: 'https://gearing.ffsusu.com/', c: 'gear', k: 'gearing 配裝 規劃', ext: true },
+    // 幻化・房屋（c:'glam'）
+    { e: '👘', n: '幻化配裝圖鑑', p: 'tools/glamour/', c: 'glam', k: 'glamour 幻化 配裝 mirapri 套裝' },
+    { e: '👯', n: '同外觀查詢', p: 'tools/look-alikes/', c: 'glam', k: 'look alike shared model 同模型 同外觀 同款 替身 一模一樣 幻化 投影 武器 防具 裝備 染色 配色' },
+    { e: '🧥', n: 'NPC 服裝查詢', p: 'tools/npc-outfits/', c: 'glam', k: 'npc outfit clothes 服裝 衣服 穿什麼 同款 塔塔露 桑克瑞德 幻化 裝備 角色' },
+    { e: '📸', n: '穿搭卡產生器', p: 'tools/outfit-card/', c: 'glam', k: 'outfit card glamour screenshot 穿搭 幻化 截圖 圖卡 分享 裝備清單 染色 巴哈 discord 拍照' },
+    { e: '🪑', n: '傢俱圖鑑', p: 'tools/furniture/', c: 'glam', k: 'furniture housing 家具 傢俱 庭具 房屋 裝潢 壁紙 地板 外牆 屋頂 水族箱 觀賞魚 染色' },
+    { e: '🐥', n: '陸行鳥染色計算', p: 'tools/chocobo-dye/', c: 'glam', k: 'chocobo dye color 陸行鳥 染色 羽毛 果實 沙果 漿果 油梨 青梅 醋栗 鳳梨 檸檬 顏色' },
+    // 收藏進度（c:'collect'）
     { e: '🐎', n: '坐騎收藏追蹤', p: 'collections/mounts/', c: 'collect', k: 'mount 坐騎 收藏' },
     { e: '🐣', n: '寵物收藏追蹤', p: 'minions/', c: 'collect', k: 'minion 寵物 收藏' },
+    { e: '🃏', n: '幻卡追蹤', p: 'collections/triple-triad/', c: 'collect', k: 'triple triad 幻卡' },
+    { e: '🏆', n: '成就追蹤', p: 'collections/achievements/', c: 'collect', k: 'achievement 成就 點數 達成條件 稱號 獎勵' },
     { e: '🎵', n: '樂譜收藏追蹤', p: 'collections/orchestrion/', c: 'collect', k: 'orchestrion 樂譜 演奏團' },
     { e: '💃', n: '表情收藏追蹤', p: 'collections/emotes/', c: 'collect', k: 'emote 表情 動作' },
     { e: '💇', n: '髮型收藏追蹤', p: 'collections/hairstyles/', c: 'collect', k: 'hairstyle 髮型 樣式書' },
     { e: '🌂', n: '時尚配飾收藏追蹤', p: 'collections/ornaments/', c: 'collect', k: 'ornament fashion accessory facewear glasses 配飾 時尚配飾 陽傘 洋傘 背包 火炬 臉部配件 眼鏡 墨鏡' },
     { e: '🦜', n: '鳥鞍收藏追蹤', p: 'collections/barding/', c: 'collect', k: 'barding 鳥鞍 陸行鳥' },
+    { e: '💙', n: '青魔法術收藏', p: 'collections/blue-magic/', c: 'collect', k: 'blue magic 青魔 法術' },
     { e: '👁️', n: '探索筆記追蹤器', p: 'collections/exploration-log/', c: 'collect', k: 'sightseeing 探索筆記 景觀' },
     { e: '🗡️', n: '討伐筆記追蹤', p: 'collections/hunting-log/', c: 'collect', k: 'hunting log 討伐筆記 怪物 monster note 經驗' },
-    { e: '💙', n: '青魔法術收藏', p: 'collections/blue-magic/', c: 'collect', k: 'blue magic 青魔 法術' },
-    { e: '🃏', n: '幻卡追蹤', p: 'collections/triple-triad/', c: 'collect', k: 'triple triad 幻卡' },
-    { e: '🏆', n: '成就追蹤', p: 'collections/achievements/', c: 'collect', k: 'achievement 成就 點數 達成條件 稱號 獎勵' },
     { e: '🤝', n: '揪團刷收藏', p: 'tools/group-farm/', c: 'collect', k: 'group farm party 揪團 一起 朋友 公會 部隊 刷 坐騎 寵物 樂譜 幻卡 還缺 進度 代碼 分享' },
-    // 戰鬥 / 副本（c:'battle'）
-    { e: '🗺️', n: '主線進度', p: 'tools/msq/', c: 'battle', k: 'msq main scenario 主線 劇情 進度 還剩幾個 章節' },
-    { e: '🔵', n: '藍色任務清單', p: 'tools/blue-quests/', c: 'battle', k: 'blue quest unlock 藍色任務 藍任 驚嘆號 解鎖 支線 前置 副本 風脈泉 部族 職能任務' },
-    { e: '⚔️', n: '戰鬥職業任務', p: 'tools/job-quests/', c: 'daily', k: 'job quest role quest 職業任務 職能任務 技能 沒學到 騎士 白魔道士 青魔道士 行會 等級' },
-    { e: '⚔️', n: '副本圖鑑', p: 'tools/duty-codex/', c: 'battle', k: 'duty dungeon raid trial 副本 迷宮挑戰 討伐殲滅戰 大型任務 零式 極 絕 深層迷宮 時限 同步 解鎖' },
-    { e: '🎲', n: '隨機任務查詢', p: 'tools/roulettes/', c: 'battle', k: 'duty roulette 隨機任務 日隨 練級 拾級迷宮 高難度 討伐 團隊任務 大型任務 指導者 解鎖 神典石 詩學' },
-    { e: '🧍', n: '一個人能打的副本', p: 'tools/solo-duties/', c: 'battle', k: 'solo duty support trust 單人 自己打 一個人 NPC 劇情輔助器 親信戰友 冒險者分隊 主線 副本 迷宮 討伐戰 找真人' },
-    { e: '🪨', n: '神典石兌換計畫', p: 'tools/tome-plan/', c: 'daily', k: 'tomestone 神典石 數理 天道 詩學 週上限 450 兌換 裝備 幾週 點數' },
-    { e: '🛥️', n: '潛水艇航點查詢', p: 'tools/submarine/', c: 'battle', k: 'submarine airship 潛水艇 飛空艇 航點 部件 探索 部隊 桶 索敵 回收 雲海' },
-    { e: '📖', n: '文書跑圖', p: 'tools/relic-note/', c: 'battle', k: 'relic note 文書 光武 光之武器 50級 跑圖 討伐 fate 理符 火天 水天 風天 土天' },
-    { e: '🤝', n: '部族聲望試算', p: 'tools/beast-tribes/', c: 'battle', k: 'beast tribe 部族 蠻族 聲望 每日任務 階級 誓約 盟友 幣' },
-    { e: '🏰', n: '冒險者分隊計算機', p: 'tools/squadron/', c: 'battle', k: 'squadron 冒險者小隊 派遣 吉兆 大國防聯軍' },
-    { e: '🛡️', n: '配裝規劃器（外部）', u: 'https://gearing.ffsusu.com/', c: 'battle', k: 'gearing 配裝 規劃', ext: true },
-    // 生活職（c:'life'）
-    { e: '📊', n: '市場查價 + 比價', p: 'tools/market/', c: 'life', k: 'market 市場 查價 universalis 比價' },
-    { e: '🏪', n: 'NPC 商店目錄', p: 'tools/npc-shops/', c: 'life', k: 'npc shop vendor 商店 雜貨 販售 目錄 這張圖有什麼店 買東西' },
-    { e: '🛡️', n: '練級裝備路線', p: 'tools/leveling-gear/', c: 'battle', k: 'leveling gear 練級 裝備 品級 ilvl 部位 換裝' },
-    { e: '📜', n: '製作理符試算', p: 'tools/leves/', c: 'life', k: 'leve levequest 理符 製作理符 委託 配額 經驗 練級' },
-    { e: '🏗️', n: '部隊工房建造材料', p: 'tools/fc-workshop/', c: 'life', k: 'fc workshop company craft 部隊 工房 建造 材料 素材 外牆 房頂 房門 窗戶 院牆 門牌 乙太轉輪 轉輪台 潛水艇 飛空艇 部件 階段' },
-    { e: '🍲', n: '料理・藥品查詢', p: 'tools/food/', c: 'life', k: 'food medicine tincture 料理 食物 藥品 藥水 爆發藥 剛力 巧力 意力 屬性加成 暴擊 信念 直擊 HQ 經驗加成' },
-    { e: '💎', n: '禁忌鑲嵌花費試算', p: 'tools/melding/', c: 'life', k: 'melding materia 鑲嵌 禁忌 魔晶石 成功率 期望值 花費' },
-    { e: '🔨', n: '製作模擬器', p: 'tools/crafting-sim/', c: 'life', k: 'crafting sim 製作 模擬 巨集 macro 循環 rotation 手法 hq' },
-    { e: '🛠️', n: '製作採集配裝計算', p: 'tools/gear-calc/', c: 'daily', k: 'gear materia 配裝 裝備 魔晶石 禁忌鑲嵌 作業精度 加工精度 獲得力 鑑別力 CP GP 料理 上限' },
-    { e: '🎖️', n: '貨幣變現排行', p: 'tools/gc-exchange/', c: 'life', k: 'gc seals 軍票 詩學 神典石 工票 紫票 橙票 狼印 戰績 雙色寶石 grand company tomestone scrip 變現' },
-    { e: '🧳', n: '雇員探險收益排行', p: 'tools/ventures/', c: 'life', k: 'retainer venture 雇員 探險 收益 識別力' },
-    { e: '🎃', n: '季節活動商店', p: 'tools/seasonal-shop/', c: 'life', k: 'seasonal event 季節 活動 報酬管理人 票據 紅蓮祭 星芒祭 萬靈節' },
-    { e: '🗺️', n: '藏寶圖採集點查詢', p: 'tools/treasure-maps/', c: 'life', k: 'treasure map 藏寶圖 挖寶' },
-    { e: '🧭', n: '挖寶排路線', p: 'tools/treasure-route/', c: 'life', k: 'treasure route 挖寶 藏寶圖 寶圖 路線 順序 組隊 八人 G17 傳送 寶物庫' },
-    { e: '🌱', n: '園藝配種計算', p: 'tools/gardening/', c: 'life', k: 'gardening 園藝 配種 種植' },
-    { e: '🐥', n: '陸行鳥染色計算', p: 'tools/chocobo-dye/', c: 'daily', k: 'chocobo dye color 陸行鳥 染色 羽毛 果實 沙果 漿果 油梨 青梅 醋栗 鳳梨 檸檬 顏色' },
-    { e: '🎣', n: '釣魚紀錄追蹤', p: 'tools/fishing/', c: 'life', k: 'fishing 釣魚 大魚' },
-    { e: '🚢', n: '出海垂釣班表（外部・魚糕）', u: 'https://fish.ffmomola.com/#/oceanFishing', c: 'life', k: 'ocean fishing 出海 垂釣', ext: true },
-    { e: '⛏️', n: '採集紀錄追蹤', p: 'tools/gathering-log/', c: 'life', k: 'gathering log 採集紀錄 手帳' },
-    { e: '📓', n: '製作筆記追蹤', p: 'tools/crafting-log/', c: 'life', k: 'crafting log 製作筆記 配方 秘笈 專研 成就 木工 鍛造 甲冑 金工 皮革 裁縫 鍊金 烹調 沒做過' },
-    { e: '🏝️', n: '無人島素材／工坊查詢', p: 'tools/island/', c: 'life', k: 'island sanctuary mji 無人島 開拓 素材 工坊 製作 採集' }
+    // 採集・釣魚（c:'gather'）
+    { e: '⛏️', n: '限時採集節點查詢', p: 'tools/gathering/', c: 'gather', k: 'gathering 採集 傳說 稀有 節點' },
+    { e: '⛏️', n: '採集紀錄追蹤', p: 'tools/gathering-log/', c: 'gather', k: 'gathering log 採集紀錄 手帳' },
+    { e: '⛏️', n: '採集點加成查詢', p: 'tools/gathering-bonus/', c: 'gather', k: 'gathering bonus 採集 加成 獲得力 鑑別力 GP 門檻 額外獎勵 採掘師 園藝師' },
+    { e: '🎣', n: '釣魚紀錄追蹤', p: 'tools/fishing/', c: 'gather', k: 'fishing 釣魚 大魚' },
+    { e: '🚢', n: '出海垂釣班表（外部・魚糕）', u: 'https://fish.ffmomola.com/#/oceanFishing', c: 'gather', k: 'ocean fishing 出海 垂釣', ext: true },
+    { e: '🗺️', n: '藏寶圖採集點查詢', p: 'tools/treasure-maps/', c: 'gather', k: 'treasure map 藏寶圖 挖寶' },
+    { e: '🧭', n: '挖寶排路線', p: 'tools/treasure-route/', c: 'gather', k: 'treasure route 挖寶 藏寶圖 寶圖 路線 順序 組隊 八人 G17 傳送 寶物庫' },
+    { e: '🏝️', n: '無人島開拓查詢', p: 'tools/island/', c: 'gather', k: 'island sanctuary mji 無人島 開拓 素材 工坊 製作 採集' },
+    { e: '🌱', n: '園藝配種計算', p: 'tools/gardening/', c: 'gather', k: 'gardening 園藝 配種 種植' },
+    // 製作（c:'craft'）
+    { e: '🔨', n: '製作模擬器', p: 'tools/crafting-sim/', c: 'craft', k: 'crafting sim 製作 模擬 巨集 macro 循環 rotation 手法 hq' },
+    { e: '📓', n: '製作筆記追蹤', p: 'tools/crafting-log/', c: 'craft', k: 'crafting log 製作筆記 配方 秘笈 專研 成就 木工 鍛造 甲冑 金工 皮革 裁縫 鍊金 烹調 沒做過' },
+    { e: '🛠️', n: '製作採集配裝計算', p: 'tools/gear-calc/', c: 'craft', k: 'gear materia 配裝 裝備 魔晶石 禁忌鑲嵌 作業精度 加工精度 獲得力 鑑別力 CP GP 料理 上限' },
+    { e: '📜', n: '製作理符試算', p: 'tools/leves/', c: 'craft', k: 'leve levequest 理符 製作理符 委託 配額 經驗 練級' },
+    { e: '🏗️', n: '部隊工房建造材料', p: 'tools/fc-workshop/', c: 'craft', k: 'fc workshop company craft 部隊 工房 建造 材料 素材 外牆 房頂 房門 窗戶 院牆 門牌 乙太轉輪 轉輪台 潛水艇 飛空艇 部件 階段' },
+    // 賺錢・買東西（c:'money'）
+    { e: '📊', n: '市場查價 + 比價', p: 'tools/market/', c: 'money', k: 'market 市場 查價 universalis 比價' },
+    { e: '🏪', n: 'NPC 商店目錄', p: 'tools/npc-shops/', c: 'money', k: 'npc shop vendor 商店 雜貨 販售 目錄 這張圖有什麼店 買東西' },
+    { e: '🎖️', n: '貨幣變現排行', p: 'tools/gc-exchange/', c: 'money', k: 'gc seals 軍票 詩學 神典石 工票 紫票 橙票 狼印 戰績 雙色寶石 grand company tomestone scrip 變現' },
+    { e: '🎰', n: '金碟獎品價目表', p: 'tools/gold-saucer/', c: 'money', k: 'gold saucer mgp 金碟 獎品 價目 兌換 金碟幣 金碟聲譽 仙人微彩 幻卡 缺口 預算' },
+    { e: '🧳', n: '雇員探險收益排行', p: 'tools/ventures/', c: 'money', k: 'retainer venture 雇員 探險 收益 識別力' },
+    { e: '🛥️', n: '潛水艇航點查詢', p: 'tools/submarine/', c: 'money', k: 'submarine airship 潛水艇 飛空艇 航點 部件 探索 部隊 桶 索敵 回收 雲海' },
+    { e: '📦', n: '箱子內容查詢', p: 'tools/containers/', c: 'money', k: 'container coffer treasure 寶箱 藏寶圖 開箱 上鎖的寶箱 幻卡包 裝備箱 配給貨箱 碎晶 掉落' },
+    { e: '🎃', n: '季節活動商店', p: 'tools/seasonal-shop/', c: 'money', k: 'seasonal event 季節 活動 報酬管理人 票據 紅蓮祭 星芒祭 萬靈節' },
+    // 翻譯・指令（c:'words'）
+    { e: '🔤', n: '名稱翻譯', p: 'tools/name-translator/', c: 'words', k: 'translate 翻譯 物品名 副本名 地名 怪物名 任務名 英文 日文 簡中 繁中 對照 name 查名字 攻略' },
+    { e: '📜', n: '巨集轉譯', p: 'tools/macro-translator/', c: 'words', k: 'macro 巨集 轉譯 技能名 英文 日文 攻略 /ac 複製 貼上' },
+    { e: '⌨️', n: '文字指令辭典', p: 'tools/text-commands/', c: 'words', k: 'text command 文字指令 文本指令 巨集 macro 聊天指令 代名詞 等待 wait 標記 表情指令 快捷' }
   ];
 
-  // 分類（顯示順序 = TOOLS 定義順序）
+  /* 分類（顯示順序 = TOOLS 定義順序）。2026-12-27 起依「想做什麼」分 10 類，
+     與首頁 index.html 的 .tool-group[data-cat] 同一套鍵與名稱——改任一邊都要改另一邊，validate-home.mjs 會比對 */
   var CATS = [
-    { k: 'daily',   label: '📅 日常工具' },
-    { k: 'collect', label: '🏆 收藏 / 成就' },
-    { k: 'battle',  label: '⚔️ 戰鬥 / 副本' },
-    { k: 'life',    label: '🌿 生活職（採集 / 製作 / 市場）' }
+    { k: 'today', label: '📅 每天・每週' },
+    { k: 'quest', label: '🗝️ 主線・任務' },
+    { k: 'battle', label: '⚔️ 副本・戰鬥' },
+    { k: 'gear', label: '🛡️ 裝備・配裝' },
+    { k: 'glam', label: '👗 幻化・房屋' },
+    { k: 'collect', label: '🏆 收藏進度' },
+    { k: 'gather', label: '⛏️ 採集・釣魚' },
+    { k: 'craft', label: '🔨 製作' },
+    { k: 'money', label: '💰 賺錢・買東西' },
+    { k: 'words', label: '🔤 翻譯・指令' }
   ];
   function catLabel(k) {
     if (k === '__content__') return '🔎 站內內容';
@@ -381,11 +394,13 @@
     else if (e.key === 'Escape') { e.preventDefault(); close(); }
   }
 
-  function open() {
+  // q：首頁把搜尋框裡的字帶進來接著找站內內容。當成 click 處理器用時收到的是事件物件，不是字串
+  function open(q) {
     if (!overlay) build();
-    filter('');
+    q = typeof q === 'string' ? q : '';
     overlay.classList.add('open');
-    input.value = '';
+    input.value = q;
+    filter(q);
     setTimeout(function () { input.focus(); }, 0);
   }
   function close() { if (overlay) overlay.classList.remove('open'); }
@@ -728,9 +743,10 @@
     } catch (e) { /* 無痕模式或配額滿：記不到就算了，不影響頁面 */ }
   }
 
-  // 首頁要拿工具的顯示資料（emoji／名稱）來畫最近使用，這裡一併掛出去
+  // 首頁的搜尋吃這份關鍵字，並可把字帶進面板接著找站內內容
   window.SGT_TOOLS = TOOLS;
-  window.SGT_RECENT_KEY = RECENT_KEY;
+  window.SGT_CATS = CATS;
+  window.SGT_openSearch = open;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addTopbar);
   else addTopbar();

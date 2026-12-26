@@ -14,7 +14,6 @@
     /* ── Reset ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── Design tokens ── */
     /* ── Base ── */
     html { scroll-behavior: smooth; }
     body {
@@ -27,6 +26,7 @@
     }
 
     a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
 
     /* ── Background texture ── */
     body::before {
@@ -40,292 +40,194 @@
       z-index: 0;
     }
 
-    /* ── Layout ── */
+    /* ── Layout ──
+       首頁現在是「選一類 → 選一個」的選單，不是卡片牆，用中密度欄寬就好（--w-content） */
     .container {
-      max-width: var(--w-wide);
+      max-width: var(--w-content);
       margin: 0 auto;
       padding: 0 24px;
       position: relative;
       z-index: 1;
     }
+    main:focus { outline: none; }
 
     /* ── Header ── */
-    .site-header {
-      padding: 60px 0 48px;
-      text-align: center;
-    }
-
-    .site-logo {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
+    .site-header { padding: 32px 0 20px; text-align: center; }
+    .site-logo { display: inline-flex; align-items: center; gap: 12px; }
     .logo-icon {
-      width: 48px;
-      height: 48px;
+      width: 44px; height: 44px;
       background: var(--gold-dim);
       border: 1px solid rgba(200,169,110,0.3);
       border-radius: var(--radius-md);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
     }
+    .logo-text { font-size: 26px; font-weight: 700; color: var(--gold-light); letter-spacing: 0.5px; }
+    .site-subtitle { font-size: 15px; color: var(--text-secondary); margin-top: 6px; }
 
-    .logo-text {
-      font-size: 26px;
-      font-weight: 700;
-      color: var(--gold-light);
-      letter-spacing: 0.5px;
-    }
-
-    .site-subtitle {
-      font-size: 15px;
-      color: var(--text-secondary);
-      margin-top: 6px;
-      letter-spacing: 0.3px;
-    }
-
-    .header-divider {
-      width: 60px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--gold), transparent);
-      margin: 20px auto 0;
-    }
-
-    /* ── Hub search ── */
-    .hub-search-wrap {
-      position: relative;
-      max-width: 520px;
-      margin: 0 auto 40px;
-    }
+    /* ── 搜尋：這一頁的主要動作。頂列那個搜尋鈕在它看得見時先藏起來，
+       免得第一屏並排兩個長得一樣的搜尋框；捲過去之後頂列的會回來。
+       用 visibility 不用 display，頂列右邊的角色晶片才不會跳位 ── */
+    body.hub-search-visible #sgt-topbar .sgt-tb-search { visibility: hidden; }
+    .hub-search-wrap { position: relative; max-width: 640px; margin: 0 auto 24px; }
     .hub-search-icon {
-      position: absolute;
-      left: 16px; top: 50%;
-      transform: translateY(-50%);
-      font-size: 16px;
-      color: var(--text-muted);
-      pointer-events: none;
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      font-size: 17px; pointer-events: none;
     }
     .hub-search {
       width: 100%;
+      min-height: 52px;
       background: var(--bg-card);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-hover);
       border-radius: var(--radius-md);
       color: var(--text-primary);
-      font-size: 15px;
-      padding: 13px 44px 13px 44px;
+      font: inherit;
+      font-size: 16px;
+      padding: 0 52px 0 46px;
       outline: none;
       transition: var(--transition);
     }
-    .hub-search:focus { border-color: var(--border-hover); box-shadow: 0 0 0 3px var(--gold-dim); }
     .hub-search::placeholder { color: var(--text-muted); }
+    .hub-search::-webkit-search-cancel-button { display: none; }   /* 自己有一顆 ✕ */
     .hub-search-clear {
-      position: absolute;
-      right: 10px; top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 14px;
-      cursor: pointer;
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      width: 44px; height: 44px;
+      background: transparent; border: none; border-radius: var(--radius-sm);
+      color: var(--text-secondary); font-size: 15px; cursor: pointer;
       transition: var(--transition);
     }
     .hub-search-clear:hover { color: var(--text-primary); }
-    .hub-no-result {
-      display: none;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 14px;
-      padding: 20px 0 40px;
-    }
-    .section[hidden] { display: none; }
 
-    /* ── Section ── */
-    .section {
-      margin-bottom: 48px;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 20px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .section-icon {
-      font-size: 18px;
-    }
-
-    .section-title {
-      font-size: 14px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1.2px;
-      color: var(--text-secondary);
-    }
-
-    .section-count {
-      margin-left: auto;
-      font-size: 11px;
-      color: var(--text-muted);
-      background: var(--raise);
-      padding: 2px 8px;
-      border-radius: 20px;
-    }
-
-    /* ── Card Grid ── */
-    .card-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
-    }
-
-    /* ── Tool Card ── */
-    .tool-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: var(--transition);
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .tool-card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: transparent;
-      transition: var(--transition);
-    }
-
-    .tool-card:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--border-hover);
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-card);
-    }
-
-    .tool-card:hover::before {
-      background: linear-gradient(90deg, var(--gold), transparent);
-    }
-
-    /* Card with link */
-    .tool-card.available { cursor: pointer; }
-    .tool-card.wip { cursor: default; opacity: 0.55; }
-    .tool-card.wip:hover { transform: none; box-shadow: none; border-color: var(--border); }
-    .tool-card.wip:hover::before { background: transparent; }
-
-    .card-emoji {
-      font-size: 26px;
-      line-height: 1;
-    }
-
-    .card-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.3;
-    }
-
-    .card-desc {
-      font-size: 14px;
-      color: var(--text-secondary);
-      line-height: 1.6;
-      flex: 1;
-    }
-
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px;
-    }
-
-    .card-badge {
-      font-size: 10px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 20px;
-      letter-spacing: 0.3px;
-    }
-
-    /* 原本寫死暗色字面值：#4ade80 的綠疊在同色淡底上，亮色模式實測只有 1.59:1，
-       等於完全看不見。改指 token 後亮/暗各自取對應色階。 */
-    .badge-ready {
-      background: var(--green-dim);
-      color: var(--green);
-      border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
-    }
-    .badge-wip {
-      background: var(--raise);
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-    }
-    /* .badge-new 已移除（2026-09-27 起不標「新」）——樣式一併刪掉，不留沒人用的規則 */
-    .badge-api {
-      background: rgba(79,195,247,0.12);
-      color: var(--blue);
-      border: 1px solid rgba(79,195,247,0.2);
-    }
-
-    .card-arrow {
-      font-size: 14px;
-      color: var(--text-muted);
-      transition: var(--transition);
-    }
-    .tool-card:hover .card-arrow { color: var(--gold); transform: translateX(3px); }
-
-    /* Color accents per section */
-    .section-daily   .tool-card:hover { border-color: rgba(79,195,247,0.4); }
-    .section-daily   .tool-card:hover::before { background: linear-gradient(90deg, var(--blue), transparent); }
-    .section-collect .tool-card:hover { border-color: rgba(167,139,250,0.4); }
-    .section-collect .tool-card:hover::before { background: linear-gradient(90deg, var(--purple), transparent); }
-    .section-battle  .tool-card:hover { border-color: rgba(248,113,113,0.4); }
-    .section-battle  .tool-card:hover::before { background: linear-gradient(90deg, var(--red), transparent); }
-    .section-life    .tool-card:hover { border-color: rgba(74,222,128,0.4); }
-    .section-life    .tool-card:hover::before { background: linear-gradient(90deg, var(--green), transparent); }
-
-    /* ── 進度備份 ── */
-    /* 2026-09-01 使用者指定：首頁不放收藏進度。原本這裡有一條「合計 n / m」的總進度條，
-       已移除（各追蹤頁自己都有進度條，首頁重複呈現沒有增益）。
-       **匯出／匯入全站進度留著**——那是換裝置時唯一的備份途徑，與進度顯示是兩回事。 */
-    /* 最近使用：26 個工具的卡片牆要捲很久，常用的那幾個放最上面一排直接點 */
+    /* ── 最近使用 ── */
     .recent-bar {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
-      margin: 0 0 22px;
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 10px;
+      margin: 0 0 28px;
     }
-    .recent-label { font-size: 12px; color: var(--text-muted); flex: none; }
-    .recent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .recent-label { font-size: 13px; color: var(--text-muted); flex: none; }
+    .recent-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .recent-chips a {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; font-size: 13px;
+      min-height: 36px; padding: 0 13px; font-size: 14px;
       background: var(--bg-card); border: 1px solid var(--border);
       border-radius: 99px; color: var(--text-secondary);
       transition: var(--transition);
     }
-    .recent-chips a:hover {
-      border-color: var(--border-hover); color: var(--gold-light);
-      background: var(--bg-card-hover);
-    }
+    .recent-chips a:hover { border-color: var(--border-hover); color: var(--gold-light); background: var(--bg-card-hover); }
 
-    .pd-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 10px; }
-    .pd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    /* ── 區塊標題 ── */
+    .section { margin-bottom: 40px; }
+    .block-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+    .block-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+    .block-link {
+      margin-left: auto; font-size: 14px; color: var(--gold);
+      padding: 6px 0; white-space: nowrap;
+    }
+    .block-link:hover { color: var(--gold-light); text-decoration: underline; }
+
+    /* ── 你想做什麼：10 個目的，點了才展開那一類 ── */
+    .goal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .goal {
+      display: flex; flex-direction: column; gap: 5px;
+      padding: 15px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .goal:hover { background: var(--bg-card-hover); border-color: var(--border-hover); }
+    .goal-name { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+    .goal-emoji { font-size: 20px; line-height: 1; flex: none; }
+    /* keep-all：窄格子裡只在頓號後面換行，不把「時尚品鑑」拆成兩行 */
+    .goal-desc { font-size: 13px; line-height: 1.5; color: var(--text-secondary); word-break: keep-all; overflow-wrap: anywhere; }
+    .goal[aria-current="true"] {
+      background: var(--gold-dim); border-color: var(--gold);
+      box-shadow: inset 0 0 0 1px var(--gold);
+    }
+    .goal[aria-current="true"] .goal-name { color: var(--gold-light); }
+    .goal[aria-current="true"] .goal-desc { color: var(--text-primary); }
+
+    /* ── 不知道從哪開始：用一句情境帶到一個工具 ── */
+    .ask-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 28px; list-style: none; }
+    .ask-list li { border-top: 1px solid var(--border); }
+    .ask-list a {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 52px; padding: 8px 6px;
+      border-radius: var(--radius-sm);
+      transition: background var(--transition);
+    }
+    .ask-list a:hover { background: var(--bg-card-hover); }
+    .ask-e { font-size: 18px; width: 24px; text-align: center; flex: none; }
+    .ask-q { font-size: 15px; color: var(--text-primary); }
+    .ask-t { margin-left: auto; font-size: 13px; color: var(--gold); text-align: right; flex: none; }
+    .ask-t::after { content: ' →'; }
+
+    /* ── 一類工具 ── */
+    .tool-group { scroll-margin-top: 62px; }
+    .section-header {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-icon { font-size: 20px; line-height: 1; }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+    .section-title:focus { outline: none; }
+    .section-count {
+      font-size: 13px; color: var(--text-secondary);
+      background: var(--raise); padding: 1px 9px; border-radius: 20px;
+    }
+    .group-close { margin-left: auto; font-size: 14px; color: var(--text-secondary); padding: 10px 6px; }
+    .group-close:hover { color: var(--gold); text-decoration: underline; }
+
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+    .tool-card {
+      display: flex; align-items: flex-start; gap: 14px;
+      padding: 15px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .tool-card:hover { background: var(--bg-card-hover); border-color: var(--border-hover); }
+    .card-emoji { font-size: 24px; line-height: 1.15; flex: none; width: 30px; text-align: center; }
+    .card-body { display: block; min-width: 0; }
+    .card-title { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--text-primary); }
+    .card-desc { display: block; margin-top: 4px; font-size: 14px; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; }
+    .card-ext { font-size: 12px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+
+    /* ── 哪一塊看得見由 <body data-view> 決定：
+         home＝入口、group＝入口＋選的那一類（.on）、all＝入口＋全部、search＝只剩搜尋結果。
+       沒有 JS 時 body 沒有 data-view，全部照順序列出來，連結與 #g-… 錨點都還能用 ── */
+    body[data-view="home"] .tool-group,
+    body[data-view="search"] .tool-group,
+    body[data-view="group"] .tool-group:not(.on) { display: none; }
+    body[data-view="group"] #ask, body[data-view="all"] #ask,
+    body[data-view="search"] #ask, body[data-view="search"] #goals,
+    body[data-view="search"] #recentBar { display: none; }
+    body:not([data-view="group"]) .group-close { display: none; }
+    body:not([data-view="search"]) #hubResults { display: none; }
+
+    /* ── 搜尋結果 ── */
+    .hub-status { font-size: 14px; color: var(--text-secondary); margin-bottom: 14px; }
+    .hub-status b { color: var(--text-primary); }
+    .hub-more {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 44px; max-width: 100%; margin-top: 16px; padding: 8px 16px; overflow-wrap: anywhere;
+      background: transparent; border: 1px solid var(--border-hover); border-radius: var(--radius-sm);
+      color: var(--gold); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer;
+      transition: var(--transition);
+    }
+    .hub-more:hover { background: var(--gold-dim); }
+
+    /* ── 進度備份 ──
+       2026-09-01 使用者指定：首頁不放收藏進度，只留匯出／匯入——那是換裝置時唯一的備份途徑。
+       2026-12-27 移到頁尾：偶爾才用一次的東西不該擋在工具前面，但區塊一直都在、不收合 */
+    #progressDash { border-top: 1px solid var(--border); padding-top: 24px; }
+    .pd-title { font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+    .pd-hint { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+    .pd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .pd-btn {
-      padding: 8px 14px;
-      font-size: 12.5px;
+      min-height: 36px; padding: 0 14px;
+      font: inherit; font-size: 13.5px;
       cursor: pointer;
       background: transparent;
       border: 1px solid var(--border);
@@ -336,921 +238,808 @@
     }
     .pd-btn:hover { color: var(--text-primary); border-color: var(--border-hover); }
 
-    /* ── WIP Banner ── */
-    .wip-banner {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      margin-bottom: 40px;
-    }
-    .wip-banner-icon { font-size: 16px; }
-
     /* ── Footer ── */
-    .site-footer {
-      border-top: 1px solid var(--border);
-      padding: 32px 0 40px;
-      text-align: center;
-    }
-    .footer-text {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 2;
-    }
-    .footer-text a {
-      color: var(--text-secondary);
-      transition: var(--transition);
-    }
+    .site-footer { border-top: 1px solid var(--border); padding: 28px 0 40px; text-align: center; }
+    .footer-text { font-size: 12px; color: var(--text-muted); line-height: 2; }
+    .footer-text a { color: var(--text-secondary); transition: var(--transition); }
     .footer-text a:hover { color: var(--gold); }
 
     /* ── Responsive ── */
+    /* 10 個入口只排 5 欄或 2 欄，排 3、4 欄會落單 */
+    @media (max-width: 1000px) { .goal-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 760px)  {
+      .container { padding: 0 16px; }
+      .goal-grid { gap: 10px; }
+      .ask-list { grid-template-columns: 1fr; }
+      .card-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
     @media (max-width: 600px) {
-      .site-header { padding: 40px 0 32px; }
+      .site-header { padding: 22px 0 16px; }
+      .logo-icon { width: 38px; height: 38px; font-size: 19px; }
       .logo-text { font-size: 22px; }
-      .card-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-      .tool-card { padding: 16px; }
+      .goal { padding: 12px 13px; }
+      .goal-name { font-size: 15px; gap: 7px; }
+      .goal-emoji { font-size: 18px; }
+      .recent-bar { justify-content: flex-start; }
+      .recent-chips { justify-content: flex-start; }
+      /* 手機放得下兩排：最近 4 個就夠，再多會把入口擠出第一屏 */
+      .recent-chips a:nth-child(n+5) { display: none; }
+      /* 情境句子在手機上一行放不下兩段，工具名改到第二行 */
+      .ask-list a { flex-wrap: wrap; gap: 0 12px; padding: 9px 4px; }
+      .ask-q { flex: 1; }
+      .ask-t { flex-basis: calc(100% - 36px); margin-left: 36px; text-align: left; }
     }
-    @media (max-width: 380px) {
-      .card-grid { grid-template-columns: 1fr; }
+    @media (pointer: coarse) {
+      .recent-chips a, .group-close, .block-link { min-height: var(--tap-min); display: inline-flex; align-items: center; }
+      .recent-chips a:nth-child(n+5) { display: inline-flex; }
     }
+    @media (pointer: coarse) and (max-width: 600px) { .recent-chips a:nth-child(n+5) { display: none; } }
   </style>
   <script src="./assets/js/theme.js"></script>
 </head>
 <body>
+<!-- 在畫面畫出來之前先決定要顯示哪一塊，避免 76 張卡片閃一下才收起來 -->
+<script>document.body.setAttribute('data-view', /^#g-/.test(location.hash) ? 'group' : location.hash === '#all' ? 'all' : 'home');</script>
 
-<div class="container">
+<div class="container" id="top">
 
-  <!-- Header -->
   <header class="site-header">
     <div class="site-logo">
-      <div class="logo-icon">⚓</div>
+      <div class="logo-icon" aria-hidden="true">⚓</div>
       <h1 class="logo-text">水神的工具箱</h1>
     </div>
     <p class="site-subtitle">為 FFXIV 繁中玩家打造的冒險者工具集合</p>
-    <div class="header-divider"></div>
   </header>
 
-  <!-- WIP notice -->
-  <div class="wip-banner">
-    <span class="wip-banner-icon">🛠️</span>
-    <span>工具站持續建設中，標示「可用」的功能已可使用，其餘即將推出。</span>
-  </div>
-
-  <!-- Hub search：即時過濾下方工具卡片 -->
-  <div class="hub-search-wrap">
-    <span class="hub-search-icon">🔍</span>
-    <input id="hubSearch" class="hub-search" type="text" autocomplete="off"
-           placeholder="搜尋工具…（天氣、採集、坐騎、市場、幻化…）" aria-label="搜尋工具">
-    <button id="hubSearchClear" class="hub-search-clear" aria-label="清除搜尋" style="display:none">✕</button>
-  </div>
-  <p class="hub-no-result" id="hubNoResult">找不到符合「<span id="hubQ"></span>」的工具</p>
-
-  <!-- ── 最近使用（本機紀錄，由 assets/js/nav.js 在各工具頁寫入）── -->
-  <div class="recent-bar" id="recentBar" style="display:none">
-    <span class="recent-label">🕘 最近使用</span>
-    <div class="recent-chips" id="recentChips"></div>
-  </div>
-
-  <!-- ── 進度備份（各追蹤頁的進度都存在這個瀏覽器裡，換裝置要靠這裡搬）── -->
-  <section class="section" id="progressDash">
-    <div class="section-header">
-      <span class="section-icon">💾</span>
-      <h2 class="section-title">進度備份</h2>
+  <main>
+    <!-- 搜尋：比對卡片的標題、說明，加上 nav.js TOOLS 的關鍵字（英文、簡稱、俗名） -->
+    <div class="hub-search-wrap">
+      <span class="hub-search-icon" aria-hidden="true">🔍</span>
+      <input id="hubSearch" class="hub-search" type="search" autocomplete="off" enterkeyhint="search"
+             placeholder="想找什麼？例如 天氣、坐騎、查價" aria-label="搜尋工具">
+      <button type="button" id="hubSearchClear" class="hub-search-clear" aria-label="清除搜尋" hidden>✕</button>
     </div>
-    <p class="pd-hint">所有追蹤頁的進度都只存在這個瀏覽器裡。換裝置、換瀏覽器或清快取之前，先匯出備份；到新環境再匯入還原。各頁的進度請到該追蹤頁查看。</p>
-    <div class="pd-actions">
-      <button class="pd-btn" id="pdExportBtn" title="將所有追蹤頁的進度打包成單一備份檔">💾 匯出全站進度</button>
-      <button class="pd-btn" id="pdImportBtn" title="還原「匯出全站進度」產生的備份檔">📥 匯入全站進度</button>
-      <input type="file" id="pdImportFile" accept="application/json" style="display:none">
-      <button class="pd-btn" id="pdProfileBtn" title="同一台瀏覽器分開記錄兩隻以上角色的進度">👤 多角色設定檔</button>
-      <!-- 綁定備份檔：只在支援 File System Access API 的瀏覽器上長出來（Chrome／Edge），
-           不支援的瀏覽器完全不顯示——長一顆按不動的鈕比沒有更糟 -->
-      <button class="pd-btn" id="pdBindBtn" style="display:none"></button>
-      <button class="pd-btn" id="pdUnbindBtn" style="display:none" title="解除綁定（不會刪除那個檔案）">✕ 解除綁定</button>
+
+    <section id="hubResults" class="section" aria-label="搜尋結果">
+      <p class="hub-status" id="hubStatus" role="status"></p>
+      <div class="card-grid" id="hubCards"></div>
+      <button type="button" class="hub-more" id="hubMore"></button>
+    </section>
+
+    <!-- 最近使用（本機紀錄，由 assets/js/nav.js 在各工具頁寫入） -->
+    <div class="recent-bar" id="recentBar" hidden>
+      <span class="recent-label">🕘 最近使用</span>
+      <div class="recent-chips" id="recentChips"></div>
     </div>
-    <p class="pd-hint" id="pdBindHint" style="display:none"></p>
-    <p class="pd-hint" id="pdProfileHint" style="display:none"></p>
-  </section>
 
-  <!-- ── 日常工具 ── -->
-  <section class="section section-daily">
-    <div class="section-header">
-      <span class="section-icon">📅</span>
-      <h2 class="section-title">日常工具</h2>
-      <span class="section-count">12 項</span>
+    <!-- 先選目的，再選工具。分類與 nav.js 的 CATS 同一套（鍵相同），validate-home.mjs 會比對 -->
+    <nav class="section" id="goals" aria-labelledby="goalsTitle">
+      <div class="block-head">
+        <h2 class="block-title" id="goalsTitle">你想做什麼？</h2>
+        <a class="block-link" id="allLink" href="#all">看全部工具</a>
+      </div>
+      <div class="goal-grid">
+        <a class="goal" href="#g-today" data-cat="today">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">📅</span>每天・每週</span>
+          <span class="goal-desc">重置倒數、天書奇談、時尚品鑑</span>
+        </a>
+        <a class="goal" href="#g-quest" data-cat="quest">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">🗝️</span>主線・任務</span>
+          <span class="goal-desc">接下來做哪個、系統怎麼解鎖</span>
+        </a>
+        <a class="goal" href="#g-battle" data-cat="battle">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">⚔️</span>副本・戰鬥</span>
+          <span class="goal-desc">副本資料、狩獵點位、快速鍵</span>
+        </a>
+        <a class="goal" href="#g-gear" data-cat="gear">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">🛡️</span>裝備・配裝</span>
+          <span class="goal-desc">該換哪件、神典石、鑲嵌</span>
+        </a>
+        <a class="goal" href="#g-glam" data-cat="glam">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">👗</span>幻化・房屋</span>
+          <span class="goal-desc">配裝參考、同款外觀、傢俱</span>
+        </a>
+        <a class="goal" href="#g-collect" data-cat="collect">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">🏆</span>收藏進度</span>
+          <span class="goal-desc">坐騎、寵物、幻卡、成就</span>
+        </a>
+        <a class="goal" href="#g-gather" data-cat="gather">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">⛏️</span>採集・釣魚</span>
+          <span class="goal-desc">限時節點、魚、藏寶圖、園藝</span>
+        </a>
+        <a class="goal" href="#g-craft" data-cat="craft">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">🔨</span>製作</span>
+          <span class="goal-desc">模擬手法、配方進度、理符練級</span>
+        </a>
+        <a class="goal" href="#g-money" data-cat="money">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">💰</span>賺錢・買東西</span>
+          <span class="goal-desc">查市價、哪裡買、換什麼划算</span>
+        </a>
+        <a class="goal" href="#g-words" data-cat="words">
+          <span class="goal-name"><span class="goal-emoji" aria-hidden="true">🔤</span>翻譯・指令</span>
+          <span class="goal-desc">外文攻略、巨集、文字指令</span>
+        </a>
+      </div>
+    </nav>
+
+    <section class="section" id="ask" aria-labelledby="askTitle">
+      <div class="block-head"><h2 class="block-title" id="askTitle">不知道從哪開始？</h2></div>
+      <ul class="ask-list">
+        <li><a href="tools/now/"><span class="ask-e" aria-hidden="true">⏱️</span><span class="ask-q">剛上線，現在能做什麼？</span><span class="ask-t">現在能做什麼</span></a></li>
+        <li><a href="tools/zone/"><span class="ask-e" aria-hidden="true">🧭</span><span class="ask-q">人在這張地圖，還有什麼沒做完？</span><span class="ask-t">地圖待辦</span></a></li>
+        <li><a href="tools/blue-quests/"><span class="ask-e" aria-hidden="true">🔵</span><span class="ask-q">主線做到這裡，可以解鎖哪些東西？</span><span class="ask-t">藍色任務清單</span></a></li>
+        <li><a href="tools/leveling-gear/"><span class="ask-e" aria-hidden="true">🛡️</span><span class="ask-q">升等了，該換哪些裝備？</span><span class="ask-t">練級裝備路線</span></a></li>
+        <li><a href="tools/duty-codex/"><span class="ask-e" aria-hidden="true">⚔️</span><span class="ask-q">這個副本要幾級、會掉什麼？</span><span class="ask-t">副本圖鑑</span></a></li>
+        <li><a href="tools/market/"><span class="ask-e" aria-hidden="true">📊</span><span class="ask-q">這個東西現在賣多少？</span><span class="ask-t">市場查價 + 比價</span></a></li>
+        <li><a href="tools/name-translator/"><span class="ask-e" aria-hidden="true">🔤</span><span class="ask-q">攻略是英文或日文的，看不懂名稱</span><span class="ask-t">名稱翻譯</span></a></li>
+        <li><a href="tools/glamour/"><span class="ask-e" aria-hidden="true">👘</span><span class="ask-q">想找一套好看的幻化</span><span class="ask-t">幻化配裝圖鑑</span></a></li>
+      </ul>
+    </section>
+
+    <div id="all">
+    <section class="section tool-group" id="g-today" data-cat="today">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">📅</span>
+        <h2 class="section-title" tabindex="-1">每天・每週</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/now/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">⏱️</span>
+          <span class="card-body">
+            <span class="card-title">現在能做什麼</span>
+            <span class="card-desc">每日／每週重置倒數與例行清單，加上你在各頁標記的限時目標——開窗中的排最上面</span>
+          </span>
+        </a>
+        <a href="tools/roulettes/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🎲</span>
+          <span class="card-body">
+            <span class="card-title">隨機任務查詢</span>
+            <span class="card-desc">每一種隨機任務會抽到哪些副本、給多少神典石、哪些還沒解鎖、要接哪個任務</span>
+          </span>
+        </a>
+        <a href="tools/beast-tribes/" class="tool-card available" data-added="2026-09-27">
+          <span class="card-emoji" aria-hidden="true">🤝</span>
+          <span class="card-body">
+            <span class="card-title">部族聲望試算</span>
+            <span class="card-desc">各階門檻與每個任務給多少聲望，算出到目標階級最少還要幾天；19 個部族</span>
+          </span>
+        </a>
+        <a href="tools/wondrous-tails/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">📖</span>
+          <span class="card-body">
+            <span class="card-title">天書奇談計算器</span>
+            <span class="card-desc">貼滿時能連成幾條故事線、現在該不該「重新貼」</span>
+          </span>
+        </a>
+        <a href="tools/cactpot/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🎰</span>
+          <span class="card-body">
+            <span class="card-title">仙人微彩計算機</span>
+            <span class="card-desc">期望值分析，建議最佳翻牌與選線策略</span>
+          </span>
+        </a>
+        <a class="tool-card" href="tools/faux-hollows/">
+          <span class="card-emoji" aria-hidden="true">🦊</span>
+          <span class="card-body">
+            <span class="card-title">幻巧拼圖助手</span>
+            <span class="card-desc">點格標封鎖格自動辨識盤形，單擊記錄翻格，計算劍／箱／狐機率與建議</span>
+          </span>
+        </a>
+        <a class="tool-card" href="tools/fashion-report/">
+          <span class="card-emoji" aria-hidden="true">👗</span>
+          <span class="card-body">
+            <span class="card-title">時尚品鑑推薦</span>
+            <span class="card-desc">本週 80／100 分配裝建議，週更主題與染色指南</span>
+          </span>
+        </a>
+        <a href="tools/weather/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">⛅</span>
+          <span class="card-body">
+            <span class="card-title">艾歐澤亞天氣預報</span>
+            <span class="card-desc">即時天氣、多地圖概覽、目標天氣搜尋與天氣鏈搜尋</span>
+          </span>
+        </a>
+        <a href="tools/zone/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🧭</span>
+          <span class="card-body">
+            <span class="card-title">地圖待辦</span>
+            <span class="card-desc">選一張地圖，看那裡還沒完成的風脈泉、探索筆記、討伐、幻卡、採集與釣魚，標在地圖上就地打勾</span>
+          </span>
+        </a>
+        <a href="tools/overlay/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">&#x1FA9F;</span>
+          <span class="card-body">
+            <span class="card-title">浮動小窗</span>
+            <span class="card-desc">把艾歐澤亞時間、天氣、你在等的魚和採集點倒數放在永遠最上層的小視窗，疊在遊戲上看。</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-quest" data-cat="quest">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">🗝️</span>
+        <h2 class="section-title" tabindex="-1">主線・任務</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/msq/" class="tool-card available" data-added="2026-09-27">
+          <span class="card-emoji" aria-hidden="true">🗺️</span>
+          <span class="card-body">
+            <span class="card-title">主線進度</span>
+            <span class="card-desc">搜尋你目前做到的主線任務，算出本章還剩幾個、後面各章還有多少</span>
+          </span>
+        </a>
+        <a href="tools/blue-quests/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🔵</span>
+          <span class="card-body">
+            <span class="card-title">藍色任務清單</span>
+            <span class="card-desc">依主線進度列出現在可以接的藍色驚嘆號，會開啟什麼、在哪裡接、前面還卡著什麼</span>
+          </span>
+        </a>
+        <a href="tools/job-quests/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">⚔️</span>
+          <span class="card-body">
+            <span class="card-title">戰鬥職業任務</span>
+            <span class="card-desc">填上等級，列出現在該接的職業任務和職能任務，還有哪些技能漏學了</span>
+          </span>
+        </a>
+        <a href="tools/unlock-index/" class="tool-card available" data-added="2026-09-25">
+          <span class="card-emoji" aria-hidden="true">🗝️</span>
+          <span class="card-body">
+            <span class="card-title">系統解鎖索引</span>
+            <span class="card-desc">金碟、幻卡、無人島、幻化、雇員…各要解哪個任務才會開，任務在哪接幾級；另附 42 個職業的行會位置</span>
+          </span>
+        </a>
+        <a href="tools/quest-finder/" class="tool-card available" data-added="2026-10-03">
+          <span class="card-emoji" aria-hidden="true">📜</span>
+          <span class="card-body">
+            <span class="card-title">任務查詢</span>
+            <span class="card-desc">打台服任務名的一部分，查它在哪接（附地圖與座標）、幾級、前置任務與報酬</span>
+          </span>
+        </a>
+        <a href="tools/aether-currents/" class="tool-card">
+          <span class="card-emoji" aria-hidden="true">🌬️</span>
+          <span class="card-body">
+            <span class="card-title">風脈泉追蹤器</span>
+            <span class="card-desc">各版本野外風脈泉任務與野外採集，追蹤解鎖進度</span>
+          </span>
+        </a>
+        <a href="tools/places/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">📍</span>
+          <span class="card-body">
+            <span class="card-title">小地名與傳送點查詢</span>
+            <span class="card-desc">打地名就標在地圖上，貼座標就告訴你離哪個傳送點最近</span>
+          </span>
+        </a>
+        <a href="tools/patch-contents/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🆕</span>
+          <span class="card-body">
+            <span class="card-title">改版內容一覽</span>
+            <span class="card-desc">選一個版本，看多了哪些副本、收藏品和裝備，還有你還缺哪些</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-battle" data-cat="battle">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">⚔️</span>
+        <h2 class="section-title" tabindex="-1">副本・戰鬥</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/duty-codex/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">⚔️</span>
+          <span class="card-body">
+            <span class="card-title">副本圖鑑</span>
+            <span class="card-desc">509 個副本、討伐戰與大型任務，依資料片分組——等級需求、同步等級、人數與時限一次看完</span>
+          </span>
+        </a>
+        <a href="tools/solo-duties/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🧍</span>
+          <span class="card-body">
+            <span class="card-title">一個人能打的副本</span>
+            <span class="card-desc">哪些副本可以和 NPC 一起打、隊友有誰；記了主線進度，就只列後面會遇到的，看還有幾個要找真人</span>
+          </span>
+        </a>
+        <a href="tools/hunts/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🎯</span>
+          <span class="card-body">
+            <span class="card-title">狩獵目標</span>
+            <span class="card-desc">S、A、B 級精英在每張地圖的出現點；輸入一個名字就找出整張怪物通緝令的目標與座標</span>
+          </span>
+        </a>
+        <a href="tools/fates/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">☄️</span>
+          <span class="card-body">
+            <span class="card-title">FATE 查詢</span>
+            <span class="card-desc">每張地圖有哪些 FATE、等級、種類、座標與指定掉落；填等級就列出適合的地圖</span>
+          </span>
+        </a>
+        <a href="tools/action-codex/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">📘</span>
+          <span class="card-body">
+            <span class="card-title">技能辭典</span>
+            <span class="card-desc">玩家技能、特性與狀態的台服官方名稱與說明——可依職業與等級篩選，也能貼英文／日文名反查</span>
+          </span>
+        </a>
+        <a href="tools/hotbar/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">⌨️</span>
+          <span class="card-body">
+            <span class="card-title">快速鍵規劃</span>
+            <span class="card-desc">在網頁上排好技能，產生巨集貼進遊戲，執行一次就排好；鍵盤和手把都有</span>
+          </span>
+        </a>
+        <a href="tools/relic-note/" class="tool-card available" data-added="2026-09-27">
+          <span class="card-emoji" aria-hidden="true">📖</span>
+          <span class="card-body">
+            <span class="card-title">文書跑圖</span>
+            <span class="card-desc">製作 50 級光武要填的九本文書——每本 19 個討伐目標的地名、座標與進度</span>
+          </span>
+        </a>
+        <a href="tools/squadron/" class="tool-card" data-added="2026-06-17">
+          <span class="card-emoji" aria-hidden="true">🏰</span>
+          <span class="card-body">
+            <span class="card-title">冒險者分隊計算機</span>
+            <span class="card-desc">設定隊員職業與等級，計算最佳任務派遣組合與成功率</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-gear" data-cat="gear">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">🛡️</span>
+        <h2 class="section-title" tabindex="-1">裝備・配裝</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/leveling-gear/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">🛡️</span>
+          <span class="card-body">
+            <span class="card-title">練級裝備路線</span>
+            <span class="card-desc">選職業與等級，列出每個部位現在穿得起的最高品級裝備，以及它們從哪來</span>
+          </span>
+        </a>
+        <a href="tools/gear-finder/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🔎</span>
+          <span class="card-body">
+            <span class="card-title">裝備查詢與比較</span>
+            <span class="card-desc">依職業、部位和數值找裝備，挑幾件並排看差多少</span>
+          </span>
+        </a>
+        <a href="tools/tome-plan/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🪨</span>
+          <span class="card-body">
+            <span class="card-title">神典石兌換計畫</span>
+            <span class="card-desc">挑想換的裝備，算哪一週換得到、每天打什麼拿得滿</span>
+          </span>
+        </a>
+        <a href="tools/food/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🍲</span>
+          <span class="card-body">
+            <span class="card-title">料理・藥品查詢</span>
+            <span class="card-desc">依屬性找料理與藥品：以你的數值實際加多少、到多少才加滿、加得一樣多的哪個最便宜</span>
+          </span>
+        </a>
+        <a href="tools/melding/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">💎</span>
+          <span class="card-body">
+            <span class="card-title">禁忌鑲嵌花費試算</span>
+            <span class="card-desc">成功率取自遊戲資料——算出每個孔位的期望顆數、累積機率，再用台服實際掛單價報總花費</span>
+          </span>
+        </a>
+        <a href="https://gearing.ffsusu.com/" target="_blank" rel="noopener" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🛡️</span>
+          <span class="card-body">
+            <span class="card-title">配裝規劃器 <span class="card-ext">外部網站 ↗</span></span>
+            <span class="card-desc">全職業裝備規劃、魔晶石鑲嵌、食物加成、一鍵分享</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-glam" data-cat="glam">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">👗</span>
+        <h2 class="section-title" tabindex="-1">幻化・房屋</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/glamour/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">👘</span>
+          <span class="card-body">
+            <span class="card-title">幻化配裝圖鑑</span>
+            <span class="card-desc">精選配裝＋社群投稿＋官方套裝圖鑑，裝備來源、染色與收藏追蹤</span>
+          </span>
+        </a>
+        <a href="tools/look-alikes/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">👯</span>
+          <span class="card-body">
+            <span class="card-title">同外觀查詢</span>
+            <span class="card-desc">選一件武器或防具，列出長得一樣的其他件：哪件市場板有、哪件能染、哪件好拿</span>
+          </span>
+        </a>
+        <a href="tools/npc-outfits/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🧥</span>
+          <span class="card-body">
+            <span class="card-title">NPC 服裝查詢</span>
+            <span class="card-desc">塔塔露、桑克瑞德身上穿的是哪幾件，染什麼顏色，你拿不拿得到</span>
+          </span>
+        </a>
+        <a href="tools/outfit-card/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">📸</span>
+          <span class="card-body">
+            <span class="card-title">穿搭卡產生器</span>
+            <span class="card-desc">放一張自己的截圖，選好裝備和染色，做成一張寫好名稱的圖，直接貼到巴哈或 Discord</span>
+          </span>
+        </a>
+        <a href="tools/furniture/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🪑</span>
+          <span class="card-body">
+            <span class="card-title">傢俱圖鑑</span>
+            <span class="card-desc">兩千多件傢俱、庭具、內外裝，查怎麼拿、能不能染色，列清單算一間要多少錢；還有水族箱能養的魚</span>
+          </span>
+        </a>
+        <a href="tools/chocobo-dye/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🐥</span>
+          <span class="card-body">
+            <span class="card-title">陸行鳥染色計算</span>
+            <span class="card-desc">選想要的顏色，算出要餵哪些果實、各幾顆、照什麼順序</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-collect" data-cat="collect">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">🏆</span>
+        <h2 class="section-title" tabindex="-1">收藏進度</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="collections/mounts/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🐎</span>
+          <span class="card-body">
+            <span class="card-title">坐騎收藏追蹤</span>
+            <span class="card-desc">查詢取得來源、版本篩選、追蹤擁有進度</span>
+          </span>
+        </a>
+        <a href="minions/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🐣</span>
+          <span class="card-body">
+            <span class="card-title">寵物收藏追蹤</span>
+            <span class="card-desc">查詢取得來源、篩選搜尋、追蹤擁有進度</span>
+          </span>
+        </a>
+        <a href="collections/triple-triad/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🃏</span>
+          <span class="card-body">
+            <span class="card-title">幻卡追蹤</span>
+            <span class="card-desc">幻卡取得來源與對戰策略查詢</span>
+          </span>
+        </a>
+        <a href="collections/achievements/" class="tool-card available" data-added="2026-10-03">
+          <span class="card-emoji" aria-hidden="true">🏆</span>
+          <span class="card-body">
+            <span class="card-title">成就追蹤</span>
+            <span class="card-desc">達成條件、點數、稱號與物品獎勵，標記已達成的</span>
+          </span>
+        </a>
+        <a href="collections/orchestrion/" class="tool-card available" data-added="2026-06-16">
+          <span class="card-emoji" aria-hidden="true">🎵</span>
+          <span class="card-body">
+            <span class="card-title">樂譜收藏追蹤</span>
+            <span class="card-desc">演奏團樂譜來源查詢，追蹤蒐集進度</span>
+          </span>
+        </a>
+        <a href="collections/emotes/" class="tool-card available" data-added="2026-06-16">
+          <span class="card-emoji" aria-hidden="true">💃</span>
+          <span class="card-body">
+            <span class="card-title">表情收藏追蹤</span>
+            <span class="card-desc">表情動作來源查詢，追蹤擁有進度</span>
+          </span>
+        </a>
+        <a href="collections/hairstyles/" class="tool-card">
+          <span class="card-emoji" aria-hidden="true">💇</span>
+          <span class="card-body">
+            <span class="card-title">髮型收藏追蹤</span>
+            <span class="card-desc">髮型樣式書來源查詢，追蹤解鎖進度</span>
+          </span>
+        </a>
+        <a href="collections/ornaments/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">🌂</span>
+          <span class="card-body">
+            <span class="card-title">時尚配飾收藏追蹤</span>
+            <span class="card-desc">陽傘、背包、火炬等配飾，以及眼鏡、墨鏡等臉部配件的取得來源</span>
+          </span>
+        </a>
+        <a href="collections/barding/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🦜</span>
+          <span class="card-body">
+            <span class="card-title">鳥鞍收藏追蹤</span>
+            <span class="card-desc">陸行鳥鞍具來源查詢，追蹤擁有進度</span>
+          </span>
+        </a>
+        <a href="collections/blue-magic/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">💙</span>
+          <span class="card-body">
+            <span class="card-title">青魔法術收藏</span>
+            <span class="card-desc">法術來源追蹤與習得路線建議</span>
+          </span>
+        </a>
+        <a href="collections/exploration-log/" class="tool-card available" data-added="2026-06-16">
+          <span class="card-emoji" aria-hidden="true">👁️</span>
+          <span class="card-body">
+            <span class="card-title">探索筆記追蹤器</span>
+            <span class="card-desc">全版本景觀查詢，天氣與時間提醒</span>
+          </span>
+        </a>
+        <a href="collections/hunting-log/" class="tool-card available" data-added="2026-09-24">
+          <span class="card-emoji" aria-hidden="true">🗡️</span>
+          <span class="card-body">
+            <span class="card-title">討伐筆記追蹤</span>
+            <span class="card-desc">9 職業＋3 大國防聯軍共 540 條討伐目標，附出沒地與座標</span>
+          </span>
+        </a>
+        <a href="tools/group-farm/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">&#x1F91D;</span>
+          <span class="card-body">
+            <span class="card-title">揪團刷收藏</span>
+            <span class="card-desc">跟朋友交換收藏進度，看哪個副本大家都還有缺坐騎、寵物、樂譜或幻卡。</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-gather" data-cat="gather">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">⛏️</span>
+        <h2 class="section-title" tabindex="-1">採集・釣魚</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/gathering/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">⛏️</span>
+          <span class="card-body">
+            <span class="card-title">限時採集節點查詢</span>
+            <span class="card-desc">傳說／稀有採集點開放時間、座標與職業，依 ET 即時更新</span>
+          </span>
+        </a>
+        <a href="tools/gathering-log/" class="tool-card" data-added="2026-06-17">
+          <span class="card-emoji" aria-hidden="true">⛏️</span>
+          <span class="card-body">
+            <span class="card-title">採集紀錄追蹤</span>
+            <span class="card-desc">採集節點查詢，採掘師/園藝師，追蹤已採物品</span>
+          </span>
+        </a>
+        <a href="tools/gathering-bonus/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">⛏️</span>
+          <span class="card-body">
+            <span class="card-title">採集點加成查詢</span>
+            <span class="card-desc">填獲得力、鑑別力、GP，看哪些採集點會多拿、多採、多給，還差多少過門檻</span>
+          </span>
+        </a>
+        <a href="tools/fishing/" class="tool-card" data-added="2026-06-17">
+          <span class="card-emoji" aria-hidden="true">🎣</span>
+          <span class="card-body">
+            <span class="card-title">釣魚紀錄追蹤</span>
+            <span class="card-desc">魚種與魚叉捕魚查詢，開窗看板、目標魚鬧鐘、釣場地圖，追蹤已釣進度</span>
+          </span>
+        </a>
+        <a href="https://fish.ffmomola.com/#/oceanFishing" target="_blank" rel="noopener" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🚢</span>
+          <span class="card-body">
+            <span class="card-title">出海垂釣班表（魚糕） <span class="card-ext">外部網站 ↗</span></span>
+            <span class="card-desc">未來航線時刻表、停靠點魚單與攻略，由魚糕提供</span>
+          </span>
+        </a>
+        <a href="tools/treasure-maps/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">🗺️</span>
+          <span class="card-body">
+            <span class="card-title">藏寶圖採集點查詢</span>
+            <span class="card-desc">陳舊的地圖 G1～G18 與特殊寶圖的挖寶位置，地圖標點＋座標一覽</span>
+          </span>
+        </a>
+        <a href="tools/treasure-route/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🧭</span>
+          <span class="card-body">
+            <span class="card-title">挖寶排路線</span>
+            <span class="card-desc">把整隊的藏寶圖點進去，排出先去哪張地圖、傳送到哪裡、往哪飛，一鍵貼到隊伍頻道</span>
+          </span>
+        </a>
+        <a href="tools/island/" class="tool-card">
+          <span class="card-emoji" aria-hidden="true">🏝️</span>
+          <span class="card-body">
+            <span class="card-title">無人島開拓查詢</span>
+            <span class="card-desc">工坊生產品的時數・價值・主題與素材，素材反查採集區域與用途，稀有動物出現時段／天氣即時倒數，島嶼採集地圖</span>
+          </span>
+        </a>
+        <a href="tools/gardening/" class="tool-card" data-added="2026-06-17">
+          <span class="card-emoji" aria-hidden="true">🌱</span>
+          <span class="card-body">
+            <span class="card-title">園藝配種計算</span>
+            <span class="card-desc">選目標作物算出完整配種路徑與總工期，花卉查 9 色油粕配方</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-craft" data-cat="craft">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">🔨</span>
+        <h2 class="section-title" tabindex="-1">製作</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/crafting-sim/" class="tool-card available" data-added="2026-08-25">
+          <span class="card-emoji" aria-hidden="true">🔨</span>
+          <span class="card-body">
+            <span class="card-title">製作模擬器</span>
+            <span class="card-desc">排一串製作技能，逐步算出作業、品質、耐久與 HQ 機率，並產生遊戲內巨集</span>
+          </span>
+        </a>
+        <a href="tools/crafting-log/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">📓</span>
+          <span class="card-body">
+            <span class="card-title">製作筆記追蹤</span>
+            <span class="card-desc">八個製作職業 12,074 個配方，照遊戲的頁碼勾選，看離下一個成就還差幾種、要準備哪些素材</span>
+          </span>
+        </a>
+        <a href="tools/gear-calc/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">🛠️</span>
+          <span class="card-body">
+            <span class="card-title">製作採集配裝計算</span>
+            <span class="card-desc">選裝備、魔晶石、料理，算出作業精度、加工精度、CP 或獲得力、鑑別力、GP，還差多少</span>
+          </span>
+        </a>
+        <a href="tools/leves/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">📜</span>
+          <span class="card-body">
+            <span class="card-title">製作理符試算</span>
+            <span class="card-desc">練到目標等級要交幾張製作理符：每一段接哪張、交什麼、在哪接、用掉多少配額</span>
+          </span>
+        </a>
+        <a href="tools/fc-workshop/" class="tool-card available" data-added="2026-11-23">
+          <span class="card-emoji" aria-hidden="true">🏗️</span>
+          <span class="card-body">
+            <span class="card-title">部隊工房建造材料</span>
+            <span class="card-desc">房屋外牆、乙太轉輪、潛水艇與飛空艇部件——每個部位、每個階段要交哪些素材，可用素材名反查</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-money" data-cat="money">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">💰</span>
+        <h2 class="section-title" tabindex="-1">賺錢・買東西</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/market/" class="tool-card available">
+          <span class="card-emoji" aria-hidden="true">📊</span>
+          <span class="card-body">
+            <span class="card-title">市場查價 + 比價</span>
+            <span class="card-desc">陸行鳥 DC 即時價格、跨服比價、製作清單原料樹與買／做成本試算</span>
+          </span>
+        </a>
+        <a href="tools/npc-shops/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">🏪</span>
+          <span class="card-body">
+            <span class="card-title">NPC 商店目錄</span>
+            <span class="card-desc">我人在這張圖，附近有哪些店、賣什麼、多少錢；97 張地圖、555 個店家附座標</span>
+          </span>
+        </a>
+        <a href="tools/gc-exchange/" class="tool-card available" data-added="2026-09-23">
+          <span class="card-emoji" aria-hidden="true">🎖️</span>
+          <span class="card-body">
+            <span class="card-title">貨幣變現排行</span>
+            <span class="card-desc">軍票、詩學神典石、各色工票、狼印戰績等 48 種貨幣的兌換品即時市價，換算每單位值多少 gil</span>
+          </span>
+        </a>
+        <a href="tools/gold-saucer/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">🎰</span>
+          <span class="card-body">
+            <span class="card-title">金碟獎品價目表</span>
+            <span class="card-desc">MGP 能換什麼、在哪間店向誰換，並依你的收藏進度算出還缺的那幾件總共要多少</span>
+          </span>
+        </a>
+        <a href="tools/ventures/" class="tool-card available" data-added="2026-09-24">
+          <span class="card-emoji" aria-hidden="true">🧳</span>
+          <span class="card-body">
+            <span class="card-title">雇員探險收益排行</span>
+            <span class="card-desc">填入雇員等級與識別力，算出每趟探險值多少 gil、再加幾點會跳數量檔</span>
+          </span>
+        </a>
+        <a href="tools/submarine/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">🛥️</span>
+          <span class="card-body">
+            <span class="card-title">潛水艇航點查詢</span>
+            <span class="card-desc">四個部位的部件數值合計，以及各航點的階級需求、桶數、時間與經驗；潛水艇與飛空艇都有</span>
+          </span>
+        </a>
+        <a href="tools/containers/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">📦</span>
+          <span class="card-body">
+            <span class="card-title">箱子內容查詢</span>
+            <span class="card-desc">藏寶圖、寶箱、幻卡包、裝備箱開得出什麼，值多少錢，還有哪些收藏你還沒有</span>
+          </span>
+        </a>
+        <a href="tools/seasonal-shop/" class="tool-card available" data-added="2026-09-24">
+          <span class="card-emoji" aria-hidden="true">🎃</span>
+          <span class="card-body">
+            <span class="card-title">季節活動商店</span>
+            <span class="card-desc">錯過的活動裝備多數可向報酬管理人用金幣買回；活動票券能換什麼也查得到</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section tool-group" id="g-words" data-cat="words">
+      <div class="section-header">
+        <span class="section-icon" aria-hidden="true">🔤</span>
+        <h2 class="section-title" tabindex="-1">翻譯・指令</h2>
+        <span class="section-count"></span>
+        <a class="group-close" href="#top">收起</a>
+      </div>
+      <div class="card-grid">
+        <a href="tools/name-translator/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">🔤</span>
+          <span class="card-body">
+            <span class="card-title">名稱翻譯</span>
+            <span class="card-desc">貼上英文／日文／簡中的物品、副本、地名、怪物或任務名，一次對照出台服繁中名；整份清單也可以</span>
+          </span>
+        </a>
+        <a href="tools/macro-translator/" class="tool-card available" data-added="2026-09-26">
+          <span class="card-emoji" aria-hidden="true">📜</span>
+          <span class="card-body">
+            <span class="card-title">巨集轉譯</span>
+            <span class="card-desc">貼上攻略裡的英文／日文巨集，就地換成台服繁中技能名，指令原樣保留</span>
+          </span>
+        </a>
+        <a href="tools/text-commands/" class="tool-card available" data-added="2026-12-26">
+          <span class="card-emoji" aria-hidden="true">⌨️</span>
+          <span class="card-body">
+            <span class="card-title">文字指令辭典</span>
+            <span class="card-desc">505 個 / 開頭的指令和代名詞：繁中、英文、後面能接什麼，一鍵複製</span>
+          </span>
+        </a>
+      </div>
+    </section>
     </div>
-    <div class="card-grid">
-      <a href="tools/now/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">⏱️</div>
-        <div class="card-title">現在能做什麼</div>
-        <div class="card-desc">每日／每週重置倒數與例行清單，加上你在各頁標記的限時目標——開窗中的排最上面</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
 
-      <a href="tools/overlay/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">&#x1FA9F;</div>
-        <div class="card-title">浮動小窗</div>
-        <div class="card-desc">把艾歐澤亞時間、天氣、你在等的魚和採集點倒數放在永遠最上層的小視窗，疊在遊戲上看。</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/zone/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🧭</div>
-        <div class="card-title">地圖待辦</div>
-        <div class="card-desc">選一張地圖，看那裡還沒完成的風脈泉、探索筆記、討伐、幻卡、採集與釣魚，標在地圖上就地打勾</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/macro-translator/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">📜</div>
-        <div class="card-title">巨集轉譯</div>
-        <div class="card-desc">貼上攻略裡的英文／日文巨集，就地換成台服繁中技能名，指令原樣保留</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/text-commands/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">⌨️</div>
-        <div class="card-title">文字指令辭典</div>
-        <div class="card-desc">505 個 / 開頭的指令和代名詞：繁中、英文、後面能接什麼，一鍵複製</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/name-translator/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">🔤</div>
-        <div class="card-title">名稱翻譯</div>
-        <div class="card-desc">貼上英文／日文／簡中的物品、副本、地名、怪物或任務名，一次對照出台服繁中名；整份清單也可以</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/gold-saucer/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">🎰</div>
-        <div class="card-title">金碟獎品價目表</div>
-        <div class="card-desc">MGP 能換什麼、在哪間店向誰換，並依你的收藏進度算出還缺的那幾件總共要多少</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/quest-finder/" class="tool-card available" data-added="2026-10-03">
-        <div class="card-emoji">📜</div>
-        <div class="card-title">任務查詢</div>
-        <div class="card-desc">打台服任務名的一部分，查它在哪接（附地圖與座標）、幾級、前置任務與報酬</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/patch-contents/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🆕</div>
-        <div class="card-title">改版內容一覽</div>
-        <div class="card-desc">選一個版本，看多了哪些副本、收藏品和裝備，還有你還缺哪些</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/unlock-index/" class="tool-card available" data-added="2026-09-25">
-        <div class="card-emoji">🗝️</div>
-        <div class="card-title">系統解鎖索引</div>
-        <div class="card-desc">金碟、幻卡、無人島、幻化、雇員…各要解哪個任務才會開，任務在哪接幾級；另附 42 個職業的行會位置</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/weather/" class="tool-card available">
-        <div class="card-emoji">⛅</div>
-        <div class="card-title">艾歐澤亞天氣預報</div>
-        <div class="card-desc">即時天氣、多地圖概覽、目標天氣搜尋與天氣鏈搜尋</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/wondrous-tails/" class="tool-card available">
-        <div class="card-emoji">📖</div>
-        <div class="card-title">天書奇談計算器</div>
-        <div class="card-desc">貼滿時能連成幾條故事線、現在該不該「重新貼」</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/cactpot/" class="tool-card available">
-        <div class="card-emoji">🎰</div>
-        <div class="card-title">仙人微彩計算機</div>
-        <div class="card-desc">期望值分析，建議最佳翻牌與選線策略</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/gathering/" class="tool-card available">
-        <div class="card-emoji">⛏️</div>
-        <div class="card-title">限時採集節點查詢</div>
-        <div class="card-desc">傳說／稀有採集點開放時間、座標與職業，依 ET 即時更新</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/gathering-bonus/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">⛏️</div>
-        <div class="card-title">採集點加成查詢</div>
-        <div class="card-desc">填獲得力、鑑別力、GP，看哪些採集點會多拿、多採、多給，還差多少過門檻</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/aether-currents/" class="tool-card">
-        <div class="card-emoji">🌬️</div>
-        <div class="card-title">風脈泉追蹤器</div>
-        <div class="card-desc">各版本野外風脈泉任務與野外採集，追蹤解鎖進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a class="tool-card" href="tools/faux-hollows/">
-        <div class="card-emoji">🦊</div>
-        <div class="card-title">幻巧拼圖助手</div>
-        <div class="card-desc">點格標封鎖格自動辨識盤形，單擊記錄翻格，計算劍／箱／狐機率與建議</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a class="tool-card" href="tools/fashion-report/">
-        <div class="card-emoji">👗</div>
-        <div class="card-title">時尚品鑑推薦</div>
-        <div class="card-desc">本週 80／100 分配裝建議，週更主題與染色指南</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/glamour/" class="tool-card available">
-        <div class="card-emoji">👘</div>
-        <div class="card-title">幻化配裝圖鑑</div>
-        <div class="card-desc">精選配裝＋社群投稿＋官方套裝圖鑑，裝備來源、染色與收藏追蹤</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/outfit-card/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">📸</div>
-        <div class="card-title">穿搭卡產生器</div>
-        <div class="card-desc">放一張自己的截圖，選好裝備和染色，做成一張寫好名稱的圖，直接貼到巴哈或 Discord</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/look-alikes/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">👯</div>
-        <div class="card-title">同外觀查詢</div>
-        <div class="card-desc">選一件武器或防具，列出長得一樣的其他件：哪件市場板有、哪件能染、哪件好拿</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/gear-finder/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🔎</div>
-        <div class="card-title">裝備查詢與比較</div>
-        <div class="card-desc">依職業、部位和數值找裝備，挑幾件並排看差多少</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/npc-outfits/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🧥</div>
-        <div class="card-title">NPC 服裝查詢</div>
-        <div class="card-desc">塔塔露、桑克瑞德身上穿的是哪幾件，染什麼顏色，你拿不拿得到</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/furniture/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🪑</div>
-        <div class="card-title">傢俱圖鑑</div>
-        <div class="card-desc">兩千多件傢俱、庭具、內外裝，查怎麼拿、能不能染色，列清單算一間要多少錢；還有水族箱能養的魚</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/containers/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">📦</div>
-        <div class="card-title">箱子內容查詢</div>
-        <div class="card-desc">藏寶圖、寶箱、幻卡包、裝備箱開得出什麼，值多少錢，還有哪些收藏你還沒有</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-    </div>
-  </section>
-
-  <!-- ── 收藏 / 成就 ── -->
-  <section class="section section-collect">
-    <div class="section-header">
-      <span class="section-icon">🏆</span>
-      <h2 class="section-title">收藏 / 成就</h2>
-      <span class="section-count">9 項</span>
-    </div>
-    <div class="card-grid">
-      <a href="collections/achievements/" class="tool-card available" data-added="2026-10-03">
-        <div class="card-emoji">🏆</div>
-        <div class="card-title">成就追蹤</div>
-        <div class="card-desc">達成條件、點數與物品獎勵——點卡片右上角的 ✓ 標記已達成，進度存在瀏覽器裡</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/group-farm/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">&#x1F91D;</div>
-        <div class="card-title">揪團刷收藏</div>
-        <div class="card-desc">跟朋友交換收藏進度，看哪個副本大家都還有缺坐騎、寵物、樂譜或幻卡。</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-      <a href="collections/ornaments/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">🌂</div>
-        <div class="card-title">時尚配飾收藏追蹤</div>
-        <div class="card-desc">陽傘、背包、火炬等配飾，以及眼鏡、墨鏡等臉部配件——點卡片右上角的 ✓ 標記已取得，進度存在瀏覽器裡</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-
-      <a href="collections/mounts/" class="tool-card available">
-        <div class="card-emoji">🐎</div>
-        <div class="card-title">坐騎收藏追蹤</div>
-        <div class="card-desc">查詢取得來源、版本篩選、追蹤擁有進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="minions/" class="tool-card available">
-        <div class="card-emoji">🐣</div>
-        <div class="card-title">寵物收藏追蹤</div>
-        <div class="card-desc">查詢取得來源、篩選搜尋、追蹤擁有進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/orchestrion/" class="tool-card available" data-added="2026-06-16">
-        <div class="card-emoji">🎵</div>
-        <div class="card-title">樂譜收藏追蹤</div>
-        <div class="card-desc">演奏團樂譜來源查詢，追蹤蒐集進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/emotes/" class="tool-card available" data-added="2026-06-16">
-        <div class="card-emoji">💃</div>
-        <div class="card-title">表情收藏追蹤</div>
-        <div class="card-desc">表情動作來源查詢，追蹤擁有進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/hairstyles/" class="tool-card">
-        <div class="card-emoji">💇</div>
-        <div class="card-title">髮型收藏追蹤</div>
-        <div class="card-desc">髮型樣式書來源查詢，追蹤解鎖進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/barding/" class="tool-card available">
-        <div class="card-emoji">🦜</div>
-        <div class="card-title">鳥鞍收藏追蹤</div>
-        <div class="card-desc">陸行鳥鞍具來源查詢，追蹤擁有進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/exploration-log/" class="tool-card available" data-added="2026-06-16">
-        <div class="card-emoji">👁️</div>
-        <div class="card-title">探索筆記追蹤器</div>
-        <div class="card-desc">全版本景觀查詢，天氣與時間提醒</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/hunting-log/" class="tool-card available" data-added="2026-09-24">
-        <div class="card-emoji">🗡️</div>
-        <div class="card-title">討伐筆記追蹤</div>
-        <div class="card-desc">9 職業＋3 大國防聯軍共 540 條討伐目標，附出沒地與座標</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/blue-magic/" class="tool-card available">
-        <div class="card-emoji">💙</div>
-        <div class="card-title">青魔法術收藏</div>
-        <div class="card-desc">法術來源追蹤與習得路線建議</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="collections/triple-triad/" class="tool-card available">
-        <div class="card-emoji">🃏</div>
-        <div class="card-title">幻卡追蹤</div>
-        <div class="card-desc">幻卡取得來源與對戰策略查詢</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-    </div>
-  </section>
-
-  <!-- ── 戰鬥 / 副本 ── -->
-  <section class="section section-battle">
-    <div class="section-header">
-      <span class="section-icon">⚔️</span>
-      <h2 class="section-title">戰鬥 / 副本</h2>
-      <span class="section-count">3 項</span>
-    </div>
-    <div class="card-grid">
-      <a href="tools/beast-tribes/" class="tool-card available" data-added="2026-09-27">
-        <div class="card-emoji">🤝</div>
-        <div class="card-title">部族聲望試算</div>
-        <div class="card-desc">各階門檻與每個任務給多少聲望，算出到目標階級最少還要幾天；19 個部族</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/duty-codex/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">⚔️</div>
-        <div class="card-title">副本圖鑑</div>
-        <div class="card-desc">509 個副本、討伐戰與大型任務，依資料片分組——等級需求、同步等級、人數與時限一次看完</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/roulettes/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🎲</div>
-        <div class="card-title">隨機任務查詢</div>
-        <div class="card-desc">每一種隨機任務會抽到哪些副本、給多少神典石、哪些還沒解鎖、要接哪個任務</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/solo-duties/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🧍</div>
-        <div class="card-title">一個人能打的副本</div>
-        <div class="card-desc">哪些副本可以和 NPC 一起打、隊友有誰；記了主線進度，就只列後面會遇到的，看還有幾個要找真人</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/tome-plan/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🪨</div>
-        <div class="card-title">神典石兌換計畫</div>
-        <div class="card-desc">挑想換的裝備，算哪一週換得到、每天打什麼拿得滿</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/msq/" class="tool-card available" data-added="2026-09-27">
-        <div class="card-emoji">🗺️</div>
-        <div class="card-title">主線進度</div>
-        <div class="card-desc">搜尋你目前做到的主線任務，算出本章還剩幾個、後面各章還有多少</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/blue-quests/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🔵</div>
-        <div class="card-title">藍色任務清單</div>
-        <div class="card-desc">依主線進度列出現在可以接的藍色驚嘆號，會開啟什麼、在哪裡接、前面還卡著什麼</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/job-quests/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">⚔️</div>
-        <div class="card-title">戰鬥職業任務</div>
-        <div class="card-desc">填上等級，列出現在該接的職業任務和職能任務，還有哪些技能漏學了</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/action-codex/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">📘</div>
-        <div class="card-title">技能辭典</div>
-        <div class="card-desc">玩家技能、特性與狀態的台服官方名稱與說明——可依職業與等級篩選，也能貼英文／日文名反查</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/hotbar/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">⌨️</div>
-        <div class="card-title">快速鍵規劃</div>
-        <div class="card-desc">在網頁上排好技能，產生巨集貼進遊戲，執行一次就排好；鍵盤和手把都有</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/hunts/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🎯</div>
-        <div class="card-title">狩獵目標</div>
-        <div class="card-desc">S、A、B 級精英在每張地圖的出現點；輸入一個名字就找出整張怪物通緝令的目標與座標</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/fates/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">☄️</div>
-        <div class="card-title">FATE 查詢</div>
-        <div class="card-desc">每張地圖有哪些 FATE、等級、種類、座標與指定掉落；填等級就列出適合的地圖</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/places/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">📍</div>
-        <div class="card-title">小地名與傳送點查詢</div>
-        <div class="card-desc">打地名就標在地圖上，貼座標就告訴你離哪個傳送點最近</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/relic-note/" class="tool-card available" data-added="2026-09-27">
-        <div class="card-emoji">📖</div>
-        <div class="card-title">文書跑圖</div>
-        <div class="card-desc">製作 50 級光武要填的九本文書——每本 19 個討伐目標的地名、座標與進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/leveling-gear/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">🛡️</div>
-        <div class="card-title">練級裝備路線</div>
-        <div class="card-desc">選職業與等級，列出每個部位現在穿得起的最高品級裝備，以及它們從哪來</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/submarine/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">🛥️</div>
-        <div class="card-title">潛水艇航點查詢</div>
-        <div class="card-desc">四個部位的部件數值合計，以及各航點的階級需求、桶數、時間與經驗；潛水艇與飛空艇都有</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-
-      <a href="https://gearing.ffsusu.com/" target="_blank" rel="noopener" class="tool-card available">
-        <div class="card-emoji">🛡️</div>
-        <div class="card-title">配裝規劃器</div>
-        <div class="card-desc">全職業裝備規劃、魔晶石鑲嵌、食物加成、一鍵分享</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">外部連結</span>
-          <span class="card-arrow">↗</span>
-        </div>
-      </a>
-
-      <a href="tools/squadron/" class="tool-card" data-added="2026-06-17">
-        <div class="card-emoji">🏰</div>
-        <div class="card-title">冒險者分隊計算機</div>
-        <div class="card-desc">設定隊員職業與等級，計算最佳任務派遣組合與成功率</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-    </div>
-  </section>
-
-  <!-- ── 生活職 ── -->
-  <section class="section section-life">
-    <div class="section-header">
-      <span class="section-icon">🌿</span>
-      <h2 class="section-title">生活職（採集 / 製作 / 市場）</h2>
-      <span class="section-count">9 項</span>
-
-    </div>
-    <div class="card-grid">
-      <a href="tools/leves/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">📜</div>
-        <div class="card-title">製作理符試算</div>
-        <div class="card-desc">練到目標等級要交幾張製作理符：每一段接哪張、交什麼、在哪接、用掉多少配額</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/fc-workshop/" class="tool-card available" data-added="2026-11-23">
-        <div class="card-emoji">🏗️</div>
-        <div class="card-title">部隊工房建造材料</div>
-        <div class="card-desc">房屋外牆、乙太轉輪、潛水艇與飛空艇部件——每個部位、每個階段要交哪些素材，可用素材名反查</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/food/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🍲</div>
-        <div class="card-title">料理・藥品查詢</div>
-        <div class="card-desc">依屬性找料理與藥品：以你的數值實際加多少、到多少才加滿、加得一樣多的哪個最便宜</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/melding/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">💎</div>
-        <div class="card-title">禁忌鑲嵌花費試算</div>
-        <div class="card-desc">成功率取自遊戲資料——算出每個孔位的期望顆數、累積機率，再用台服實際掛單價報總花費</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-
-      <a href="tools/npc-shops/" class="tool-card available" data-added="2026-09-26">
-        <div class="card-emoji">🏪</div>
-        <div class="card-title">NPC 商店目錄</div>
-        <div class="card-desc">我人在這張圖，附近有哪些店、賣什麼、多少錢；97 張地圖、555 個店家附座標</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/market/" class="tool-card available">
-        <div class="card-emoji">📊</div>
-        <div class="card-title">市場查價 + 比價</div>
-        <div class="card-desc">陸行鳥 DC 即時價格、跨服比價、製作清單原料樹與買／做成本試算</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-badge badge-api">API</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/crafting-sim/" class="tool-card available" data-added="2026-08-25">
-        <div class="card-emoji">🔨</div>
-        <div class="card-title">製作模擬器</div>
-        <div class="card-desc">排一串製作技能，逐步算出作業、品質、耐久與 HQ 機率，並產生遊戲內巨集</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/gear-calc/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🛠️</div>
-        <div class="card-title">製作採集配裝計算</div>
-        <div class="card-desc">選裝備、魔晶石、料理，算出作業精度、加工精度、CP 或獲得力、鑑別力、GP，還差多少</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/seasonal-shop/" class="tool-card available" data-added="2026-09-24">
-        <div class="card-emoji">🎃</div>
-        <div class="card-title">季節活動商店</div>
-        <div class="card-desc">錯過的活動裝備多數可向報酬管理人用金幣買回；活動票券能換什麼也查得到</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/ventures/" class="tool-card available" data-added="2026-09-24">
-        <div class="card-emoji">🧳</div>
-        <div class="card-title">雇員探險收益排行</div>
-        <div class="card-desc">填入雇員等級與識別力，算出每趟探險值多少 gil、再加幾點會跳數量檔</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-badge badge-api">API</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/gc-exchange/" class="tool-card available" data-added="2026-09-23">
-        <div class="card-emoji">🎖️</div>
-        <div class="card-title">貨幣變現排行</div>
-        <div class="card-desc">軍票、詩學神典石、各色工票、狼印戰績等 48 種貨幣的兌換品即時市價，換算每單位值多少 gil</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-badge badge-api">API</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/treasure-maps/" class="tool-card available">
-        <div class="card-emoji">🗺️</div>
-        <div class="card-title">藏寶圖採集點查詢</div>
-        <div class="card-desc">陳舊的地圖 G1～G18 與特殊寶圖的挖寶位置，地圖標點＋座標一覽</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/treasure-route/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🧭</div>
-        <div class="card-title">挖寶排路線</div>
-        <div class="card-desc">把整隊的藏寶圖點進去，排出先去哪張地圖、傳送到哪裡、往哪飛，一鍵貼到隊伍頻道</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/gardening/" class="tool-card" data-added="2026-06-17">
-        <div class="card-emoji">🌱</div>
-        <div class="card-title">園藝配種計算</div>
-        <div class="card-desc">選目標作物算出完整配種路徑與總工期，花卉查 9 色油粕配方</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/chocobo-dye/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">🐥</div>
-        <div class="card-title">陸行鳥染色計算</div>
-        <div class="card-desc">選想要的顏色，算出要餵哪些果實、各幾顆、照什麼順序</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/fishing/" class="tool-card" data-added="2026-06-17">
-        <div class="card-emoji">🎣</div>
-        <div class="card-title">釣魚紀錄追蹤</div>
-        <div class="card-desc">魚種與魚叉捕魚查詢，開窗看板、目標魚鬧鐘、釣場地圖，追蹤已釣進度</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="https://fish.ffmomola.com/#/oceanFishing" target="_blank" rel="noopener" class="tool-card available">
-        <div class="card-emoji">🚢</div>
-        <div class="card-title">出海垂釣班表（魚糕）</div>
-        <div class="card-desc">未來航線時刻表、停靠點魚單與攻略，由魚糕提供</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">外部連結</span>
-          <span class="card-arrow">↗</span>
-        </div>
-      </a>
-
-      <a href="tools/gathering-log/" class="tool-card" data-added="2026-06-17">
-        <div class="card-emoji">⛏️</div>
-        <div class="card-title">採集紀錄追蹤</div>
-        <div class="card-desc">採集節點查詢，採掘師/園藝師，追蹤已採物品</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/crafting-log/" class="tool-card available" data-added="2026-12-26">
-        <div class="card-emoji">📓</div>
-        <div class="card-title">製作筆記追蹤</div>
-        <div class="card-desc">八個製作職業 12,074 個配方，照遊戲的頁碼勾選，看離下一個成就還差幾種、要準備哪些素材</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-      <a href="tools/island/" class="tool-card">
-        <div class="card-emoji">🏝️</div>
-        <div class="card-title">無人島開拓查詢</div>
-        <div class="card-desc">工坊生產品的時數・價值・主題與素材，素材反查採集區域與用途，稀有動物出現時段／天氣即時倒數，島嶼採集地圖</div>
-        <div class="card-footer">
-          <span class="card-badge badge-ready">可用</span>
-          <span class="card-arrow">→</span>
-        </div>
-      </a>
-
-    </div>
-  </section>
-
-</div>
-
-<!-- Footer -->
-<footer class="site-footer">
+    <!-- 進度備份（各追蹤頁的進度都存在這個瀏覽器裡，換裝置要靠這裡搬） -->
+    <section class="section" id="progressDash" aria-labelledby="pdTitle">
+      <h2 class="pd-title" id="pdTitle">💾 進度備份</h2>
+      <p class="pd-hint">所有追蹤頁的進度都只存在這個瀏覽器裡。換裝置、換瀏覽器或清快取之前，先匯出備份，到新環境再匯入。</p>
+      <div class="pd-actions">
+        <button class="pd-btn" id="pdExportBtn" title="將所有追蹤頁的進度打包成單一備份檔">💾 匯出全站進度</button>
+        <button class="pd-btn" id="pdImportBtn" title="還原「匯出全站進度」產生的備份檔">📥 匯入全站進度</button>
+        <input type="file" id="pdImportFile" accept="application/json" style="display:none">
+        <button class="pd-btn" id="pdProfileBtn" title="同一台瀏覽器分開記錄兩隻以上角色的進度">👤 多角色設定檔</button>
+        <!-- 綁定備份檔：只在支援 File System Access API 的瀏覽器上長出來（Chrome／Edge），
+             不支援的瀏覽器完全不顯示——長一顆按不動的鈕比沒有更糟 -->
+        <button class="pd-btn" id="pdBindBtn" style="display:none"></button>
+        <button class="pd-btn" id="pdUnbindBtn" style="display:none" title="解除綁定（不會刪除那個檔案）">✕ 解除綁定</button>
+      </div>
+      <p class="pd-hint" id="pdBindHint" style="display:none"></p>
+      <p class="pd-hint" id="pdProfileHint" style="display:none"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
   <div class="container">
     <p class="footer-text">
       水神的工具箱 &nbsp;·&nbsp;
@@ -1267,97 +1056,158 @@
 </footer>
 
 <script>
-/* Hub 搜尋：即時過濾工具卡片（比對標題＋說明＋徽章文字），隱藏沒有命中的分類 */
+/* 首頁的入口：選目的（#g-<類>）、看全部（#all）、搜尋。
+   狀態只放在網址的 # 與搜尋框，所以上一頁、重新整理、把某一類加書籤都照舊能用。 */
 (function () {
+  var body = document.body;
+  var groups = [].slice.call(document.querySelectorAll('.tool-group'));
+  var goals = [].slice.call(document.querySelectorAll('.goal'));
+  var cards = [].slice.call(document.querySelectorAll('.tool-group .tool-card'));
   var input = document.getElementById('hubSearch');
-  if (!input) return;
   var clearBtn = document.getElementById('hubSearchClear');
-  var noResult = document.getElementById('hubNoResult');
-  var qSpan = document.getElementById('hubQ');
+  var statusEl = document.getElementById('hubStatus');
+  var results = document.getElementById('hubCards');
+  var moreBtn = document.getElementById('hubMore');
+  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
 
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.card-grid .tool-card'));
-  var entries = cards.map(function (c) {
-    return { el: c, section: c.closest('.section'), text: (c.textContent || '').toLowerCase() };
-  });
-  var sections = [];
-  entries.forEach(function (e) { if (e.section && sections.indexOf(e.section) < 0) sections.push(e.section); });
-  // 記住各分類原始計數文字，搜尋時改為命中數、清除時還原
-  var counts = sections.map(function (s) {
-    return { el: s, node: s.querySelector('.section-count'), orig: null };
-  });
-  /* 原始計數由實際卡片數算，不看 HTML 裡寫的數字——寫死的數字會飄（曾經三個分類全錯） */
-  counts.forEach(function (c) {
-    var n = c.el.querySelectorAll('.card-grid .tool-card').length;
-    c.orig = n + ' 項';
-    if (c.node) c.node.textContent = c.orig;
-  });
+  /* 數量由實際卡片數算，不寫死在 HTML（寫死的數字會飄，曾經三個分類全錯） */
+  groups.forEach(function (g) { g.querySelector('.section-count').textContent = g.querySelectorAll('.tool-card').length + ' 個'; });
+  document.getElementById('allLink').textContent = '看全部 ' + cards.length + ' 個工具';
 
-  function apply() {
-    var raw = input.value.trim();
-    var q = raw.toLowerCase();
-    clearBtn.style.display = raw ? '' : 'none';
+  function groupOf(hash) {
+    for (var i = 0; i < groups.length; i++) if ('#' + groups[i].id === hash) return groups[i];
+    return null;
+  }
 
-    if (!q) {
-      entries.forEach(function (e) { e.el.style.display = ''; });
-      sections.forEach(function (s) { s.hidden = false; });
-      counts.forEach(function (c) { if (c.node && c.orig != null) c.node.textContent = c.orig; });
-      noResult.style.display = 'none';
-      return;
-    }
-
-    var anyGlobal = false;
-    sections.forEach(function (s) {
-      var n = 0;
-      entries.forEach(function (e) {
-        if (e.section !== s) return;
-        var hit = e.text.indexOf(q) >= 0;
-        e.el.style.display = hit ? '' : 'none';
-        if (hit) { n++; anyGlobal = true; }
-      });
-      s.hidden = n === 0;
-      var c = counts.filter(function (x) { return x.el === s; })[0];
-      if (c && c.node) c.node.textContent = n + ' 項';
+  // 依網址的 # 顯示對應的那一塊；搜尋中則以搜尋為準
+  function sync() {
+    if (input.value.trim()) return;
+    var on = groupOf(location.hash), all = location.hash === '#all';
+    body.setAttribute('data-view', on ? 'group' : all ? 'all' : 'home');
+    groups.forEach(function (g) { g.classList.toggle('on', g === on); });
+    goals.forEach(function (a) {
+      if (on && a.getAttribute('data-cat') === on.getAttribute('data-cat')) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
     });
-    qSpan.textContent = raw;
-    noResult.style.display = anyGlobal ? 'none' : '';
+    var link = document.getElementById('allLink');
+    link.textContent = all ? '收起全部工具' : '看全部 ' + cards.length + ' 個工具';
+    link.setAttribute('href', all ? '#top' : '#all');
   }
 
-  input.addEventListener('input', apply);
-  input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { input.value = ''; apply(); } });
-  clearBtn.addEventListener('click', function () { input.value = ''; apply(); input.focus(); });
-})();
+  /* 桌機的入口和展開的內容同在一屏，不必捲；手機的入口佔滿整屏，不捲過去會以為沒反應 */
+  function reveal(el) {
+    var top = el.getBoundingClientRect().top;
+    if (top < 50 || top > window.innerHeight - 260) el.scrollIntoView({ block: 'start' });
+    var h = el.querySelector('.section-title');
+    if (h) h.focus({ preventScroll: true });     // 讀屏與鍵盤從這一類的標題接著往下
+  }
 
-/* 最近使用：讀 assets/js/nav.js 在各工具頁寫入的 ffxiv_recent_tools。
-   工具的 emoji／名稱直接沿用 nav.js 的 TOOLS（window.SGT_TOOLS），不另外維護一份，
-   否則新增工具時兩邊會走鐘。nav.js 由 theme.js 非同步載入，所以要等它出現。 */
-(function () {
-  function render() {
-    var TOOLS = window.SGT_TOOLS;
-    if (!TOOLS) return false;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.goal, .group-close, .block-link');
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    var hash = a.getAttribute('href');
+    var closing = a.getAttribute('aria-current') === 'true' || hash === '#top';   // 再點一次同一類＝收起
+    var was = body.querySelector('.goal[aria-current]');
+    history.pushState(null, '', closing ? location.pathname + location.search : hash);
+    sync();
+    if (!closing) reveal(hash === '#all' ? groups[0] : groupOf(hash));
+    else if (a.className === 'group-close' && was) { was.focus({ preventScroll: true }); was.scrollIntoView({ block: 'nearest' }); }
+  });
+  window.addEventListener('popstate', sync);
+  window.addEventListener('hashchange', sync);
+
+  /* ── 搜尋 ──
+     關鍵字沿用 nav.js 的 TOOLS（英文、簡稱、俗名都在那裡），不另外維護一份。
+     nav.js 是延後載入的，所以打字時才取；還沒載到就先比標題與說明。 */
+  var index = null, indexed = false;
+  function buildIndex() {
+    if (index && indexed) return index;
+    var kw = {};
+    (window.SGT_TOOLS || []).forEach(function (t) { kw[t.p || t.u] = t.n + ' ' + (t.k || ''); });
+    indexed = !!window.SGT_TOOLS;
+    index = cards.map(function (c) {
+      var cat = goals.filter(function (g) { return g.getAttribute('data-cat') === c.closest('.tool-group').getAttribute('data-cat'); })[0];
+      return {
+        el: c,
+        title: fold(c.querySelector('.card-title').textContent),
+        key: fold(kw[c.getAttribute('href')] || ''),
+        rest: fold(c.querySelector('.card-desc').textContent + ' ' + cat.querySelector('.goal-name').textContent)
+      };
+    });
+    return index;
+  }
+
+  // 標題開頭 → 標題包含 → 關鍵字 → 說明；空白隔開的詞要全部命中，名次看最差的那個詞
+  function rank(e, words) {
+    var worst = 0;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], p = e.title.indexOf(w);
+      var r = p === 0 ? 0 : p > 0 ? 1 : e.key.indexOf(w) >= 0 ? 2 : e.rest.indexOf(w) >= 0 ? 3 : -1;
+      if (r < 0) return -1;
+      if (r > worst) worst = r;
+    }
+    return worst;
+  }
+
+  function search() {
+    var raw = input.value.trim();
+    clearBtn.hidden = !input.value;
+    if (!raw) { results.textContent = ''; statusEl.textContent = ''; sync(); return; }
+    body.setAttribute('data-view', 'search');
+    var words = fold(raw).split(/\s+/), hits = [];
+    buildIndex().forEach(function (e, i) { var r = rank(e, words); if (r >= 0) hits.push([r, i, e.el]); });
+    hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    results.textContent = '';
+    hits.forEach(function (h) { results.appendChild(h[2].cloneNode(true)); });
+    statusEl.textContent = hits.length
+      ? '找到 ' + hits.length + ' 個工具'
+      : '沒有叫「' + raw + '」的工具。如果它是坐騎、任務或道具的名字，按下面找。';
+    moreBtn.textContent = '🔎 在坐騎、任務、副本、道具裡找「' + raw + '」';
+  }
+
+  input.addEventListener('input', search);
+  input.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.keyCode === 229) return;      // 注音／拼音選字的 Enter 不算送出
+    if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; search(); }
+    else if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      var first = results.querySelector('.tool-card');
+      if (first) first.click(); else moreBtn.click();
+    }
+  });
+  clearBtn.addEventListener('click', function () { input.value = ''; search(); input.focus(); });
+  moreBtn.addEventListener('click', function () { if (window.SGT_openSearch) window.SGT_openSearch(input.value.trim()); });
+
+  /* ── 最近使用：讀 nav.js 在各工具頁寫入的 ffxiv_recent_tools，名稱與圖示直接取自這頁的卡片 ── */
+  (function () {
     var list;
-    try { list = JSON.parse(localStorage.getItem(window.SGT_RECENT_KEY || 'ffxiv_recent_tools') || '[]'); }
-    catch (e) { return true; }
-    if (!Array.isArray(list) || !list.length) return true;
+    try { list = JSON.parse(localStorage.getItem('ffxiv_recent_tools') || '[]'); } catch (e) { return; }
+    if (!Array.isArray(list)) return;
+    var box = document.getElementById('recentChips');
+    list.forEach(function (x) {
+      var c = x && cards.filter(function (k) { return k.getAttribute('href') === x.p; })[0];
+      if (!c) return;                                    // 工具已改路徑或下架
+      var a = document.createElement('a');
+      a.href = x.p;
+      a.innerHTML = '<span aria-hidden="true"></span><span></span>';
+      a.firstChild.textContent = c.querySelector('.card-emoji').textContent;
+      a.lastChild.textContent = c.querySelector('.card-title').textContent;
+      box.appendChild(a);
+    });
+    document.getElementById('recentBar').hidden = !box.children.length;
+  })();
 
-    var byPath = {};
-    TOOLS.forEach(function (t) { if (t.p) byPath[t.p] = t; });
-    var html = list.map(function (x) {
-      var t = x && byPath[x.p];
-      if (!t) return '';                    // 工具已改路徑或下架
-      return '<a href="' + t.p + '"><span>' + t.e + '</span><span>' + t.n + '</span></a>';
-    }).filter(Boolean).join('');
-    if (!html) return true;
-    document.getElementById('recentChips').innerHTML = html;
-    document.getElementById('recentBar').style.display = '';
-    return true;
+  // 這頁的搜尋框看得見時，頂列那個先藏起來（樣式在上面）
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (es) {
+      body.classList.toggle('hub-search-visible', es[es.length - 1].isIntersecting);
+    }, { rootMargin: '-46px 0px 0px 0px' }).observe(input);
   }
-  if (!render()) {
-    // nav.js 還沒載到：輪詢一小段時間就放棄（沒有最近使用列不影響其他功能）
-    var tries = 0;
-    var iv = setInterval(function () {
-      if (render() || ++tries > 40) clearInterval(iv);
-    }, 100);
-  }
+
+  // 瀏覽器會在返回時把搜尋框的字填回來；那時照字重搜一次，不然會看到有字卻沒結果
+  window.addEventListener('pageshow', function () { if (input.value) search(); });
+  sync();
 })();
 
 /* 進度備份：把所有追蹤頁的本機進度打包／還原。

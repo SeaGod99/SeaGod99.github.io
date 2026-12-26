@@ -190,6 +190,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | ↑ 那一頁的回歸（**改完 `tools/hotbar/`、上面那支、該資料、`my-jobs.js` 或 `canvas-kit.js` 必跑**） | `node scripts/validate-hotbar.mjs`（jsdom，40 項：指令寫法拿台服官方說明對、等級調低就換回那個等級的技能、分享連結不動到自己的）|
 | 貼清單匯入回歸（**改完 `market.js` 的 `parsePasteLines`／`importPasted` 必跑**） | `node scripts/validate-paste-import.mjs`（45 項，含名稱翻譯頁「全部帶去市場查價」的交接、上限 100 件與超過時講得出來；數量解析的 11 種貼法、查不到的要逐行列出、不解析外站連結這個決定）|
 | 製作計畫與採買彙總回歸（**改完 `market.js` 的 `craftSummaryHtml`／`renderCraftSimple`／`quote`／`costOf`／`copyBtn` 或 `vendor-prices.json` 必跑**） | `node scripts/validate-craft-plan.mjs`（jsdom，22 項：兩張表總額相同、NPC 與自訂價不算伺服器、每個物品名旁邊都有複製鈕、沒複製到不准打 ✓）|
+| 首頁回歸（**改完 `index.html`、`nav.js` 的 `TOOLS`／`CATS`，或新增、移除、改名工具頁必跑**） | `node scripts/validate-home.mjs`（jsdom，40 項：首頁的卡片與分類＝nav.js 的那一份、情境句子的工具名＝卡片、收合與上一頁、搜尋每個工具打全名都排第一；知識庫 §4.150） |
 | 綁定備份檔回歸（**改完首頁的進度備份區必跑**） | `node scripts/validate-backup-file.mjs`（32 項：不支援的瀏覽器不長鈕、`requestPermission` 只能在使用者手勢裡要、handle 只能放 IndexedDB、被拒時不可靜默失敗）|
 | 多角色設定檔回歸（**改完 `assets/js/profiles.js` 必跑**） | `node scripts/validate-profiles.mjs`（41 項：白名單反轉、只覆蓋不刪、存不進去就不切、**匯入備份時名單取聯集且目前進度歸給備份當時作用中的角色**）|
 | 重建主線任務（換台服版本後） | `node scripts/build-msq.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/msq.json`（14 章／1,012 個）|
@@ -368,7 +369,8 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 - **push 之前用 CI 的同一個迴圈把全部回歸跑一遍**，不要只挑「看起來相關」的：`for f in scripts/validate-*.mjs; do case "$f" in */validate-pages.mjs|*/validate-fashion-render.mjs) continue;; esac; node "$f" >/dev/null 2>&1 || echo "✗ $f"; done`（約 3 分鐘；`xargs -P 4` 四支一起跑更快，各支互不相干）。2026-11-23 的教訓：市場頁加了用途區，`validate-extra-sources.mjs` 有一條查「整份 market.js 不准出現『收藏品交納』」（防篩選選項寫死），說明文字也被判成違規——那支看起來跟改動無關所以沒跑，CI 才報出來（斷言已改成只掃建選項的程式段）。
 - **改了版面／共用樣式／新增頁面** → `MSYS_NO_PATHCONV=1 node scripts/validate-pages.mjs`。頁面清單**直接讀 `nav.js` 的 TOOLS**，新頁只要登記在那裡就會自動納入。點擊目標分兩級：低於 24×24 違反 WCAG AA（擋），24–44 只是沒達到 AAA 建議（警告）。**站內好幾處用 `::after` 透明擴張層把小圖示的命中區推到 44px**，所以這支量的是 `elementFromPoint` 的實際命中區而不是盒子尺寸——新做小圖示鈕請沿用那個做法，不要改字級。
 - **首頁不標「新」徽章**（2026-09-27 起，站主決定）→ 徽章的 JS 與 `.badge-new` 樣式都已移除，**不要再加回來**。`data-added="YYYY-MM-DD"` 仍然要補，但它現在只是「這個工具什麼時候上線」的記錄（`validate-relic-note.mjs` 等回歸會驗新頁有沒有補），不驅動任何顯示。
-- **登記在 `nav.js` 不等於首頁有入口** → 兩者各自維護。2026-09-27 盤點時首頁**少了 9 張卡**（now／action-codex／msq／duty-codex／submarine／leveling-gear／ornaments／leves／melding），全都只在 `nav.js` 裡、首頁點不進去，累積九輪沒人發現。**新頁兩邊都要登記**，並在該頁回歸裡寫一條斷言。分類計數（`section-count`）已改成由實際卡片數算——寫死的數字會飄（曾經三個分類全錯）。
+- **登記在 `nav.js` 不等於首頁有入口** → 兩者各自維護，**新頁兩邊都要登記**：`nav.js` 的 `TOOLS`（`c` 填 10 類之一）＋首頁同一類的 `.tool-group` 裡一張卡（帶 `data-added`）。少登記、放錯類、名稱不同，`validate-home.mjs` 會報。各類的數量由卡片數算，不要寫死。
+- **首頁是「先選目的、再選工具」**（2026-12-27）→ 剛打開只有 10 個入口＋8 句情境，點了才展開那一類。**不要改回整面卡片牆，也不要在第一屏加公告或區塊**；一類超過 13 個就該拆。分類照「使用者想做什麼」分，不照頁面的技術性質分（知識庫 §4.150）。
 - **`sync-meta.mjs` 只同步既有登記** → 新資料庫要自己補一筆 `{name,file,count,updated,desc,source}`（分片目錄登記 `<目錄>/_index.json`；一整組同前綴的檔用 `family: "island-"` 讓一筆代表）。**登記的意思是「前端會讀」**：建置快照與中繼檔不登記，但要寫進 `sync-meta.mjs` 的 `NOT_REGISTERED` 並寫理由（2026-10-03 起）。所以它現在報「⚠ 沒登記」時，那一條就是真的漏了——不再是 25 個建置快照混在裡面。
 - **追蹤頁的「✨ 本次新增」不必各頁實作** → `collection-tracker.js` 的 `addWhatsNewFilter()` 會自動掛，13 頁一次受惠。它比對的是 `ffxiv_seen_patch`（使用者上次看到的版本）與 `_meta.json` 的 `gamePatch`。三條規則寫在那支的註解裡：**第一次來的人不掛**（沒有比較基準時全部都算新）、**該頁沒有新條目就不掛**、**數量由該頁過濾後的 LIST 算**（不是資料庫總數——同一版新增的東西不見得每頁都收）。
 - **寫「查不到台服名就不收」的過濾時，記得金幣（id 1）是例外** → `items.json` 與 `tw-items.msgpack` 裡它的名字都是 **"Gil"**，沒有中日韓字。NPC 商店目錄第一版因此丟掉 **16,237 筆**交易（佔被濾掉的 46% 裡絕大多數）——金幣是全遊戲最常見的成本。前端顯示成「金幣」。這不是破例：鐵則要擋的是「把英文名放行到畫面上」，金幣的顯示字串是我們自己給的 UI 標籤。
