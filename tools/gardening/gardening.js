@@ -928,70 +928,21 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   }
 
   /* ── 匯出 .ics ────────────────────────────────────────────────────────
-     純前端產檔（Blob + a.download），做法同 collection-tracker.js 的進度匯出。
-     每筆 15 分鐘、預設提前 2 小時提醒；最後再加一筆收成。 */
-  function icsTime(ms) {
-    return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  }
-  function icsEsc(s) {
-    return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-  }
-  /* RFC 5545 的 75 octet 折行。中文一字 3 bytes，一行 20 個字就超了。
-     依 UTF-8 位元組數計算，且**不從字元中間切**，否則中文會變亂碼。
-     內容一律不放 emoji：代理對是 4 bytes、切在中間會直接壞掉。 */
-  function icsFold(line) {
-    var out = [], cur = '', len = 0;
-    for (var i = 0; i < line.length; i++) {
-      var code = line.charCodeAt(i);
-      var b = code < 0x80 ? 1 : (code < 0x800 ? 2 : 3);
-      if (len + b > 73) { out.push(cur); cur = ' '; len = 1; }
-      cur += line[i]; len += b;
-    }
-    out.push(cur);
-    return out.join('\r\n');
-  }
+     產檔在共用的 assets/js/ics.js。每筆 15 分鐘、預設提前 2 小時提醒；最後再加一筆收成。 */
   function downloadIcs() {
     if (!CARE.t0 || !CARE.groups.length) return;
-    var W = DB.rules.care.wiltHours, WH = DB.rules.care.witherHours;
-    var stamp = icsTime(Date.now());
-    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SeaGod Toolbox//Gardening//ZH-TW',
-             'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
-
-    function event(uid, startMsAbs, minutes, summary, desc) {
-      L.push('BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + stamp,
-             'DTSTART:' + icsTime(startMsAbs), 'DTEND:' + icsTime(startMsAbs + minutes * 60000));
-      L.push(icsFold('SUMMARY:' + icsEsc(summary)));
-      L.push(icsFold('DESCRIPTION:' + icsEsc(desc)));
-      L.push('BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY',
-             icsFold('DESCRIPTION:' + icsEsc(summary)), 'END:VALARM');
-      L.push('END:VEVENT');
+    var W = DB.rules.care.wiltHours, WH = DB.rules.care.witherHours, id = 'garden-' + STATE.target;
+    function event(key, h, title, desc) {
+      var t = CARE.t0 + h * 3600000;
+      return { uid: id + '-' + key, start: t, end: t + 15 * 60000, title: 'FF14 園藝：' + title, desc: desc + '\n水神的工具箱 · 園藝配種計算', before: 120 };
     }
-
-    CARE.groups.forEach(function (g) {
-      var names = uniq(g.what).join('、');
-      event('garden-' + STATE.target + '-c' + g.h + '@seagod99.github.io',
-        CARE.t0 + g.h * 3600000, 15,
-        'FF14 園藝：照料 ' + names,
-        '目標：' + CARE.target + '\n這是最晚要回來的時間——' + W + ' 小時沒照料會枯萎，再 ' + WH +
-        ' 小時就枯死。\n水神的工具箱 · 園藝配種計算');
+    var list = CARE.groups.map(function (g) {
+      return event('c' + g.h, g.h, '照料 ' + uniq(g.what).join('、'),
+        '目標：' + CARE.target + '\n這是最晚要回來的時間——' + W + ' 小時沒照料會枯萎，再 ' + WH + ' 小時就枯死。');
     });
-    event('garden-' + STATE.target + '-harvest@seagod99.github.io',
-      CARE.t0 + CARE.harvestH * 3600000, 15,
-      'FF14 園藝：收成 ' + CARE.target,
-      '長到可收成之後就不會再枯死，可以放著慢慢收。\n水神的工具箱 · 園藝配種計算');
-
-    L.push('END:VCALENDAR');
-
-    var blob = new Blob([L.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = '園藝照料-' + CARE.target + '.ics';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    say('planStatus', '已匯出 ' + (CARE.groups.length + 1) + ' 筆行事曆事件。');
+    list.push(event('harvest', CARE.harvestH, '收成 ' + CARE.target, '長到可收成之後就不會再枯死，可以放著慢慢收。'));
+    var n = window.SGT_ics.save(list, '園藝照料-' + CARE.target, 'Gardening');
+    say('planStatus', '已匯出 ' + n + ' 筆行事曆事件。');
   }
 
   /** 給「複製時程」用的純文字版（貼進 Discord 或記事本）。 */

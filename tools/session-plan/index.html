@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 上線行程表 — 填你幾點會上線，照順序排出那段時間會開的魚、採集點、天氣和無人島動物；少見的魚看兩週內哪幾天遇得到，可以存成行事曆">
+  <title>上線行程表 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/et-bar.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-wide); margin: 0 auto; padding: 0.4rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .in { min-height: 42px; padding: 0.4rem 0.5rem; font: inherit; font-size: 0.88rem; font-variant-numeric: tabular-nums; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 6px; }
+    .btn { min-height: 40px; padding: 0 0.9rem; font: inherit; font-size: 0.82rem; font-weight: 600; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 8px; cursor: pointer; }
+    .btn:hover { border-color: var(--gold); }
+    .btn.pri { background: var(--gold); color: var(--bg-base); border-color: var(--gold); }
+    .btn.pri:hover { background: var(--gold-light); }
+
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 2rem; margin-top: 0.9rem; }
+    .sp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.86rem; color: var(--text-dim); }
+    .sl { font-weight: 600; color: var(--text); }
+    .ck { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; font-size: 0.86rem; cursor: pointer; }
+    .ck input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .fl { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.86rem; color: var(--text-dim); }
+    .st { min-height: 1.5em; font-size: 0.82rem; line-height: 1.5; color: var(--orange); }
+
+    .days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.2rem; }
+    .day { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.45rem 0 0.4rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; line-height: 1.25; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .day:hover { border-color: var(--border-hover); color: var(--text); }
+    .day[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 13%, var(--bg-card)); color: var(--text); }
+    .day b { font-size: 0.96rem; color: var(--text); white-space: nowrap; } .day.off b { color: var(--text-muted); font-weight: 500; }
+    .wd { font-size: 0.74rem; } .wd.hol { color: var(--orange); }
+    .day .n { font-size: 0.8rem; font-weight: 700; color: var(--gold-light); min-height: 1.25em; } .day.off .n { color: var(--text-muted); font-weight: 400; }
+    .hint { font-size: 0.8rem; color: var(--text-muted); line-height: 1.7; margin-top: 0.4rem; }
+
+    .main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.6rem 3rem; align-items: start; margin-top: 1.8rem; }
+    h2 { font-size: 1.02rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+    h3 { font-size: 0.88rem; margin: 1.4rem 0 0.3rem; }
+    .dh, .rh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+    #dayEdit { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+    .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+
+    .pl, .rl, .lf { list-style: none; }
+    .pl { margin-top: 0.7rem; }
+    .p { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) auto; gap: 0 0.6rem; padding: 0.7rem 0 0.8rem; border-top: 1px solid var(--border); font-size: 0.84rem; line-height: 1.75; color: var(--text-dim); }
+    .p .t { font-size: 1.05rem; line-height: 1.6; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .gap { padding: 0.3rem 0 0.3rem 5.8rem; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-muted); }
+    .l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; }
+    .nm { font-size: 0.94rem; font-weight: 700; color: var(--text); text-decoration: none; overflow-wrap: anywhere; display: inline-block; padding: 0.15rem 0; }
+    .nm:hover { color: var(--gold-light); text-decoration: underline; }
+    .kd { font-size: 0.76rem; color: var(--text-muted); } .ra { font-size: 0.78rem; font-weight: 600; color: var(--gold-light); }
+    .dim { color: var(--text-muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+    .x { align-self: start; min-width: 40px; min-height: 40px; background: none; border: 0; color: var(--text-muted); font: inherit; cursor: pointer; } .x:hover { color: var(--red); }
+    .lf li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.9rem; padding: 0.25rem 0; }
+    .cut { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1.2rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7; }
+
+    .rl { margin-top: 0.5rem; }
+    .rl li { padding: 0.6rem 0 0.7rem; border-top: 1px solid var(--border); font-size: 0.84rem; line-height: 1.75; color: var(--text-dim); }
+    .ocs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin-top: 0.3rem; }
+    .oc { display: inline-flex; align-items: center; min-height: 34px; padding: 0 0.7rem; border: 1px solid var(--border-hover); border-radius: 6px; color: var(--text); text-decoration: none; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    .oc:hover { border-color: var(--gold); }
+    #rare > .btn { margin-top: 0.8rem; }
+    .nv { margin-top: 2rem; }
+    .empty { padding: 1rem 0; color: var(--text-dim); font-size: 0.88rem; line-height: 1.9; }
+
+    @media (max-width: 1080px) { .main { grid-template-columns: minmax(0, 1fr); gap: 2.6rem; } }
+    @media (max-width: 760px) { .days { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+    @media (max-width: 600px) {
+      .wrap { padding: 0.4rem 1rem 2rem; }
+      .row { gap: 0.5rem 1.2rem; }
+      #hours .sl { flex: 1 0 100%; }
+      .days { gap: 0.3rem; } .day b.mo { font-size: 0.72rem; line-height: 1.68; }
+      .p { grid-template-columns: 3.7rem minmax(0, 1fr) auto; gap: 0 0.4rem; } .p .t { font-size: 0.98rem; }
+      .gap { padding-left: 4.1rem; }
+    }
+    @media (pointer: coarse) { .btn, .in, .ck, .oc { min-height: 44px; } .x { min-width: 44px; min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/patch-gate.js"></script>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F5D3;&#xFE0F; 上線行程表</h1>
+  <p class="tool-subtitle">填你幾點會上線，排出那段時間先等哪個、再去哪裡；少見的魚看兩週內哪幾天遇得到</p>
+</div>
+
+<div class="wrap">
+  <div id="etBar"></div>
+
+  <div class="row" id="hours" role="group" aria-label="你什麼時候上線"></div>
+  <div class="row" id="src" role="group" aria-label="要排什麼"></div>
+  <p class="st" id="wait" role="status"></p>
+
+  <div class="days" id="days" role="group" aria-label="選哪一天"></div>
+  <p class="hint">下面的數字是那天遇得到幾個少見的（兩週內你只有 3 天以內遇得到）。時間照你的電腦或手機顯示。</p>
+  <p class="st" id="msg" role="status"></p>
+
+  <div class="main">
+    <section aria-labelledby="dayName">
+      <div class="dh"><h2 id="dayName"></h2><div id="dayEdit"></div></div>
+      <div class="acts" id="acts" hidden>
+        <button type="button" class="btn pri" data-act="copy">複製這天的行程</button>
+        <button type="button" class="btn" data-act="ics">存成行事曆檔</button>
+      </div>
+      <div id="plan"></div>
+    </section>
+    <section id="rare" aria-label="少見的"></section>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://xivapi.com" target="_blank">XIVAPI</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/ics.js"></script>
+<script type="module" src="session-plan.js"></script>
+</body>
+</html>

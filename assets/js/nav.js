@@ -26,6 +26,7 @@
     { e: '⛅', n: '艾歐澤亞天氣預報', p: 'tools/weather/', c: 'today', k: 'weather tianqi 天氣 預報 天氣鏈' },
     { e: '🧭', n: '地圖待辦', p: 'tools/zone/', c: 'today', k: 'zone map todo 地圖 區域 待辦 還缺 跑圖 風脈泉 探索筆記 討伐筆記 幻卡對戰 採集 釣魚 清單 checklist' },
     { e: '🪟', n: '浮動小窗', p: 'tools/overlay/', c: 'today', k: 'overlay pip widget 小窗 懸浮 置頂 最上層 艾歐澤亞時間 時鐘 ET 倒數 天氣 鬧鐘 重置' },
+    { e: '🗓️', n: '上線行程表', p: 'tools/session-plan/', c: 'today', k: 'session plan schedule calendar 今晚 上線 行程 排程 計畫 幾點 開窗 釣魚 魚王 魚皇 限時 採集 天氣 行事曆 日曆 提醒 ics' },
     // 主線・任務（c:'quest'）
     { e: '🗺️', n: '主線進度', p: 'tools/msq/', c: 'quest', k: 'msq main scenario 主線 劇情 進度 還剩幾個 章節' },
     { e: '🔵', n: '藍色任務清單', p: 'tools/blue-quests/', c: 'quest', k: 'blue quest unlock 藍色任務 藍任 驚嘆號 解鎖 支線 前置 副本 風脈泉 部族 職能任務' },

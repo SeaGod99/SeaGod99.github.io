@@ -76,8 +76,8 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
   push('沒有時間窗的節點會被排除', /if \(!n\.spawns \|\| !n\.spawns\.length\) continue;/.test(MOD), '');
   // 按需載入（2026-10-03）：沒標就不抓；探索筆記一律要抓（列的是「還沒完成」的）
   push('沒標目標魚就不載 fishes／fishing-spots',
-    /wantFish\.size \? fetch\('\.\.\/\.\.\/data\/fishes\.json'\)/.test(MOD) &&
-    /wantFish\.size \? fetch\('\.\.\/\.\.\/data\/fishing-spots\.json'\)/.test(MOD), '');
+    /needFish \? fetch\('\.\.\/\.\.\/data\/fishes\.json'\)/.test(MOD) &&
+    /needFish \? fetch\('\.\.\/\.\.\/data\/fishing-spots\.json'\)/.test(MOD), '');
   push('沒追蹤節點就不載 gathering', /wantNode\.size \? fetch\('\.\.\/\.\.\/data\/gathering\.json'\)/.test(MOD), '');
   push('  探索筆記一律載（什麼都沒勾的人反而最需要；只有呼叫端明說不要才不載）',
     /withLog \? fetch\('\.\.\/\.\.\/data\/exploration-log\.json'\)/.test(MOD) && /loadTargets\(\)/.test(HTML), '');
@@ -94,8 +94,10 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
   const wc = await import('../assets/js/window-calc.js');
   const gate = {}; new Function('window', readFileSync(join(ROOT, 'assets/js/patch-gate.js'), 'utf8'))(gate);
   const body = MOD.replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  let loaded = [];
   const runPage = async (ls) => {
-    const fetchFile = async (u) => ({ ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, String(u).replace(/^(\.\.\/)+/, '')), 'utf8')) });
+    loaded = [];
+    const fetchFile = async (u) => (loaded.push(String(u).replace(/^.*\/data\//, '')), { ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, String(u).replace(/^(\.\.\/)+/, '')), 'utf8')) });
     globalThis.fetch = fetchFile;
     const names = { ...ez, ...wc, PatchGate: gate.PatchGate, fetch: fetchFile,
       localStorage: { getItem: (k) => (k in ls ? JSON.stringify(ls[k]) : null) } };
@@ -104,6 +106,7 @@ const etHours = (w) => (w.we - w.ws) / 1000 * EORZEA_MULT / 3600;
   const timed = EXPLOG.filter((e) => e.timeStart != null && e.timeEnd != null);
   const count = (items) => items.filter((i) => i.kind === '🔭 未完成探索筆記').reduce((s, i) => s + parseInt(i.name, 10), 0);
   const none = count(await runPage({}));
+  push('  什麼都沒標：真的沒去載魚、釣場、採集', !loaded.some((p) => /^(fishes|fishing-spots|gathering|island-animals)\.json$/.test(p)) && loaded.includes('exploration-log.json'), loaded.join());
   const done = timed.slice(5, 15);
   // 存檔格式照探索筆記頁的 keyOf（字串 'id:<id>' 的陣列）
   const EH = readFileSync(join(ROOT, 'collections/exploration-log/index.html'), 'utf8');

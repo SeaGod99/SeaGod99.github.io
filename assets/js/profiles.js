@@ -38,6 +38,7 @@
     ffxiv_market_panelopen: '市場頁面板展開狀態',
     ffxiv_market_opts: '市場頁的顯示選項',
     ffxiv_overlay: '浮動小窗要顯示什麼、多大',
+    ffxiv_session_plan: '上線行程表：幾點上線、要排什麼（上線時間是人的，不是角色的）',
     // 一次性狀態
     ffxiv_pwa_dismissed: '關掉過安裝提示',
     ffxiv_unlock_banner_dismissed: '關掉過解鎖橫幅',

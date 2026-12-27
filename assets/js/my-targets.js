@@ -8,6 +8,10 @@
  *   const items = await loadTargets({ explog: true });
  *   // [{ key, kind, name, at, xy?, cond, spec, href, horizon?, prio? }]
  *
+ *   { openFish: true }  連「沒標記、也還沒釣到」的限時魚一起給（上線行程表用；約 420 種，要載 800KB）。
+ *   魚另外帶 mine（是不是自己標的）、bait（釣餌鏈，一段一個清單 [[id, 名稱]…]，清單裡有兩個＝兩種餌都行）、
+ *   pre（魚識要先釣的 [[id, 名稱, 幾條]…]）。
+ *
  * 前提：頁面在 <repo>/<一層>/<一層>/（資料走 ../../data/），而且先載了 patch-gate.js（window.PatchGate）。
  * 標記的存檔鍵只有下面這一份；別的分頁改了標記時，頁面自己聽 storage 事件重載。
  *
@@ -22,6 +26,7 @@ import { initWeatherTables, weatherKeys, weatherKeyOfName, WEATHER_INFO, getMaps
 
 export const KEYS = {
   fish: 'ffxiv_fishing_targets',
+  caught: 'ffxiv_fishing_owned',
   node: 'ffxiv_gathering_tracked',
   explog: 'ffxiv_exploration_log_done',
   weather: 'ffxiv_weather_watch',
@@ -37,8 +42,11 @@ const xyOf = (c) => (c && c.x != null && c.y != null ? 'X:' + r1(c.x) + ' Y:' + 
 
 export async function loadTargets(opts) {
   const withLog = !opts || opts.explog !== false;
+  const openFish = !!(opts && opts.openFish);
   const ITEMS = [];
   const wantFish = readSet(KEYS.fish);
+  const caught = openFish ? readSet(KEYS.caught) : null;
+  const needFish = openFish || wantFish.size > 0;
   const wantNode = readSet(KEYS.node);
   const wantIsland = new Set([...readSet(KEYS.island)].map(Number));
   /* 探索筆記頁存的是**鍵的陣列**（['id:12', …]，見該頁的 keyOf）。2026-12-26 前這裡當成物件用 id 取值：
@@ -51,8 +59,8 @@ export async function loadTargets(opts) {
   const [fishes, spots, nodes, explog, meta, animals, gItems] = await Promise.all([
     // ⚠ 天氣表沒先載的話，所有看天氣的魚都會落到「算不出時間窗」
     initWeatherTables('../../data/maps.json').then(() => null),
-    wantFish.size ? fetch('../../data/fishes.json').then((r) => r.json()) : none,
-    wantFish.size ? fetch('../../data/fishing-spots.json').then((r) => r.json()) : none,
+    needFish ? fetch('../../data/fishes.json').then((r) => r.json()) : none,
+    needFish ? fetch('../../data/fishing-spots.json').then((r) => r.json()) : none,
     wantNode.size ? fetch('../../data/gathering.json').then((r) => r.json()) : none,
     withLog ? fetch('../../data/exploration-log.json').then((r) => r.json()) : none,
     fetch('../../data/_meta.json').then((r) => r.json()),
@@ -65,8 +73,10 @@ export async function loadTargets(opts) {
   const mapName = new Map((getMapsData() || []).map((m) => [m.id, m.name]));
 
   // ── 目標魚 ──────────────────────────────────────────
+  const fishName = new Map((fishes.data || []).map((f) => [f.itemId, f.name]));
   for (const f of fishes.data || []) {
-    if (!wantFish.has(f.itemId)) continue;
+    const mine = wantFish.has(f.itemId);
+    if (!mine && !(openFish && f.name && !caught.has(f.itemId))) continue;
     if (!PatchGate.released(f.patch, gp)) continue;
     const timed = f.startHour > 0 || f.endHour < 24;
     const wk = weatherKeys(f.weatherSet);
@@ -80,10 +90,13 @@ export async function loadTargets(opts) {
     if (wk.length) cond.push('天氣 ' + wk.map(wxName).join('／'));
     if (pk.length) cond.push('前一時段 ' + pk.map(wxName).join('／'));
     ITEMS.push({
-      key: 'fish:' + f.itemId, kind: '🎣 目標魚', name: f.name, at: f.spotName || '', xy: xyOf(spot && spot.coords),
+      key: 'fish:' + f.itemId, kind: mine ? '🎣 目標魚' : '🎣 還沒釣到', mine, name: f.name, at: f.spotName || '', xy: xyOf(spot && spot.coords),
       cond: cond.join('　'),
       spec: { startHour: f.startHour, endHour: f.endHour,
         weather: { mapId, keys: wk, prevKeys: pk } },
+      bait: (f.bait || []).map((b) => (b.alts || [b]).map((x) => [x.itemId, x.name])),
+      // 上游把「哪條魚、幾條」塞在同一格 itemId: [5031, 3]
+      pre: (f.predators || []).map((p) => [].concat(p.itemId)).filter((p) => fishName.get(p[0])).map((p) => [p[0], fishName.get(p[0]), p[1] || 1]),
       href: '../../tools/fishing/?id=' + encodeURIComponent(f.itemId),
     });
   }
