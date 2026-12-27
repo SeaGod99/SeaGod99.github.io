@@ -112,6 +112,11 @@ def build_badge_index():
     if not ITEM_FALLBACK.exists():
         return {"zh": {}, "ja": {}, "en": {}, "id": {}, "full": {}, "cjc_names": {}}
     items = json.loads(ITEM_FALLBACK.read_text(encoding="utf-8"))["items"]
+    # 中文名一律看主庫：備選庫要連網才會更新，升版後忘了跑，新開放的裝備就一直印英文名
+    # （2026-12-27：39 件 7.3 的裝備在精選配裝裡是英文，主庫早就有官方名了）
+    main = {k: r["name"] for k, r in maindb.load_items().items() if r["name"]}
+    for iid, v in items.items():
+        v["zh"] = main.get(iid, "")
     by_zh, by_ja, by_en, by_id, by_full = {}, {}, {}, {}, {}
     _AMB = object()
     for iid, v in items.items():
@@ -773,6 +778,10 @@ def main():
     DYE_COLORS_JS.write_text(
         "const _DYE_COLORS = "
         + json.dumps({d["short"]: d["color"] for d in dyes}, ensure_ascii=False, separators=(",", ":"))
+        + ";\n"
+        # 染色名 → 染劑的道具 id：彈窗的染劑名點了開物品小卡
+        + "const _DYE_ITEMS = "
+        + json.dumps({d["short"]: d["id"] for d in dyes}, ensure_ascii=False, separators=(",", ":"))
         + ";\n", encoding="utf-8")
     print(f"dye_colors.js: {len(dyes)} 色")
 

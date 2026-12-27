@@ -281,6 +281,7 @@ body::before{ content:''; position:fixed; inset:0; pointer-events:none; z-index:
 #modal-img-col img{ width:100%; border-radius:10px; max-height:78vh; object-fit:contain; object-position:top; box-shadow:0 6px 22px rgba(0,0,0,.4); }
 #modal-img-col .no-img{ width:100%; height:480px; background:var(--bg); border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.8rem; }
 #modal-info-col{ padding:22px 28px; }
+body.modal-open #theme-toggle{ display:none; }   /* 主題鈕浮在右下角，會蓋住「下一套」 */
 @media (min-width:768px){ #modal-img-col{ position:sticky; top:0; align-self:flex-start; } }
 /* 詳情：放寬彈窗與欄寬，避免裝備名被擠成一字一行 */
 .modal-xl{ --bs-modal-width:1280px; }
@@ -333,6 +334,7 @@ body::before{ content:''; position:fixed; inset:0; pointer-events:none; z-index:
 .wearers-btn{ margin-top:.6rem; }
 .item-link:hover{ color:var(--accent2); border-bottom-color:var(--accent2); }
 .dye-cell{ white-space:nowrap; }
+td.dye-cell{ white-space:normal; }   /* 兩個染色放不下就分兩行，不要把整張表撐出去 */
 .dye-dash{ color:var(--muted); }
 .dye-dot{ display:inline-block; width:11px; height:11px; border-radius:50%; border:1px solid color-mix(in srgb, var(--text-primary) 35%, transparent); vertical-align:-1px; margin-right:4px; }
 .mirapri-dye-line{ margin-top:10px; font-size:.85rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
@@ -395,14 +397,17 @@ body::before{ content:''; position:fixed; inset:0; pointer-events:none; z-index:
 .set-card-imgwrap{ position:relative; }
 .set-icons img{ width:44px; height:44px; border-radius:6px; border:1px solid var(--border); background:var(--bg-base); }
 .set-modal-icons img{ width:40px; height:40px; border-radius:6px; border:1px solid var(--border); background:var(--bg-base); vertical-align:middle; }
-.mini-chips{ display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.mini-chips{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:4px; }
 .mini-chip{ display:inline-block; font-size:.68rem; padding:1px 7px; border-radius:9px;
   background:var(--panel-bg); border:1px solid var(--border); color:var(--muted); white-space:nowrap; }
 .chip-dye{ color:var(--purple); border-color:color-mix(in srgb, var(--purple) 40%, transparent); }
 .chip-nodye{ color:var(--text-muted); }
 .chip-mb{ color:var(--green); border-color:color-mix(in srgb, var(--green) 35%, transparent); }
-a.chip-mb{ text-decoration:none; } a.chip-mb:hover{ text-decoration:underline; }
+a.chip-go{ padding:4px 11px; border-radius:13px; color:var(--gold); border-color:var(--border-hover); text-decoration:none; }
+a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:var(--gold-dim); }
+@media (pointer:coarse){ a.chip-go{ padding:9px 15px; border-radius:18px; } .mini-chips{ gap:7px; } }
 .chip-set{ color:var(--accent2); border-color:rgba(110,159,212,.4); cursor:pointer; }
+.mini-chip.chip-set{ white-space:normal; }
 .chip-set:hover{ background:rgba(110,159,212,.15); }
 .zh-missing{ color:var(--orange); font-size:.68rem; border:1px solid color-mix(in srgb, var(--orange) 40%, transparent); border-radius:9px; padding:1px 7px; white-space:nowrap; }
 .empty-state{ text-align:center; color:var(--muted); padding:60px 20px; font-size:.95rem; }
@@ -651,11 +656,12 @@ const SLOT_EN    = {"頭部":"Head","上身":"Body","上身①":"Body ①","上�
 
 // 染色名稱 → 官方色碼：dye_colors.js（build_site.py 從主庫 data/dyes.json 產生，不要手寫）
 const DYE_COLORS = typeof _DYE_COLORS !== "undefined" ? _DYE_COLORS : {};
+const DYE_ITEMS  = typeof _DYE_ITEMS  !== "undefined" ? _DYE_ITEMS  : {};   // 染色名 → 染劑的道具 id（點了開小卡）
 function dyeHtml(name) {
   if (!name || name === "—") return `<span class="dye-dash">—</span>`;
   const c = DYE_COLORS[name];
   const dot = c ? `<span class="dye-dot" style="background:${c}"></span>` : "";
-  return `<span class="dye-cell">${dot}${esc(name)}</span>`;
+  return `<span class="dye-cell">${dot}${window.SGT_item(DYE_ITEMS[name], name)}</span>`;
 }
 
 // ── 圖片的兩層 ────────────────────────────────────────────────
@@ -767,6 +773,7 @@ let currentLang = "zh";
 let q           = "";
 let miraFilters = { gender:"", race:"" };
 let miraLoaded  = false;
+let miraFailed  = false;       // 那份資料沒載到（畫面要講出來，不能說成「沒有」）
 let favOnly     = false;
 // ── 收藏 id 一次性遷移（2026-07-29）──────────────────────────
 // 官方套裝的「啟發式」套裝 id 是 src:{md5(來源簽名)}:{cjc}:{ilvl}，簽名裡含副本名／
@@ -828,6 +835,10 @@ let ITEM_SETS_BY_NAME = new Map();  // 裝備 zh/ja 名 → set 物件（所屬�
 let ITEM_SETS_BY_ID   = new Map();  // 道具 ID → set 物件
 
 
+// 物品小卡的入口（連結由 nav.js 攔下，原地打開）
+function detailChip(iid, zh) {
+  return `<a class="mini-chip chip-go" href="../market/?item=${iid}" aria-label="${esc(zh)}：市價、怎麼拿">${currentLang === "en" ? "details" : "詳情"}</a>`;
+}
 // 徽章 chips（可染/可交易/所屬套裝）——建置期已把 iid/dye/mb 蓋進裝備
 function badgeChips(p, withSet) {
   if (p.iid === undefined && p.id === undefined) return "";
@@ -837,11 +848,11 @@ function badgeChips(p, withSet) {
     chips.push(p.dye > 0
       ? `<span class="mini-chip chip-dye">🎨×${p.dye}</span>`
       : `<span class="mini-chip chip-nodye">${currentLang === "en" ? "no dye" : "不可染"}</span>`);
-  // 可交易的件連到市場頁看行情（2026-10-03；原本這頁沒有任何站內出口）
-  if (p.mb) chips.push(iid
-    ? `<a class="mini-chip chip-mb" href="../market/?item=${iid}" onclick="event.stopPropagation()">${currentLang === "en" ? "tradable · market" : "可交易 · 行情"}</a>`
-    : `<span class="mini-chip chip-mb">${currentLang === "en" ? "tradable" : "可交易"}</span>`);
-  if (iid) chips.push(`<a class="mini-chip chip-mb" href="../look-alikes/?id=${iid}" onclick="event.stopPropagation()">${currentLang === "en" ? "same look" : "同外觀"}</a>`);
+  if (p.mb) chips.push(`<span class="mini-chip chip-mb">${currentLang === "en" ? "tradable" : "可交易"}</span>`);
+  // 名稱本身是「用這件反查配裝」，所以小卡（市價、怎麼拿、能做什麼）另給一顆。
+  // 沒有中文名＝台服還沒開放，站上其他頁都查不到，不給連結
+  if (iid && p.zh) chips.push(detailChip(iid, p.zh),
+    `<a class="mini-chip chip-go" href="../look-alikes/?id=${iid}">${currentLang === "en" ? "same look" : "同外觀"}</a>`);
   if (withSet) {
     const s = ITEM_SETS_BY_ID.get(Number(iid)) ||
               ITEM_SETS_BY_NAME.get(p.zh || "") || ITEM_SETS_BY_NAME.get(p.ja || p.name || "");
@@ -1143,7 +1154,7 @@ function loadMirapri(next) {
     restorePage();          // 網址指定的頁碼／套裝（資料延遲載入，載完才回得去）
     next && next();
   };
-  s.onerror = () => { miraLoaded = true; updateSubtitle(); next && next(); };
+  s.onerror = () => { miraLoaded = miraFailed = true; applyFilters(); next && next(); };
   document.head.appendChild(s);
 }
 
@@ -1508,7 +1519,14 @@ function entryDyeFamilies(e) {
 // ── 「這套官方套裝有哪些玩家配法」──────────────────────────────
 // 官方套裝的每件裝備 id ↔ 社群/精選配裝的 iid 是同一個鍵空間（62% 的社群用件
 // 屬於某個官方套裝）。反查就是「這套配裝有沒有用到該套裝的任一件」。
-let itemFilter = null;   // {label, setId, ids:Set<number>}
+let itemFilter = null;   // {label, setId 或 itemId, ids:Set<number>}
+// 「有穿這一件的配裝」（?item=<id>；別頁的物品小卡連過來）
+function wearing(itemId) { return { itemId, ids: new Set([itemId]) }; }
+function itemNameOf(id) {
+  for (const e of ALL_OUTFITS) for (const p of outfitPieces(e))
+    if (p && typeof p === "object" && Number(p.iid) === id) return currentLang === "en" ? (p.en || p.name || p.zh) : (p.zh || p.name);
+  return "";
+}
 function matchItemFilter(e) {
   if (!itemFilter) return true;
   for (const p of outfitPieces(e)) {
@@ -1521,18 +1539,28 @@ function matchItemFilter(e) {
 function syncItemFilterChip() {
   const chip = document.getElementById("item-filter-chip");
   chip.classList.toggle("d-none", !itemFilter);
-  if (itemFilter) chip.textContent = itemFilter.label;
+  if (!itemFilter) return;
+  const nm = itemFilter.itemId ? itemNameOf(itemFilter.itemId) : "";   // 資料還沒載完時查不到，載完會再叫一次
+  chip.textContent = itemFilter.label || (currentLang === "en" ? "wearing: " + (nm || "this item") : "有穿：" + (nm || "這件裝備"));
 }
 // 從官方套裝彈窗跳去看玩家配法
 function viewWearers(setId) {
   const st = SETS.find(s => s.id === setId);
   if (!st) return;
+  showWearers({
+    setId,
+    label: (currentLang === "en" ? "wearing: " : "有穿：") + setDisplayName(st),
+    ids: new Set(st.pieces.map(p => Number(p.id))),
+  });
+}
+// 套用「有穿…」的條件；彈窗開著就等它關完
+function showWearers(filter) {
   const open = () => {
-    itemFilter = {
-      setId,
-      label: (currentLang === "en" ? "wearing: " : "有穿：") + setDisplayName(st),
-      ids: new Set(st.pieces.map(p => Number(p.id))),
-    };
+    if (filter.itemId) {                   // 從小卡來的是「所有穿這件的」，別讓先前的篩選把它砍掉
+      restoring = true;                    // 這一步不寫進瀏覽紀錄，下面一次寫
+      try { resetFilters(); } finally { restoring = false; }
+    }
+    itemFilter = filter;
     setView("outfits");   // 已在配裝檢視時它會提早返回，下面自己補一次即可
     syncItemFilterChip();
     applyFilters();
@@ -1754,7 +1782,11 @@ function renderGrid() {
   const pageItems = filtered.slice(start, start + PAGE_SIZE);
 
   if (pageItems.length === 0) {
-    grid.innerHTML = '<div class="col-12"><div class="empty-state">沒有符合條件的配裝</div></div>';
+    const why = viewMode === "outfits" && !miraLoaded ? "社群配裝載入中…"
+      : viewMode === "sets" && !setsLoaded ? "官方套裝載入中…"
+      : viewMode === "outfits" && miraFailed ? "社群配裝沒有載到，重新整理再試一次"
+      : itemFilter && itemFilter.itemId ? "目前收錄的配裝沒有人穿這一件" : "沒有符合條件的配裝";
+    grid.innerHTML = `<div class="col-12"><div class="empty-state">${why}</div></div>`;
     renderPager();
     return;
   }
@@ -1922,7 +1954,8 @@ const URL_KEYS = [
   ["src", () => [...srcTags].sort().join(","), ""],
   ["job", () => [...jobTags].sort().join(","), ""],
   ["dye", () => [...dyeTags].sort().join(","), ""],
-  ["set", () => (itemFilter ? itemFilter.setId : ""), ""],
+  ["set", () => (itemFilter && itemFilter.setId || ""), ""],
+  ["item", () => (itemFilter && itemFilter.itemId || ""), ""],
   ["d",   () => srcDetail,         ""],
   ["q",   () => q,                 ""],
   ["g",   () => miraFilters.gender, ""],
@@ -1981,6 +2014,8 @@ function applyURLState() {
       };
       else pendingSetId = setId;
     }
+    const itemId = parseInt(u.get("item"), 10) || 0;
+    if (itemId) itemFilter = wearing(itemId);
     q = u.get("q") || "";
     miraFilters = { gender: u.get("g") || "", race: u.get("r") || "" };
     favOnly = u.get("fav") === "1";
@@ -2015,6 +2050,7 @@ function applyURLState() {
 // 這裡依網址把頁碼與待開的套裝補回來。
 function restorePage() {
   retryPendingSet();
+  if (itemFilter && itemFilter.itemId) syncItemFilterChip();   // 名稱要等資料載完才查得到
   const p = parseInt(new URLSearchParams(location.search).get("p"), 10) || 1;
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const want = Math.min(Math.max(1, p), totalPages);
@@ -2097,7 +2133,8 @@ function openModal(globalIdx, hist) {
   syncShareBtn(e);
   syncCardBtn(e);
   openModalId = String(e.id);
-  modalShowing = true;
+  // 已經開著（彈窗內上下套）時 show() 什麼都不做、也不會有 shown 事件，旗標設了就回不來，之後怎麼關都沒反應
+  if (!document.getElementById("modal").classList.contains("show")) modalShowing = true;
   closeAfterShown = false;
   getModal().show();
   // 切換套裝時把內容捲回頂端
@@ -2142,7 +2179,7 @@ function renderCuratedModal(e, idx) {
   counter.textContent = (idx + 1) + " / " + filtered.length;
   document.getElementById("prev-btn").onclick = () => navModal(-1);
   document.getElementById("next-btn").onclick = () => navModal(1);
-  document.getElementById("close-btn").onclick = closeModal;
+  document.getElementById("close-btn").onclick = () => closeModal();   // 不可以直接給函式：事件物件會被當成 silent，網址就留著 id
   document.getElementById("copy-btn").onclick = () => copyOutfit(e);
   syncModalFav();
 }
@@ -2209,7 +2246,7 @@ function renderSetModal(e, idx) {
     return `<tr>
       <td class="slot-cell">${p.slot ? `<span class="slot-badge">${esc(lang === "en" ? (SLOT_EN[p.slot] || p.slot) : p.slot)}</span>` : ""}</td>
       <td class="item-name">${iconHtml}${nameHtml}${zhMiss}${sub}${srcLine}</td>
-      <td data-label="${hInfo}">${dyeChip} ${mbChip}</td>
+      <td data-label="${hInfo}">${dyeChip} ${mbChip}${p.id && p.zh ? " " + detailChip(p.id, p.zh) : ""}</td>
       <td class="patch-cell" data-label="${hPatch}">${p.patch ? `<span class="patch-tag">${esc(p.patch)}</span>` : ""}</td>
     </tr>`;
   }).join("");
@@ -2229,7 +2266,7 @@ function renderSetModal(e, idx) {
   counter.textContent = (idx + 1) + " / " + filtered.length;
   document.getElementById("prev-btn").onclick = () => navModal(-1);
   document.getElementById("next-btn").onclick = () => navModal(1);
-  document.getElementById("close-btn").onclick = closeModal;
+  document.getElementById("close-btn").onclick = () => closeModal();   // 不可以直接給函式：事件物件會被當成 silent，網址就留著 id
   document.getElementById("copy-btn").onclick = () => copyOutfit(e);
   syncModalFav();
 }
@@ -2394,7 +2431,7 @@ function renderMiraModal(e, idx) {
   counter.textContent = (idx + 1) + " / " + filtered.length;
   document.getElementById("prev-btn").onclick = () => navModal(-1);
   document.getElementById("next-btn").onclick = () => navModal(1);
-  document.getElementById("close-btn").onclick = closeModal;
+  document.getElementById("close-btn").onclick = () => closeModal();   // 不可以直接給函式：事件物件會被當成 silent，網址就留著 id
   document.getElementById("copy-btn").onclick = () => copyOutfit(e);
   syncModalFav();
 }
@@ -2482,16 +2519,7 @@ function copyOutfit(e) {
     btn.textContent = "✅ 已複製";
     setTimeout(() => { btn.textContent = orig; }, 1500);
   };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-  } else fallbackCopy(text, done);
-}
-function fallbackCopy(text, done) {
-  const ta = document.createElement("textarea");
-  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand("copy"); done(); } catch (e) {}
-  document.body.removeChild(ta);
+  window.SGT_copy(text).then(ok => { if (ok) done(); });
 }
 
 // ════════════════════════════════════════════════════════
@@ -2584,6 +2612,7 @@ function setLang(lang) {
     el.placeholder = lang === "en" ? el.dataset.enPlaceholder : el.dataset.zhPlaceholder;
   });
   populateSrcDetail();   // 「全部」那列的字要跟著語言走
+  syncItemFilterChip();
   renderGrid();
   updateSubtitle();
   syncURL(true);
@@ -2764,10 +2793,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   lbImg.addEventListener("pointerup", () => { lbDrag = false; lbApply(); });
 
+  // 小卡裡的「看玩家怎麼搭」就是這一頁：直接套條件，不用整頁重載
+  document.addEventListener("click", ev => {
+    if (ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const a = ev.target.closest && ev.target.closest("a[href]");
+    const m = a && /\/tools\/glamour\/\?item=(\d+)$/.exec(a.href);
+    if (!m) return;
+    ev.preventDefault();
+    if (window.Peek) window.Peek.close();
+    showWearers(wearing(Number(m[1])));
+  });
+
   // Keyboard nav（Bootstrap 已處理 Esc，這裡補方向鍵）
   document.addEventListener("keydown", ev => {
     const modalOpen = document.getElementById("modal").classList.contains("show");
-    if (modalOpen) {
+    if (modalOpen && !document.querySelector("dialog[open]")) {
       if (ev.key === "ArrowLeft")  navModal(-1);
       if (ev.key === "ArrowRight") navModal(1);
     }

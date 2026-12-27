@@ -32,7 +32,7 @@
 FF14時尚配裝/
 ├── index.html            # 主要展示頁面（「配裝｜官方套裝」雙檢視 + 卡片列表 + 彈出視窗）
 ├── curated_outfits.js    # 精選套裝資料（由 build_site.py 產生，頁面立即載入）
-├── dye_colors.js         # 染色名 → 官方色碼（build_site.py 從主庫 data/dyes.json 產生）
+├── dye_colors.js         # 染色名 → 官方色碼、染劑的道具 id（build_site.py 從主庫 data/dyes.json 產生）
 ├── item_db.js            # ★ 社群配裝共用的裝備字典（格式見 scripts/mira_codec.py；先於 mirapri 載入）
 ├── mirapri_outfits.js    # 社群套裝資料（緊湊編碼 v2，需搭配 item_db.js 才解得開）
 ├── official_sets.js      # 官方套裝資料（由 build_site.py 產生，社群載完後延遲載入）
@@ -113,6 +113,8 @@ FF14時尚配裝/
 
 > 改版後要更新資料，**去跑主庫的 node 腳本**（`build-items.mjs`／`build-item-categories.mjs`…），
 > 本目錄不再有下載步驟。`py scripts\check_maindb.py` 可先確認主庫齊全。
+> **中文名一律看主庫**（2026-12-27 起 `build_site.py` 用主庫蓋掉備選庫的 `zh`）：備選庫要連網才更新，
+> 升 7.3 之後沒人重跑，39 件精選裝備因此印了一個多月的英文名。
 > 7.x 新裝備的日/英名不必手動補——`build_item_fallback.py` 會就地向 XIVAPI 抓。
 
 ---
@@ -443,6 +445,9 @@ python scripts/update_all.py
 - **多選篩選**：取得方式／職業可複選，群組內 OR、群組間 AND，社群套裝也適用
 - **裝備反查**：彈窗中點裝備名 = 以該裝備名搜尋全部套裝
 - **複製清單**：彈窗右上「📋 複製清單」複製部位＋繁中名＋染色
+- **小卡與反查**（2026-12-27）：每件裝備一顆「詳情」（`detailChip()`）、染劑名本身是連結，點了開全站的物品小卡；沒有中文名的（台服還沒開放）不給。
+  名稱點了仍是「用這件搜尋配裝」。反方向是 `?item=<id>`＝有穿這件的配裝，全站物品小卡的「看玩家怎麼搭」連過來；配裝增減後要重跑 `node scripts/build-cross-links.mjs --apply`。
+  頁面回歸：`node scripts/validate-glamour-page.mjs`。
 - **染色色點**：`dye_colors.js`（`build_site.py` 從主庫 `data/dyes.json` 產生的官方色碼），不要在 index.html 手寫
 
 ---

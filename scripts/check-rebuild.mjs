@@ -39,6 +39,7 @@ try {
   for (const d of ["data", "scripts", "out_data", "assets", "tools", "collections", "minions", "index.html", "package.json", "sw.js"]) {
     cpSync(join(ROOT, d), join(box, d), { recursive: true, filter: (s) => !/[\\/]tools[\\/]glamour|[\\/]assets[\\/](dungeons|img|emotes|barding|blue-magic)([\\/]|$)/.test(s) });
   }
+  for (const f of ["curated_outfits.js", "mirapri_outfits.js"]) cpSync(join(ROOT, "tools/glamour", f), join(box, "tools/glamour", f));   // build-cross-links 讀這兩份
   symlinkSync(join(ROOT, "node_modules"), join(box, "node_modules"), "junction");
 
   const names = readdirSync(join(ROOT, "scripts")).map((f) => /^build-(.+)\.mjs$/.exec(f)?.[1]).filter((n) => n && !SKIP.has(n) && (!only || only.includes(n)));

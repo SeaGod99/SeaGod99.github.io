@@ -2,7 +2,7 @@
 //
 // 產出三份小對照表，給共用元件 assets/js/cross-links.js：
 //   data/links-map.json    mapId → 哪幾頁有這張圖（地圖待辦、小地名、狩獵目標、FATE、商店、天氣）
-//   data/links-item.json   物品 id → 哪幾頁有這件（同外觀、裝備比較、誰在穿、傢俱、箱子、料理、神典石、採集點加成、配裝計算）
+//   data/links-item.json   物品 id → 哪幾頁有這件（同外觀、裝備比較、誰在穿、傢俱、箱子、料理、神典石、採集點加成、配裝計算、幻化圖鑑的配裝）
 //   data/links-quest.json  任務 id → 藍色任務清單有沒有、哪個職業的任務、開了哪個系統
 // 只收「點過去那一頁真的查得到」的：每一項都從那一頁自己讀的資料算，不另外維護名單。
 //
@@ -23,7 +23,7 @@ const meta = J("_meta.json"), today = new Date().toISOString().slice(0, 10);
 
 /* 位元順序＝畫面上的順序，與 assets/js/cross-links.js 的 MAP／ITEM 一致（validate-cross-links.mjs 會比） */
 export const MAP_BITS = ["zone", "places", "hunts", "fates", "shops", "weather"];
-export const ITEM_BITS = ["look", "gear", "worn", "furn", "box", "from", "food", "med", "tome1", "tome2", "tome3", "bonus", "calc"];
+export const ITEM_BITS = ["look", "gear", "worn", "furn", "box", "from", "food", "med", "tome1", "tome2", "tome3", "bonus", "calc", "glam"];
 
 const pnum = (v) => { const m = /^(\d+)\.(\d+)/.exec(String(v ?? "")); return m ? +(m[1] + "." + (m[2] + "0").slice(0, 2)) : null; };
 const released = (p) => { const v = pnum(p), g = pnum(meta.gamePatch); return v == null || g == null || v <= g; };
@@ -66,6 +66,13 @@ for (const f of J("foods.json").data) addItem(f.id, f.k === "med" ? "med" : "foo
 for (const [, t, , gives] of J("tome-plan.json").goods) for (const [i] of gives) addItem(i, "tome" + (t + 1));
 for (const i of Object.keys(J("gathering-bonus.json").items)) addItem(i, "bonus");
 for (const g of J("gear-calc.json").gear) addItem(g[0], "calc");
+// 幻化圖鑑：精選＋社群配裝穿到的裝備。社群那份是緊湊編碼，每件的第一格就是道具 id（tools/glamour/scripts/mira_codec.py）
+const glam = (f, v) => new Function(T("tools/glamour/" + f) + ";return " + v)();
+const known = new Set(J("items.json").data.map((x) => x.id)), worn = new Set();
+for (const o of glam("curated_outfits.js", "_CURATED_RAW")) for (const p of o.pieces || []) worn.add(+p.iid);
+for (const o of glam("mirapri_outfits.js", "_MIRAPRI_RAW").o) for (const p of o.q || []) if (Array.isArray(p)) worn.add(+p[0]);
+if (worn.size < 5000) die(`幻化圖鑑只讀到 ${worn.size} 種裝備，資料格式可能變了`);
+for (const id of worn) if (known.has(id)) addItem(id, "glam");     // 投稿裡有台服還沒開放的，站上其他頁都查不到
 
 // ── 任務 ────────────────────────────────────────────
 const quests = {}; const q = (id) => (quests[id] ??= {});
@@ -86,7 +93,7 @@ const { maps, items, quests } = buildLinks();
 const head = (source) => ({ schema: 1, updated: today, source });
 const out = {
   "links-map.json": { ...head("各地圖頁自己讀的資料（地圖待辦、小地名、狩獵目標、FATE、NPC 商店目錄、天氣）"), bits: MAP_BITS, count: maps.size, d: enc(maps) },
-  "links-item.json": { ...head("各物品頁自己讀的資料（同外觀、裝備查詢、NPC 服裝、傢俱、箱子、料理、神典石、採集點加成、配裝計算）"), bits: ITEM_BITS, count: items.size, d: enc(items) },
+  "links-item.json": { ...head("各物品頁自己讀的資料（同外觀、裝備查詢、NPC 服裝、傢俱、箱子、料理、神典石、採集點加成、配裝計算、幻化圖鑑）"), bits: ITEM_BITS, count: items.size, d: enc(items) },
   "links-quest.json": { ...head("blue-quests、job-quests、system-unlocks"), count: Object.keys(quests).length, data: quests },
 };
 const tally = (bits, m) => bits.map((b, i) => `${b} ${[...m.values()].filter((v) => v & (1 << i)).length}`).join("、");

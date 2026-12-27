@@ -39,7 +39,8 @@
     ['tome2', '🪙', '用天道換', tome(2)],
     ['tome3', '🪙', '用數理換', tome(3)],
     ['bonus', '⛏️', '採集點加成', function (id, n) { return 'tools/gathering-bonus/?lv=0&q=' + e(n); }],
-    ['calc', '🛠️', '放進配裝計算', function (id) { return 'tools/gear-calc/?add=' + id; }, '放進配裝']
+    ['calc', '🛠️', '放進配裝計算', function (id) { return 'tools/gear-calc/?add=' + id; }, '放進配裝'],
+    ['glam', '📸', '看玩家怎麼搭', function (id) { return 'tools/glamour/?item=' + id; }, '怎麼搭']
   ];
   // 職業不用對照表：哪一頁收哪些職業是固定的。網址拿到 (縮寫, 名稱, 等級)，等級可能是空的
   var FIGHT = 'PLD WAR DRK GNB WHM SCH AST SGE MNK DRG NIN SAM RPR VPR BRD MCH DNC BLM SMN RDM PCT BLU'.split(' ');

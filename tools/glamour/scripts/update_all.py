@@ -140,6 +140,20 @@ def run_step(i, total, name, title, desc, args):
     return r.returncode
 
 
+def sync_links():
+    """全站的物品小卡靠 data/links-item.json 知道「哪些裝備有人穿」，配裝換了要跟著重算。"""
+    repo = ROOT.parent.parent
+    print("\n▶ 更新跨頁連結（看玩家怎麼搭這件裝備）", flush=True)
+    for name in ("build-cross-links.mjs", "sync-meta.mjs"):
+        try:
+            ok = subprocess.run(["node", str(repo / "scripts" / name), "--apply"], cwd=repo).returncode == 0
+        except FileNotFoundError:
+            ok = False
+        if not ok:
+            print(f"⚠️  沒有更新成功，請手動跑：node scripts/{name} --apply")
+            return
+
+
 def main():
     arg = sys.argv[1].lower() if len(sys.argv) > 1 else ""
     if arg in ("local", "l"):
@@ -171,6 +185,8 @@ def main():
         rc = run_step(i, len(steps), name, title, desc, args)
         if name == "health_check.py":
             warn = rc
+
+    sync_links()
 
     print(f"\n{'═'*58}")
     print(f"🎉 全部完成！共花 {time.time()-t0:.0f} 秒。")
