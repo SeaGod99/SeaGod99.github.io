@@ -14,17 +14,22 @@
 // 這支是市場頁用。**兩支都得在改完 items.json 後重跑。**
 //
 // 列格式：[id, name, categoryIndex, iconNo, marketable(0/1), patch]
+// marketable＝**能不能上市場板**：items.json 的 marketable（玩家之間可交易）而且台服客戶端的 ItemSearchCategory 不是 0。
+//   只看前者的話，雙色寶石、金碟幣這 508 件會拿去問 Universalis、被回絕，畫面寫成「連不上」（2026-12-27）。
 // 前端用法見 tools/market/index.html 的 `expandMarketItems()`。
 //
 // 同時產 data/item-brief/<片號>.json（2026-12-27）：物品小卡（assets/js/peek.js）只要知道「這個 id 叫什麼、什麼圖示、能不能交易」，
 // 為此載整份 2.2MB 太貴，所以照 itemId >> 10 切片（片號算法與 item-sources、item-uses 相同），一次約 10KB。
-//   d: { id: [名稱, 圖示編號, 分類序, 能不能掛市場板(1/0)] }，c 是這一片用到的分類名
+//   d: { id: [名稱, 圖示編號, 分類序, 能不能掛市場板(1/0), 是無人島的東西(1，不是的不寫)] }，c 是這一片用到的分類名
+//   無人島的東西（素材、工坊生產品、開拓工具）只在島上用得到，小卡要換一套內容（assets/js/peek-island.js），
+//   而它們在 items.json 的分類全是「其他」，只能從 island-*.json 認。**重建無人島資料後也要重跑這支。**
 //
 // 執行：node scripts/build-items-market.mjs
 
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { loadTcSheet } from "./lib/tc-datamining.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SRC = join(__dirname, "..", "data", "items.json");
@@ -50,10 +55,16 @@ if (iconBad > 0) {
 const categories = [...new Set(src.data.map((i) => i.category || ""))];
 const catIndex = new Map(categories.map((c, i) => [c, i]));
 
+// 台服客戶端還沒有的新物品（解包落後時）沒得查，維持 items.json 的說法
+const searchCat = new Map((await loadTcSheet("Item", { offline: process.argv.includes("--offline") })).map((r) => [r.id, Number(r.ItemSearchCategory) || 0]));
+if (searchCat.get(5371) === 0 || searchCat.get(26807) !== 0) { console.error("✗ ItemSearchCategory 欄位對不上（胡桃木材要有分類、雙色寶石要沒有），中止"); process.exit(1); }
+const listable = (it) => it.marketable && searchCat.get(it.id) !== 0;
+
 const rows = [];
-let noName = 0;
+let noName = 0, unlisted = 0;
 for (const it of src.data) {
   if (!it.name) { noName++; continue; }   // 無繁中名＝台服未開放，本就不該被查到
+  if (it.marketable && !listable(it)) unlisted++;
   const m = it.icon && String(it.icon).match(/(\d{6})\.png$/);
   rows.push([
     it.id,
@@ -62,7 +73,7 @@ for (const it of src.data) {
     // 缺 icon 用 -1，不能用 0——**編號 0 是真的存在的**（`/i/000000/000000.png`，
     // 目前 1 筆：24225 演技教材·神典石），拿 0 當「沒有」會把它的圖示弄丟
     m ? Number(m[1]) : -1,
-    it.marketable ? 1 : 0,
+    listable(it) ? 1 : 0,
     it.patch || "",
   ]);
 }
@@ -78,6 +89,9 @@ const out = {
 };
 writeFileSync(OUT, JSON.stringify(out) + "\n");
 
+const island = new Set(["materials", "craftworks", "recipes"].flatMap((n) =>
+  JSON.parse(readFileSync(join(__dirname, "..", "data", `island-${n}.json`), "utf8")).data.map((x) => x.itemId)));
+
 const BRIEF = join(__dirname, "..", "data", "item-brief"), BITS = 10, shards = new Map();
 for (const r of rows) {
   const s = r[0] >> BITS;
@@ -85,14 +99,16 @@ for (const r of rows) {
   const o = shards.get(s), name = categories[r[2]];
   let c = o.c.indexOf(name); if (c < 0) c = o.c.push(name) - 1;
   o.d[r[0]] = [r[1], r[3], c, r[4]];
+  if (island.has(r[0])) o.d[r[0]].push(1);
 }
 mkdirSync(BRIEF, { recursive: true });
 for (const f of readdirSync(BRIEF)) if (/^\d+\.json$/.test(f) && !shards.has(parseInt(f, 10))) rmSync(join(BRIEF, f));
 for (const [s, o] of shards) writeFileSync(join(BRIEF, s + ".json"), JSON.stringify(o));
 writeFileSync(join(BRIEF, "_index.json"), JSON.stringify({ schema: "item-brief-index", updated: out.updated, source: out.source,
-  note: "片號 = itemId >> 10。d[id] = [名稱, 圖示編號(-1=沒有), 這一片 c[] 的分類序, 能不能掛市場板]", shardBits: BITS, count: rows.length, shards: shards.size }));
+  note: "片號 = itemId >> 10。d[id] = [名稱, 圖示編號(-1=沒有), 這一片 c[] 的分類序, 能不能掛市場板, 是無人島的東西(不是的不寫)]", shardBits: BITS, count: rows.length, shards: shards.size }));
 
 const mb = (n) => (n / 1024 / 1024).toFixed(2) + " MB";
 console.log(`items.json    ${src.data.length} 筆 / ${mb(readFileSync(SRC).length)}`);
 console.log(`items-market  ${rows.length} 筆 / ${mb(readFileSync(OUT).length)}（略過無名 ${noName} 筆、${categories.length} 種分類）`);
+console.log(`可以交易、但上不了市場板的 ${unlisted} 件（貨幣、收藏用的魚…）`);
 console.log(`✅ 已寫入 data/items-market.json、data/item-brief/（${shards.size} 片）`);

@@ -241,7 +241,7 @@ ARR 2.x / HW 3.x / SB 4.x / ShB 5.x / EW 6.x / DT 7.x
 | `ilvl` | XIVAPI | `LevelItem.value` |
 | `rarity` | XIVAPI | 0普通/1白/2綠/3藍/4紫 |
 | `stackSize` | XIVAPI | 可堆疊上限 |
-| `marketable` | XIVAPI | `!IsUntradable`，能否上市場板（連動市場查價工具） |
+| `marketable` | XIVAPI | `!IsUntradable`，可不可以交易。**不等於能上市場板**：那要看客戶端的 `ItemSearchCategory`，結果在 `items-market.json`／`item-brief`（差 509 件，知識庫 §4.151） |
 | `equip` | `equipment.msgpack` | 裝備專屬資料，非裝備則無此欄位 |
 
 `equip.slot` = equipSlotCategory（部位）；`jobs` 為可裝職業代碼。
@@ -493,19 +493,24 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 ```json
 {
-  "id": 1,
-  "name": "怪鳥",
-  "nameEn": "Dodo",
-  "stars": 1,
+  "id": 371,
+  "name": "安登",
+  "nameEn": "Anden",
+  "stars": 2,
   "type": null,
-  "numbers": { "top": 4, "right": 2, "bottom": 5, "left": 2 },
-  "sources": [{ "type": "商店", "detail": "幻卡商人購入" }],
-  "patch": "2.51",
-  "icon": 27662,
-  "order": 1,
+  "numbers": { "top": 4, "right": 1, "bottom": 6, "left": 7 },
+  "itemId": 39370,
+  "sources": [
+    { "type": "雙色寶石商店", "detail": "廣域交易商 蘇兒・拉德（伊爾美格）", "npcId": 1027665, "npcName": "廣域交易商 蘇兒・拉德", "npcTitle": "F.A.T.E.事件商人", "location": {"mapId": 494, "mapName": "伊爾美格", "x": 16.41, "y": 30.83}, "itemCost": [{"itemId": 26807, "name": "雙色寶石", "qty": 60}] }
+  ],
+  "patch": "6.3",
+  "icon": 27664,
+  "order": 356,
   "uiPriority": 0
 }
 ```
+
+`itemId`＝這張卡的道具（「九宮幻卡：○○」），449 張都有（12-27 起，`scripts/patch-triple-triad-items.mjs`）。
 
 `type`：獸人/蠻神/帝國/拂曉/null。`numbers` 為四邊數值（10 在遊戲裡顯示為 A）。
 `id` ＝遊戲卡片一覽的**編號**，且**第 N 個「九宮幻卡」道具（依 itemId 排序）就是編號 N**——
@@ -525,7 +530,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 |------|------|
 | `NPC對戰` | `npcId`／`npcName`／`npcTitle`／`dropType`（固定・隨機）／`location`{`mapId`,`mapName`,`x`,`y`}。**這型別沒有 `detail` 是正常的**，前端靠 `npcName`＋`location` 組行 |
 | `副本`／`多人副本`／`討伐戰`／`大型任務` | `contentId`（對 `dungeons.json` 的 id）＋`detail`（繁中副本名）。type 一律由 `dungeons.json` 的 `type` 推得，不沿用上游 |
-| `商店`（含 `MGP商店`／`雙色寶石商店`…） | `detail`；部分另帶 `npcId`／`npcName`／`location` |
+| `商店`（含 `MGP商店`／`雙色寶石商店`…） | `detail`＝「NPC（地名）」；`itemCost`＝要付的東西 `[{itemId, name, qty}]`（取自台服商店表）；部分另帶 `npcId`／`npcName`／`location` |
 | `卡包` | `itemId`（對 `items.json`）＋`detail`＝「卡包名（兌換 NPC・價格）」 |
 | `任務` | `questId`＋`detail`（Teamcraft `tw/tw-quests.json` 官方繁中任務名） |
 | `藏寶圖` | `itemId`＋`detail`（寶藏物品名） |
@@ -1026,8 +1031,9 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 ### 2.21b item-brief（物品名片層，2026-12-27）
 
-`data/item-brief/<itemId >> 10>.json`＝`{ c: [分類名…], d: { id: [名稱, 圖示編號（-1＝沒有）, c 的索引, 能不能掛市場板 0/1] } }`。
-物品小卡（`assets/js/peek.js`）點開才載一片。由 `build-items-market.mjs` 和 `items-market.json` 一起產。
+`data/item-brief/<itemId >> 10>.json`＝`{ c: [分類名…], d: { id: [名稱, 圖示編號（-1＝沒有）, c 的索引, 能不能掛市場板 0/1, 1＝無人島道具（不是的不寫）] } }`。
+物品小卡（`assets/js/peek.js`）點開才載一片。由 `build-items-market.mjs` 和 `items-market.json` 一起產（**無人島資料重建後也要重跑**）。
+「能不能掛市場板」兩份都一樣：可交易，而且台服客戶端的 `Item.ItemSearchCategory` 不是 0。
 
 ### 2.21 item-sources（取得管道分片層）
 
@@ -1042,7 +1048,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 | 欄位 | 說明 |
 |------|------|
-| `t` | 管道類型（兌換／NPC商店／副本／採集／可製作／商城購買…）|
+| `t` | 管道類型（兌換／NPC商店／副本／幻卡對戰／採集／可製作／商城購買…）。幻卡對戰只認幻卡頁的 `NPC對戰`，不收 `NPC牌組` |
 | `d` | 說明 |
 | `w` | 地點或 NPC（可選，沒有就不寫這個欄位）|
 | `qu` | 任務獎勵才有：`[[任務 id, 任務名]…]`，最多 3 個（全部幾個寫在 `d`）|
@@ -1115,7 +1121,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 `own.k` **必須照各收藏頁的 `keyOf` 產生**（多數 `id:<id>`，寵物是純數字、臉部配件是 `glasses:<id>`），
 自己拼格式的話缺口預算會把「已有」算成「還沒有」，而畫面上看不出來。
 `own` 一律由 `scripts/lib/collection-owners.mjs` 產生（2026-11-23 起；與 `currency-shop.json` 的 `collect[].own` 同一份）。
-幻卡沒有 `itemId` 欄位，走 `scripts/lib/triple-triad-map.mjs` 的可證對照，存檔鍵是 `ffxiv_triadcards_owned`
+幻卡走 `scripts/lib/triple-triad-map.mjs` 的可證對照（`triple-triad.json` 的 `itemId` 也是它產的），存檔鍵是 `ffxiv_triadcards_owned`
 （11-23 前寫成 `ffxiv_triple_triad_owned`，幻卡進度從來沒讀到）。
 
 **同形狀的欄位也在 `currency-shop.json`**：每種貨幣可選的 `collect[]`＝`{ id, name, icon, patch, cost, count, rank?, own }`，

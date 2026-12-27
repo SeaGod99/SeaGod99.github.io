@@ -344,7 +344,7 @@
       "name": "物品精簡表（市場頁）",
       "source": "data/items.json（scripts/build-items-market.mjs 精簡）",
       "status": "used",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "count": 47071
     },
     {
@@ -499,7 +499,7 @@
       "source": "各收藏／工具資料檔；key 為該頁 keyOf",
       "status": "used",
       "count": 16195,
-      "updated": "2026-12-26"
+      "updated": "2026-12-27"
     },
     {
       "schema": "squadron",
@@ -558,7 +558,7 @@
       "name": "幻卡",
       "source": "xivapi+items+npcs+maps+dungeons",
       "status": "used",
-      "updated": "2026-11-17",
+      "updated": "2026-12-27",
       "count": 449
     },
     {
@@ -624,7 +624,7 @@
       "desc": "itemId → 取得管道位元遮罩（差分陣列）；市場頁「🎁 取得方式」篩選用。與 item-sources/ 由同一支產生",
       "source": "scripts/build-item-sources.mjs",
       "updated": "2026-12-27",
-      "count": 38741
+      "count": 38880
     },
     {
       "name": "採集用物品精簡表",
@@ -648,7 +648,7 @@
       "file": "item-brief/_index.json",
       "desc": "物品 → 名稱、圖示、分類、能不能買賣（依 itemId >> 10 分 48 片）；物品小卡（assets/js/peek.js）點開才載一片",
       "source": "scripts/build-items-market.mjs",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "count": 47071
     },
     {
@@ -657,7 +657,7 @@
       "desc": "物品 → 取得管道（依 itemId >> 10 分 45 片）；收藏頁、市場頁等按需載入",
       "source": "scripts/build-item-sources.mjs",
       "updated": "2026-12-27",
-      "count": 38741
+      "count": 38880
     },
     {
       "name": "物品用途分片層",
@@ -780,7 +780,7 @@
       "name": "furniture",
       "file": "furniture.json",
       "count": 2320,
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "desc": "傢俱圖鑑：傢俱、庭具、內外裝與水族箱的魚",
       "source": "items.json＋台服客戶端傢俱圖錄、AquariumFish"
     },
@@ -845,7 +845,7 @@
       "file": "links-map.json",
       "family": "links-",
       "count": 184,
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "desc": "「這張地圖／這件物品／這個任務」在站上還有哪些頁：links-map（184 張圖）、links-item、links-quest 三份；以地圖那份代表新鮮度",
       "source": "scripts/build-cross-links.mjs（讀各頁自己的資料，不連網）"
     },

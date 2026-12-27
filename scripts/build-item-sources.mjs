@@ -77,10 +77,22 @@ async function main() {
     if (!gatherLv.has(it) || (lv && lv < gatherLv.get(it))) gatherLv.set(it, lv);
   }
 
+  /* 幻卡：打贏 NPC 拿得到（2026-12-27 加）。摘要沒有這種管道，131 張只能這樣拿的卡因此顯示成「沒有收錄取得方式」，
+     跟幻卡頁自己寫的不一樣。只認 NPC對戰，NPC牌組是「對手手上有這張」、打贏不會給。
+     副本也一樣：摘要漏掉的 12 張拿幻卡頁對好的副本補，摘要已經有副本的不動。 */
+  const duels = new Map();
+  for (const c of JSON.parse(await readFile(join(DATA, "triple-triad.json"), "utf8")).data) {
+    const rows = (c.sources || []).filter((s) => s.type === "NPC對戰" && s.npcName).map((s) => ({
+      t: "幻卡對戰", d: "打贏有機會拿到", w: s.npcName + (s.location?.mapName ? `＠${s.location.mapName} (${s.location.x.toFixed(1)}, ${s.location.y.toFixed(1)})` : "") }));
+    const du = (om[c.itemId] || []).some((m) => m.type === "instance") ? [] : [...new Map((c.sources || []).flatMap((s) => s.duty || [])).entries()].slice(0, 3);
+    if (du.length) rows.unshift({ t: "副本", d: du.map((x) => x[1]).join("、"), du: du.map((x) => x[0]) });
+    if (c.itemId && rows.length) duels.set(String(c.itemId), rows);
+  }
+
   /* **要走 om、extra、採集節點的聯集**，不能只走 om 的 key。
      收藏品交納那 127 件裡多數在 om 裡根本沒有任何條目（所以先前顯示成「查無取得方式」），
      只跑 om 的話它們永遠補不進來，而且不會報錯。 */
-  const allKeys = new Set([...Object.keys(om), ...Object.keys(extra), ...[...gatherLv.keys()].map(String)]);
+  const allKeys = new Set([...Object.keys(om), ...Object.keys(extra), ...[...gatherLv.keys()].map(String), ...duels.keys()]);
   for (const key of allKeys) {
     const id = Number(key);
     if (!hasTw(id)) { stat.noTw++; continue; }
@@ -92,7 +104,7 @@ async function main() {
     // 154 件只在商城，濾掉的話那些物品會顯示成「查無取得方式」，那是錯的）。
     const entries = normalizeEntries([
       ...[...omRows, ...gatherExtra].map((m) => convertOm(m, { skip: SKIP_CATALOG, twShop, shopWhere, vendor: vendors[key] || null, itemId: id })),
-      ...(extra[key] || []),
+      ...(extra[key] || []), ...(duels.get(key) || []),
     ], { max: 8 });
     if (!entries.length) { stat.empty++; continue; }   // 只有 requirement／alarm 這種無行動意義的
     const s = shardOf(id);
@@ -116,6 +128,7 @@ async function main() {
 
   console.log(`收錄 ${stat.items} 件物品／${stat.entries} 筆管道，切成 ${files.length} 片`);
   console.log(`  略過：無台服名 ${stat.noTw}、只有製作/秘籍等不顯示的管道 ${stat.empty}`);
+  console.log(`  幻卡頁補上的對戰與副本：${duels.size} 張`);
   console.log(`  由採集節點補上「採集」的：${stat.gatherAdded || 0} 件（取得方式摘要沒有的）`);
   console.log(`  合計 ${(totalBytes / 1024).toFixed(0)}KB（gzip ${(totalGz / 1024).toFixed(0)}KB）`);
   console.log(`  單片平均 ${(totalBytes / files.length / 1024).toFixed(1)}KB；最大三片：` +
@@ -192,7 +205,7 @@ async function main() {
   await writeFile(join(OUT, "_index.json"), JSON.stringify({
     schema: "item-sources-index",
     updated: new Date().toISOString().slice(0, 10),
-    source: "data/obtainable-methods.json ＋ data/extra-sources.json（轉換規則 scripts/lib/obtainable.mjs）",
+    source: "data/obtainable-methods.json ＋ data/extra-sources.json ＋ data/triple-triad.json（轉換規則 scripts/lib/obtainable.mjs）",
     note: `片號 = itemId >> ${SHARD_BITS}；檔名 <片號>.json。片號可由 id 直接算出，查詢不需要先載這份索引。`,
     shardBits: SHARD_BITS,
     count: stat.items,

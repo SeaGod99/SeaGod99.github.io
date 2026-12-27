@@ -520,7 +520,9 @@
     grid.appendChild(frag);
 
     if (this.pageSize) this.renderPagination(list.length);
-    if (this.focusKey != null) this.focusCard(list);
+    // 目標在別頁時 focusCard 會翻頁、整個重畫一次（onRender 也跑過了）。這裡不停下來的話，
+    // 下面那行會拿第一頁的 pageSlice 再同步一次，幻卡手帳就永遠停在第一頁（2026-12-27）
+    if (this.focusKey != null && this.focusCard(list)) return;
     // 讓各頁同步自己的附加檢視（地圖標點、目標清單…）
     if (this.cfg.onRender) this.cfg.onRender(list, pageSlice, this);
   };
@@ -555,10 +557,11 @@
         this._focusRetried = true;
         this.page = want;
         this.renderGrid();                    // 重畫後會再進來一次，這次頁碼對了
-        return;
+        return true;
       }
     }
     this._focusRetried = false;
+    this.focused = list[idx];                 // 自己畫檢視的頁（幻卡手帳）在 onRender 拿去選中那一張，用完要清掉
     var cards = this.$('ct-grid').children;
     var pos = this.pageSize ? idx - this.page * this.pageSize : idx;
     var card = cards[pos];

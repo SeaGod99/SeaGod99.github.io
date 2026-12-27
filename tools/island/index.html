@@ -58,6 +58,13 @@
       font-family: inherit;
     }
     .ing-chip:hover { border-color: var(--gold); color: var(--gold); }
+    /* 道具名＝連結，點了原地開小卡（nav.js 攔、peek.js 畫） */
+    a.ing-chip, a.use-chip, a.tool-tag { text-decoration: none; }
+    a.cw-name, .area-item a.nm, .an-cond a { text-decoration: underline; text-decoration-color: var(--border-hover); text-underline-offset: 3px; }
+    .an-cond a { color: inherit; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
+    a.cw-name:hover, .area-item a.nm:hover, .an-cond a:hover { color: var(--gold); text-decoration-color: currentColor; }
+    a.use-chip:hover, a.tool-tag:hover { border-color: var(--gold); color: var(--gold); }
+    a.cw-name:focus-visible, .area-item a.nm:focus-visible, .an-cond a:focus-visible, a.use-chip:focus-visible, a.tool-tag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     .ing-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
     /* 數量是這張籌碼的重點資訊，不該用最淡的 --text-muted（在 --raise 底上僅 4.07） */
     .ing-qty { color: var(--text-secondary); font-size: 12px; }
@@ -105,7 +112,7 @@
     .coord-btn {
       font: inherit; font-size: 13px; cursor: pointer; margin-left: 8px;
       background: none; border: 1px solid var(--border); border-radius: var(--radius-sm);
-      color: var(--cyan); padding: 3px 9px; transition: var(--transition);
+      color: var(--cyan); padding: 3px 9px; transition: var(--transition); white-space: nowrap;
     }
     .coord-btn:hover { border-color: var(--cyan); background: rgba(34,211,238,0.1); }
 
@@ -487,6 +494,13 @@ const icoTag = (id, cls = '') => id
   ? `<img class="ico ${cls}" src="../../assets/island/icons/${id}.png" alt="" loading="lazy"
        onerror="this.style.visibility='hidden'">`
   : '';
+/* 道具 → 小卡：連到 ?i=<道具 id>，左鍵由 nav.js 攔下來原地開卡，中鍵另開分頁也落在那一件（applyURL 認 ?i=）。
+   清單的列、地圖資訊的「詳情」鈕不走這裡：那是在本頁切換右側的素材資料。 */
+const itemA = (o, cls, inner, title) => `<a class="${cls}" href="?i=${o.itemId}"${title ? ` title="${title}"` : ''}>${inner}</a>`;
+const itemChip = (o) => o.name
+  ? itemA(o, 'ing-chip', `${o.icon ? icoTag(o.icon, 'sm') : ''}${esc(o.name)}${o.qty ? `<span class="ing-qty">×${o.qty}</span>` : ''}`)
+  : `<span class="ing-chip" style="cursor:default;opacity:.5">（台服未開放）${o.qty ? `<span class="ing-qty">×${o.qty}</span>` : ''}</span>`;
+const chipList = (l) => `<span class="use-list" style="display:inline-flex">${l.map(itemChip).join('')}</span>`;
 /* 非台服官方名（由簡中轉繁）標注，避免使用者誤以為是遊戲內用字 */
 const NAME_SRC_NOTE = {
   'cn-hant': '此為簡中資料轉繁，非台服官方譯名',
@@ -579,8 +593,9 @@ function syncURL() {
     if (toolFilter) p.set('tool', toolFilter);
   }
   if (tab === 'rk' && rkQuery) p.set('q', rkQuery);
-  try { history.pushState(null, '', p.toString() ? '?' + p : location.pathname); } catch (e) {}
+  try { history[urlMode](null, '', p.toString() ? '?' + p : location.pathname); } catch (e) {}
 }
+let urlMode = 'pushState';
 
 /* ─────────────── 工坊生產 ─────────────── */
 let timeFilter = null, themeFilter = null, cwSort = 'value-desc';
@@ -642,7 +657,7 @@ function renderCw() {
     <div class="cw-card">
       <div class="cw-head">
         ${icoTag(c.icon)}
-        <span class="cw-name">${esc(c.name)}</span>
+        ${itemA(c, 'cw-name', esc(c.name))}
         ${c.themes.map((t) => `<button class="tag theme" data-theme="${t.id}" title="只看「${esc(themeName(t))}」類">${esc(themeName(t))}</button>`).join('')}
       </div>
       <div class="cw-stats">
@@ -652,9 +667,7 @@ function renderCw() {
         <span>🏠 工房 Lv<b>${c.levelReq}</b></span>
       </div>
       <div class="cw-ing">
-        ${c.materials.map((g) => g.name
-          ? `<button class="ing-chip" data-mat="${g.itemId}" title="查看「${esc(g.name)}」怎麼拿">${icoTag(g.icon, 'sm')}${esc(g.name)}<span class="ing-qty">×${g.qty}</span></button>`
-          : `<span class="ing-chip" style="cursor:default;opacity:.5">（台服未開放）<span class="ing-qty">×${g.qty}</span></span>`).join('')}
+        ${c.materials.map(itemChip).join('')}
       </div>
     </div>`).join('');
 }
@@ -662,9 +675,7 @@ $('cwSearch').addEventListener('input', renderCw);
 $('cwSort').addEventListener('change', (e) => { cwSort = e.target.value; syncURL(); renderCw(); });
 $('cwGrid').addEventListener('click', (e) => {
   const th = e.target.closest('[data-theme]');
-  if (th) { setThemeFilter(Number(th.dataset.theme)); return; }
-  const chip = e.target.closest('[data-mat]');
-  if (chip) selectMat(Number(chip.dataset.mat), true);
+  if (th) setThemeFilter(Number(th.dataset.theme));
 });
 
 /* ─────────────── 素材反查 ─────────────── */
@@ -723,14 +734,12 @@ function renderMatDetail() {
     const area = areaById.get(m.gathering.areaId);
     const others = area ? area.items.filter((i) => i.itemId !== m.itemId) : [];
     if (others.length) {
-      how.push(`<div class="mat-row"><span class="k">同區還可採到</span>
-        <span class="use-list" style="display:inline-flex">${others.map((i) =>
-          `<button class="ing-chip" data-goto="${i.itemId}">${esc(i.name)}</button>`).join('')}</span></div>`);
+      how.push(`<div class="mat-row"><span class="k">同區還可採到</span>${chipList(others)}</div>`);
     }
     how.push(`</div>`);
   }
   if (seedOf.has(m.itemId)) {
-    how.push(`<div class="mat-row"><span class="k">農場</span>種下「${esc(seedOf.get(m.itemId).name)}」收成</div>`);
+    how.push(`<div class="mat-row"><span class="k">農場</span>種下 ${itemChip(seedOf.get(m.itemId))} 收成</div>`);
   }
   if (dropCount.has(m.itemId)) {
     const named = (dropAnimals.get(m.itemId) || []).filter((a) => a.name);
@@ -741,10 +750,10 @@ function renderMatDetail() {
       ${rest ? `<span style="color:var(--text-muted);font-size:13px">（另 ${rest} 種尚無台服官方名，待補）</span>` : ''}</div>`);
   }
   HANDCRAFT.filter((r) => r.itemId === m.itemId).forEach((r) => {
-    how.push(`<div class="mat-row"><span class="k">人工製作</span>${r.ingredients.map((g) => `${esc(g.name || '（未開放）')}×${g.qty}`).join('、')}</div>`);
+    how.push(`<div class="mat-row"><span class="k">人工製作</span>${chipList(r.ingredients)}</div>`);
   });
   CW.filter((c) => c.itemId === m.itemId).forEach((c) => {
-    how.push(`<div class="mat-row"><span class="k">工坊生產</span>${c.craftingTime} 小時 · ${c.materials.map((g) => `${esc(g.name || '（未開放）')}×${g.qty}`).join('、')}</div>`);
+    how.push(`<div class="mat-row"><span class="k">工坊生產</span>${c.craftingTime} 小時 ${chipList(c.materials)}</div>`);
   });
 
   const cwU = usedInCw.get(m.itemId) || [];
@@ -765,13 +774,13 @@ function renderMatDetail() {
 
     <div class="mat-sec">
       <h3>用在哪（${cwU.length + hcU.length + bU.length + (grow ? 1 : 0)}）</h3>
-      ${grow ? `<div class="mat-row" style="margin-bottom:8px"><span class="k">農場</span>種下可收成「${esc(grow.name)}」</div>` : ''}
+      ${grow ? `<div class="mat-row" style="margin-bottom:8px"><span class="k">農場</span>種下可收成 ${itemChip(grow)}</div>` : ''}
       ${(cwU.length || hcU.length || bU.length) ? `<div class="use-list">
-        ${cwU.map((c) => `<span class="use-chip" title="工坊生產 · ${c.craftingTime}h">${esc(c.name)}</span>`).join('')}
-        ${hcU.map((r) => `<span class="use-chip h" title="人工製作">${esc(r.name)}</span>`).join('')}
+        ${cwU.map((c) => itemA(c, 'use-chip', esc(c.name), `工坊生產 · ${c.craftingTime}h`)).join('')}
+        ${hcU.map((r) => itemA(r, 'use-chip h', esc(r.name), '人工製作')).join('')}
         ${bU.map((b) => `<span class="use-chip b" title="建築／地標改建">${icoTag(b.icon, 'sm')}${nameHtml(b)}</span>`).join('')}
       </div>
-      <div class="mat-sub" style="margin:8px 0 0">白＝工坊生產　金＝人工製作　紫＝建築／地標改建${bU.length ? '（建築名尚無台服官方來源，暫顯示簡中）' : ''}</div>`
+      <div class="mat-sub" style="margin:8px 0 0">白＝工坊生產　金＝人工製作　紫＝建築／地標改建</div>`
       : (grow ? '' : '<div class="mat-none">目前沒有生產品或建築用到它</div>')}
     </div>`;
 }
@@ -797,9 +806,7 @@ $('matDetail').addEventListener('click', (e) => {
   const cp = e.target.closest('[data-flag]');
   if (cp) { copyText(cp.dataset.flag); return; }
   const an = e.target.closest('[data-anid]');
-  if (an) { $('anSearch').value = an.dataset.anid; anStateFilter = null; setTab('an'); return; }
-  const go = e.target.closest('[data-goto]');
-  if (go) selectMat(Number(go.dataset.goto));
+  if (an) { $('anSearch').value = an.dataset.anid; anStateFilter = null; setTab('an'); }
 });
 
 // 頁內唯一的飄浮提示（#toast）：文字每次都要給，否則會沿用上一次的
@@ -1042,13 +1049,13 @@ function renderAn() {
       <div class="an-cond">
         <span class="k">出現</span>${cond.length ? esc(cond.join(' ＋ ')) : '常駐（隨時可捕獲）'}
         ${a.note ? `<span style="color:var(--text-muted)">・${esc(a.note)}</span>` : ''}
-        ${a.capture ? `<br><span class="k">捕捉</span>${icoTag(a.capture.icon, 'sm')}${esc(a.capture.name)}` : ''}
+        ${a.capture ? `<br><span class="k">捕捉</span>${itemA(a.capture, '', icoTag(a.capture.icon, 'sm') + esc(a.capture.name))}` : ''}
         <br><span class="k">地點</span>X:${a.coords.x} Y:${a.coords.y}
         <button class="coord-btn" data-anx="${a.coords.x}" data-any="${a.coords.y}" data-anname="${esc(a.name)}">🗺 開地圖</button>
         <button class="coord-btn" data-flag="/coord ${a.coords.x} ${a.coords.y} ${esc(ISLAND_MAP.name)}">📋 座標</button>
       </div>
       <div class="an-drop">
-        ${a.rewards.map((r) => `<button class="ing-chip" data-goto="${r.itemId}" title="查看「${esc(r.name)}」用在哪">${icoTag(r.icon, 'sm')}${esc(shortDrop(r.name))}</button>`).join('')}
+        ${a.rewards.map((r) => itemA(r, 'ing-chip', icoTag(r.icon, 'sm') + esc(shortDrop(r.name)), esc(r.name))).join('')}
       </div>
     </div>`;
   }).join('');
@@ -1103,9 +1110,7 @@ $('anGrid').addEventListener('click', (e) => {
     return;
   }
   const cp = e.target.closest('[data-flag]');
-  if (cp) { copyText(cp.dataset.flag); return; }
-  const go = e.target.closest('[data-goto]');
-  if (go) selectMat(Number(go.dataset.goto), true);
+  if (cp) copyText(cp.dataset.flag);
 });
 
 /* ─────────────── 採集地圖 ─────────────── */
@@ -1186,11 +1191,9 @@ $('mapCanvas').addEventListener('click', (e) => {
 // 一列素材：名稱 ＋ 需要哪把工具。沒解鎖工具就採不到，這是規劃時真正要看的東西。
 function areaItemRow(i) {
   return `<div class="area-item">
-    ${icoTag(i.icon, 'sm')}<span class="nm">${esc(i.name)}</span>
-    <span class="tool-tag${i.tool ? '' : ' bare'}">${i.tool
-      ? icoTag(i.tool.icon, 'sm') + esc(i.tool.name)
-      : '✋ 徒手可採'}</span>
-    <button class="coord-btn" data-goto="${i.itemId}" title="查看「${esc(i.name)}」完整資料">詳情</button>
+    ${icoTag(i.icon, 'sm')}${itemA(i, 'nm', esc(i.name))}
+    ${i.tool ? itemA(i.tool, 'tool-tag', icoTag(i.tool.icon, 'sm') + esc(i.tool.name)) : '<span class="tool-tag bare">✋ 徒手可採</span>'}
+    <button class="coord-btn" data-goto="${i.itemId}" title="看「${esc(i.name)}」的素材資料">詳情</button>
   </div>`;
 }
 
@@ -1271,25 +1274,48 @@ function renderRk() {
   }).join('');
 }
 
-// 把敘述裡的「物品／設施名」變成可點的 chip：物品→跳素材反查，其餘→純標示
-const matByName = new Map(MATS.map((m) => [m.name, m]));
+// 把敘述裡的「物品／設施名」變成 chip：道具（素材、開拓工具、工坊生產品）可以點，其餘純標示
+const itemByName = new Map([...CW, ...HANDCRAFT, ...MATS].map((m) => [m.name, m]));
 function rkLine(text) {
   return esc(text).replace(/「([^」]+)」/g, (m, nm) => {
-    const mat = matByName.get(nm);
-    const ico = mat ? icoTag(mat.icon, 'sm') : (bldIcon.has(nm) ? icoTag(bldIcon.get(nm), 'sm') : '');
-    return mat
-      ? `<button class="ing-chip" data-goto="${mat.itemId}" title="查看「${nm}」怎麼拿">${ico}${nm}</button>`
-      : `<span class="use-chip">${ico}${nm}</span>`;
+    const it = itemByName.get(nm);
+    return it ? itemChip({ itemId: it.itemId, name: it.name, icon: it.icon })
+      : `<span class="use-chip">${bldIcon.has(nm) ? icoTag(bldIcon.get(nm), 'sm') : ''}${nm}</span>`;
   }).replace(/→/g, '<span style="color:var(--text-muted)">→</span>');
 }
 
 $('rkSearch').addEventListener('input', (e) => { rkQuery = e.target.value; syncURL(); renderRk(); });
-$('rkList').addEventListener('click', (e) => {
-  const go = e.target.closest('[data-goto]');
-  if (go) selectMat(Number(go.dataset.goto), true);
-});
 
 /* ─────────────── 啟動 ─────────────── */
+/* ?i=<道具 id>：小卡的「在無人島頁看」與別頁連過來都走這裡，帶到講得出這一件的分頁。
+   素材 → 素材資料；工坊生產品 → 工坊搜那一件；開拓工具 → 地圖只留它採得到的；魔法人偶設備 → 等級表 */
+function openItem(id) {
+  if (matById.has(id)) { selectMat(id, true); return; }
+  const c = CW.find((x) => x.itemId === id), r = HANDCRAFT.find((x) => x.itemId === id);
+  if (c) {
+    timeFilter = themeFilter = null;
+    document.querySelectorAll('#cwTime .filter-tag, #cwTheme .filter-tag').forEach((x) => x.classList.remove('active'));
+    $('cwSearch').value = c.name; setTab('cw'); renderCw();
+  } else if (TOOLS.some((t) => t.id === id)) {
+    toolFilter = String(id); $('mapTool').value = toolFilter; layer = 'all'; selArea = null;
+    document.querySelectorAll('#layerToggle button').forEach((x) => x.classList.toggle('active', x.dataset.layer === 'all'));
+    setTab('gather');
+  } else if (r) {
+    rkQuery = RANKS.some((x) => (x.unlocks || []).some((u) => u.includes(r.name))) ? r.name : '';
+    $('rkSearch').value = rkQuery; setTab('rk'); renderRk();
+  }
+}
+// 小卡裡連回本頁的（在無人島頁看、動物名）：關掉小卡直接切過去，不重新載入
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('.pk a[href]');
+  if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.pathname !== location.pathname) return;
+  if (!a.hasAttribute('data-full') && /^\?i=/.test(a.search)) return;      // 道具名：讓它再開一張小卡
+  e.preventDefault();
+  window.Peek.close();
+  history.pushState(null, '', a.search);
+  applyURL();
+  window.scrollTo({ top: document.querySelector('.isl-tabs').getBoundingClientRect().top + window.scrollY - 12 });
+});
 function applyURL() {
   const p = new URLSearchParams(location.search);
   const h = Number(p.get('h')), th = Number(p.get('theme')), sort = p.get('sort');
@@ -1337,6 +1363,8 @@ function applyURL() {
   const target = (t === 'mat' || t === 'map') ? 'gather'
     : (['gather', 'an', 'rk'].includes(t) ? t : 'cw');
   setTab(target, false);
+  const it = Number(p.get('i'));
+  if (it) { urlMode = 'replaceState'; openItem(it); urlMode = 'pushState'; }   // 換成那個分頁自己的網址，按上一頁才回得去
 }
 window.addEventListener('popstate', applyURL);
 applyURL();

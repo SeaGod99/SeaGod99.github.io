@@ -311,6 +311,11 @@
     .tt-src-group.is-deck .detail-line { color: var(--text-muted); }
     .tt-npc-title { color: var(--text-muted); }
     .tt-deck-slot { font-size: 11px; color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 5px; margin-left: 4px; }
+    .tt-srcs a, .tt-item a { color: var(--gold); text-decoration: underline; text-decoration-color: var(--border-hover); text-underline-offset: 3px; }
+    .tt-srcs a:hover, .tt-item a:hover { text-decoration-color: currentColor; }
+    .tt-srcs a:focus-visible, .tt-item a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .tt-item { text-align: center; margin: 0 0 10px; }
+    .tt-item a { display: inline-flex; align-items: center; min-height: 32px; font-size: 12.5px; }
     .tt-src-meta { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
     .tt-deck-note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
     .tt-srcs .src-tag.type-副本,
@@ -402,6 +407,8 @@
 /* ── 兩種檢視共用的小格式化 ───────────────────────────────────────── */
 var TTFmt = (function () {
   var esc = function (s) { return window.SGT_esc(s); };
+  // 道具名 → 物品小卡（nav.js 攔這種連結，原地開）
+  function itemA(id, name) { return '<a href="../../tools/market/?item=' + esc(id) + '">' + esc(name) + '</a>'; }
   return {
     // 數值 10 在遊戲裡顯示成 A
     num: function (n) { return n === 10 ? 'A' : (n == null ? '?' : n); },
@@ -453,6 +460,12 @@ var TTFmt = (function () {
           d = '<a href="../../tools/duty-codex/?id=duty:' + s.duty[0][0] + '">' + d + '</a>';
         } else if (s.duty) d += CollectionTracker.sourceDuty(s);
         else if (s.questId) d = '<a href="../../tools/quest-finder/?id=' + esc(s.questId) + '">' + d + '</a>';
+        else if (s.itemId) {            // 卡包與藏寶圖：開頭那段就是道具名，後面括號是在哪換
+          var pack = s.detail.split('（')[0];
+          d = itemA(s.itemId, pack) + esc(s.detail.slice(pack.length));
+        }
+        // 商店：要付什麼（patch-triple-triad-items.mjs 由台服商店表補的）
+        if (s.itemCost) d += '<span class="tt-src-meta tt-cost">' + s.itemCost.map(function (c) { return itemA(c.itemId, c.name) + ' ×' + Number(c.qty).toLocaleString('en-US'); }).join('、') + '</span>';
         // 成就的達成條件（台服官方說明文，2026-09-23 由 tw-locales 補）
         if (s.condition) d += '<span class="tt-src-meta">' + esc(s.condition) + '</span>';
         if (s.achievementId != null) d += CollectionTracker.sourceAchievement(s);
@@ -648,6 +661,7 @@ var TTAlbum = (function () {
         (c.patch ? '<span class="tag patch-tag">ver ' + esc(c.patch) + '</span>' : '') +
       '</div>' +
       TTFmt.numbers(c.numbers, 'big') +
+      (c.itemId ? '<div class="tt-item"><a href="../../tools/market/?item=' + esc(c.itemId) + '">&#x1F50E; 這張卡的道具</a></div>' : '') +
       '<div class="tt-srcs"><div class="tt-srcs-title">取得方式</div>' + srcGroups(c) + '</div>';
   }
 
@@ -749,8 +763,17 @@ var TTAlbum = (function () {
       ownedInList = list.filter(function (c) { return tk.isOwned(c); }).length;
       pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
       // 選中的卡片不在這一頁（換頁／換篩選）→ 自動選這頁第一張，詳情永遠有內容（同遊戲）
+      var hit = tk.focused && idxOf(tk.focused.id) >= 0;      // ?id= 連過來的那一張
+      if (hit) selId = tk.focused.id;
+      tk.focused = null;
       if (idxOf(selId) < 0) selId = slice.length ? slice[0].id : null;
       render();
+      // 引擎捲的是它自己那份藏起來的格線，這裡要自己捲：窄螢幕看詳情，寬螢幕看那一格
+      if (hit) {
+        var narrow = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+        var el = narrow ? $('ttDetail') : $('ttSlots').querySelector('[data-id="' + selId + '"]');
+        if (el && el.scrollIntoView) el.scrollIntoView({ block: narrow ? 'start' : 'center' });
+      }
     },
     boot: wire
   };
@@ -984,6 +1007,7 @@ CollectionTracker.init({
     (c.sources || []).forEach(function (s) {
       if (s.detail) parts.push(s.detail);
       if (s.npcName) parts.push(s.npcName);
+      (s.itemCost || []).forEach(function (i) { parts.push(i.name); });
       if (s.location && s.location.mapName) parts.push(s.location.mapName);
     });
     return parts.filter(Boolean).join(' ').toLowerCase();

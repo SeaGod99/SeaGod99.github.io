@@ -47,8 +47,9 @@ export function normalize(detail) {
   const s2 = s.replace(/^Subaquatic Voyages(?:\s*-\s*[A-Z]?)?\s*/, "").replace(/^(Master of the Rolls|Scrip Exchange) \/ /, "");
   if (s2 !== s) return [s2.trim() || null, "②"];
   // ③ 開頭是英文人名（可含型號，如 Clerk PX-0029），後面接「，」或「（地點）」
+  //    整個名字就是型號的不算（「N-0598」是台服客戶端的官方名，天外天垓的貿易單元）
   const m3 = s.match(/^[A-Z][A-Za-z0-9' .-]*[A-Za-z0-9](?:，\s*(.+)|（(.+)）)$/);
-  if (m3) return [(m3[1] || m3[2]).trim(), "③"];
+  if (m3 && !/^[A-Z]{1,4}-\d+[，（]/.test(s)) return [(m3[1] || m3[2]).trim(), "③"];
   // ④ 「NPC: 幣 xN, at 地名」；NPC 是 Unknown Shop 的不寫 NPC，沒有地名的不寫括號
   const m4 = s.match(/^([^:：]+): (.+?) x(\d+),?\s*(?:at (.+))?$/);
   if (m4) {

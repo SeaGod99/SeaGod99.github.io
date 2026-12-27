@@ -3,12 +3,13 @@
  * 在任何一頁點物品名或任務名，原地打開一張卡：多少錢、怎麼拿、能拿去做什麼、在哪接、給什麼。
  * 兩種卡可以互相點過去（物品 → 給它的任務 → 任務的其他報酬），左上角有「上一個」。
  *
- * **頁面不用載這支、也不用呼叫它**：連到市場頁單一物品（tools/market/?item=<id>、#item=<id>）或任務查詢單一任務
- * （tools/quest-finder/?id=<id>）的連結，左鍵由 nav.js 攔下來開卡；Ctrl／中鍵、沒有 JS、這支載不到時照樣開整頁。
+ * **頁面不用載這支、也不用呼叫它**：連到市場頁單一物品（tools/market/?item=<id>、#item=<id>）、任務查詢單一任務
+ * （tools/quest-finder/?id=<id>）或無人島單一道具（tools/island/?i=<id>）的連結，左鍵由 nav.js 攔下來開卡；Ctrl／中鍵、沒有 JS、這支載不到時照樣開整頁。
  *   · 字面就是「去那一頁」的連結（「市場頁」「材料與成本」）加 data-full，不攔。
  *   · 要自己開：Peek.item(id)、Peek.quest(id)。
  *
  * 資料點開才載，而且都是切片：item-brief（名稱、圖示）、item-sources（怎麼拿）、item-uses（用途）、quests（任務）。
+ * 無人島的道具（item-brief 標了記號的）不看市價、取得方式與用途改讀無人島自己的資料，見 peek-island.js。
  * 每一段各自載入、各自失敗——查價掛了，怎麼拿還是看得到。「查不到」與「沒載到」分開講。
  */
 (function () {
@@ -41,7 +42,7 @@
   function brief(id) {
     return json('item-brief/' + (id >> 10) + '.json', { c: [], d: {} }).then(function (j) {
       var x = j.d[id];
-      return x ? { id: id, name: id === 1 ? '金幣' : x[0], icon: x[1], cat: j.c[x[2]] || '', sell: !!x[3] } : null;
+      return x ? { id: id, name: id === 1 ? '金幣' : x[0], icon: x[1], cat: j.c[x[2]] || '', sell: !!x[3], isl: !!x[4] } : null;
     });
   }
   function names(ids) {                                       // → {id: 名稱}；查不到的不在裡面
@@ -84,7 +85,7 @@
       '.pk-go,.pk-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--border-hover);background:none;text-decoration:none;font-size:.9rem!important;color:var(--text-primary)!important}',
       '.pk-btn.main{background:var(--gold-dim);border-color:var(--gold);font-weight:600}.pk-go:hover,.pk-btn:hover{border-color:var(--gold)}.pk-go{margin-left:auto}',
       '.pk :focus-visible{outline:2px solid var(--gold);outline-offset:2px}.pk .xl{margin:0}',
-      '@media (max-width:600px){.pk{width:100vw;margin:auto 0 0;border-radius:18px 18px 0 0;border-width:1px 0 0;max-height:86vh}.pk-foot{padding-bottom:max(12px,env(safe-area-inset-bottom))}.pk-foot>*{flex:1 1 auto}}',
+      '@media (max-width:600px){.pk{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;border-width:1px 0 0;max-height:86vh}.pk-foot{padding-bottom:max(12px,env(safe-area-inset-bottom))}.pk-foot>*{flex:1 1 auto}}',
       '@media (pointer:coarse){.pk-copy{min-width:44px;min-height:44px}.pk li{padding:6px 0}}',
       '@media (prefers-reduced-motion:reduce){.pk[open]{animation:none}}'
     ].join('');
@@ -169,12 +170,19 @@
     var b = await brief(id);
     if (t !== token) return;
     if (!b) { shell('', '物品 #' + id, '', '<section class="pk-sec"><p class="pk-dim">站上沒有這件物品（台服可能還沒開放）。</p></section>', ''); return; }
-    var url = window.SGT_icon(b.icon);
-    shell(url ? '<img class="pk-ic" src="' + url + '" alt="">' : '', esc(b.name) + ' ' + copyB(b.name, '複製名稱：' + b.name), esc(b.cat) + '<span id="pk-own"></span>',
-      (b.sell ? sec('市價', WAIT, 'pk-price') : id === 1 ? '' : sec('市價', '<p class="pk-dim">不能在市場買賣。</p>')) + sec('怎麼拿', WAIT, 'pk-src') + sec('能拿去做什麼', WAIT, 'pk-use') +
-      '<nav class="xl" data-xl="item" data-id="' + id + '" data-name="' + esc(b.name) + '"></nav>',
-      (id === 1 ? '' : '<button type="button" class="pk-btn main" data-pk-add="' + id + '">＋ 加入製作清單</button>') +
-      '<a class="pk-go" data-full href="' + ROOT + 'tools/market/?item=' + id + '">看完整資料 →</a>');
+    var url = window.SGT_icon(b.icon), noList = id === 1 || b.isl || b.cat === '九宮幻卡' || b.cat === '貨幣';   // 這些不能做也不能買，加進製作清單沒有意義
+    shell(url ? '<img class="pk-ic" src="' + url + '" alt="">' : '', esc(b.name) + ' ' + copyB(b.name, '複製名稱：' + b.name), (b.isl ? '無人島道具' : esc(b.cat)) + '<span id="pk-own"></span>',
+      (b.isl ? '' : b.sell ? sec('市價', WAIT, 'pk-price') : id === 1 ? '' : sec('市價', '<p class="pk-dim">不能在市場買賣。</p>')) + sec('怎麼拿', WAIT, 'pk-src') + sec('能拿去做什麼', WAIT, 'pk-use') +
+      (b.isl ? '' : '<nav class="xl" data-xl="item" data-id="' + id + '" data-name="' + esc(b.name) + '"></nav>'),
+      (noList ? '' : '<button type="button" class="pk-btn main" data-pk-add="' + id + '">＋ 加入製作清單</button>') +
+      '<a class="pk-go" data-full href="' + ROOT + (b.isl ? 'tools/island/?i=' : 'tools/market/?item=') + id + '">' + (b.isl ? '在無人島頁看' : '看完整資料') + ' →</a>');
+    if (b.isl) {
+      need('PeekIsland', 'peek-island.js').then(function (f) { return f(id, { json: json, esc: esc, copyB: copyB, root: ROOT }); }).then(function (r) {
+        put(t, 'pk-src', r.src || '<p class="pk-dim">站上的無人島資料沒有收錄取得方式。</p>');
+        put(t, 'pk-use', r.use || '<p class="pk-dim">工坊、人工製作、建築都沒有用到。</p>');
+      }).catch(function () { put(t, 'pk-src', FAIL); put(t, 'pk-use', FAIL); });
+      return;
+    }
     need('CrossLinks', 'cross-links.js').catch(function () {});
     if (b.sell) price(id).then(function (h) { put(t, 'pk-price', h); }, function () { put(t, 'pk-price', '<p class="pk-dim">連不上 Universalis，查不到市價。</p>'); });
     need('ItemSources', 'item-sources.js').then(function (S) { return S.get(id, true); }).then(function (l) { put(t, 'pk-src', sources(l, b)); }, function () { put(t, 'pk-src', FAIL); });

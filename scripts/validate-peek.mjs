@@ -1,4 +1,4 @@
-// 物品小卡與任務小卡回歸 — 改完 assets/js/peek.js、nav.js 的攔連結那一段、item-sources.js 的 desc()、
+// 物品小卡與任務小卡回歸 — 改完 assets/js/peek.js、peek-island.js、nav.js 的攔連結那一段、item-sources.js 的 desc()、
 // build-items-market.mjs（data/item-brief/）、scripts/lib/obtainable.mjs 的任務獎勵，或任何一頁連到物品／任務的地方必跑。
 //
 // 會安靜出錯的地方：
@@ -7,6 +7,8 @@
 //   ③ 「沒載到」與「查不到」要分開講。
 //   ④ 「加入製作清單」與市場頁共用同一份存檔：鍵、上限、格式要一致；滿了或存不進去不可以打 ✓。
 //   ⑤ 任務獎勵帶的任務 id 要在任務查詢裡真的有；連到物品的 id 要在站上真的有。
+//   ⑥ 無人島道具：在無人島頁自己也要攔；內容來自 island-*.json，不可以顯示市價或叫人加進製作清單；
+//     209 件的記號（item-brief 第 5 格）漏了一件，那一件就會退回「採集 Lv.1」那種沒有用的摘要。
 //
 // 相依：jsdom（npm i jsdom --no-save）
 // 執行（repo 根目錄）：node scripts/validate-peek.mjs
@@ -92,6 +94,9 @@ const A = (href, t = 'x', extra = '') => `<a href="${href}" ${extra}>${t}</a>`;
     ['任務查詢帶兩個參數的', A('../../tools/quest-finder/?id=65537&lv=1'), {}, false],
     ['市場頁自己的物品連結', A('?item=' + WOOD), {}, false, 'tools/market/'],
     ['任務查詢頁自己的任務連結', A('?id=65537'), {}, false, 'tools/quest-finder/'],
+    ['無人島道具（?i=）', A('../../tools/island/?i=37679'), {}, true],
+    ['無人島頁自己的道具連結', A('?i=37679'), {}, true, 'tools/island/'],
+    ['無人島頁的動物分頁連結', A('../../tools/island/?t=an&an=x'), {}, false],
     ['市場頁裡的任務連結', A('../../tools/quest-finder/?id=65537'), {}, true, 'tools/market/']
   ], bad = [];
   await Promise.all(cases.map(async ([n, h, o, want, path]) => { const p = await boot(h, path ? { path } : {}); if (p.click(p.$('main a'), o) !== want) bad.push(n); if (want && !(await p.until(() => p.$('.pk[open]')))) bad.push(n + '（沒開卡）'); }));
@@ -155,10 +160,68 @@ const A = (href, t = 'x', extra = '') => `<a href="${href}" ${extra}>${t}</a>`;
 
   // 連得到物品／任務的頁面（少一頁就是哪次改版把連結弄丟了）
   const pages = (list) => list.trim().split(/\s+/), src = (dir) => readdirSync(join(ROOT, dir)).filter((x) => /\.(html|js)$/.test(x)).map((x) => read(dir + '/' + x)).join('\n'), miss = [];
-  for (const d of pages('collections/achievements tools/chocobo-dye tools/containers tools/crafting-log tools/duty-codex tools/fashion-report tools/fates tools/fc-workshop tools/fishing tools/food tools/furniture tools/gardening tools/gathering tools/gathering-bonus tools/gathering-log tools/gc-exchange tools/gear-calc tools/gear-finder tools/gold-saucer tools/leveling-gear tools/look-alikes tools/npc-shops tools/patch-contents tools/quest-finder tools/seasonal-shop tools/submarine tools/tome-plan tools/treasure-maps tools/unlock-index tools/ventures')) if (!/market\/(\?item=|#item=)/.test(src(d))) miss.push(d + ' → 物品');
+  for (const d of pages('collections/achievements collections/triple-triad tools/chocobo-dye tools/containers tools/crafting-log tools/duty-codex tools/fashion-report tools/fates tools/fc-workshop tools/fishing tools/food tools/furniture tools/gardening tools/gathering tools/gathering-bonus tools/gathering-log tools/gc-exchange tools/gear-calc tools/gear-finder tools/gold-saucer tools/leveling-gear tools/look-alikes tools/npc-shops tools/patch-contents tools/quest-finder tools/seasonal-shop tools/submarine tools/tome-plan tools/treasure-maps tools/unlock-index tools/ventures')) if (!/market\/(\?item=|#item=)/.test(src(d))) miss.push(d + ' → 物品');
   for (const d of pages('collections/triple-triad tools/aether-currents tools/blue-quests tools/crafting-log tools/duty-codex tools/job-quests tools/market tools/solo-duties tools/tome-plan tools/unlock-index tools/zone')) if (!/quest-finder\/\?id=/.test(src(d))) miss.push(d + ' → 任務');
   for (const d of pages('collections/mounts collections/barding collections/orchestrion collections/ornaments collections/emotes minions')) if (!/CollectionTracker\.itemLink\(/.test(src(d)) || !/sourceWhere/.test(src(d))) miss.push(d + ' → 道具或來源');
   push('  列出物品或任務的頁面都連得過去', !miss.length, miss.join('、'));
+}
+{
+  // ⑥ 無人島
+  const isl = (n) => rj('data/island-' + n + '.json').data, want = new Set(['materials', 'craftworks', 'recipes'].flatMap(isl).filter((x) => x.itemId && items.has(x.itemId)).map((x) => x.itemId)), got = new Set();
+  for (const f of readdirSync(join(ROOT, 'data/item-brief')).filter((f) => /^\d+\.json$/.test(f))) for (const [id, x] of Object.entries(rj('data/item-brief/' + f).d)) if (x[4]) got.add(+id);
+  push('⑥ 標成無人島道具的＝無人島三份資料的聯集', got.size > 200 && got.size === want.size && [...want].every((i) => got.has(i)), got.size + ' 件');
+  const CARD = read('assets/js/peek-island.js'), isle = [].concat(rj('data/maps.json').data || rj('data/maps.json').maps).find((m) => m.id === 772);
+  push('  地名和地圖資料的台服名相同', CARD.includes("MAP = '" + isle.name + "'") && isl('materials').every((m) => !m.gathering || m.gathering.area.mapId === 772), isle.name);
+
+  const AXE = byName('開拓用石斧'), p = await boot(A('?i=' + AXE), { path: 'tools/island/' }); p.click(p.$('main a')); await p.settled();
+  const t = p.$('.pk').textContent;
+  push('  小卡：講得出怎麼做、能採到什麼', p.title() === '開拓用石斧' && /人工製作/.test(p.$('#pk-src').textContent) && /可以採到/.test(p.$('#pk-use').textContent), t.slice(0, 90));
+  push('  沒有市價、沒有製作清單鈕、不去查 Universalis', !p.$('#pk-price') && !p.$('[data-pk-add]') && !p.loaded.includes('assets/js/universalis.js') && /tools\/island\/\?i=\d+$/.test(p.$('.pk-go').getAttribute('href')), '');
+  const next = p.$('#pk-src a'), nn = next.textContent; push('  卡裡的素材再點一次換成那一件', p.click(next) && (await p.until(() => p.title() === nn)), nn);
+  const off = await boot(A('?i=' + AXE), { path: 'tools/island/', gone: ['island-animals'] }); off.click(off.$('main a')); await off.settled();
+  push('  資料沒載到：講沒有載到', /沒有載到/.test(off.$('#pk-src').textContent) && /沒有載到/.test(off.$('#pk-use').textContent), '');
+
+  // 每一件都跑一遍：連出去的都是無人島道具、名稱是台服的，沒有 undefined
+  const tool = { json: async (f) => rj('data/' + f), esc: (s) => String(s), copyB: () => '', root: '../../' }, bad = [], none = [];
+  for (const id of want) {
+    const r = await p.w.PeekIsland(id, tool), h = r.src + r.use;
+    if (/undefined|NaN|null/.test(h)) bad.push(id + ' 有空值');
+    for (const [, i, n] of h.matchAll(/\?i=(\d+)">([^<]*)</g)) if (!want.has(+i) || items.get(+i).name !== n) bad.push(id + ' → ' + i + n);
+    if (!h) none.push(items.get(id).name);
+  }
+  push('  每一件的內容都接得到、名稱相同', !bad.length, want.size + ' 件' + (bad.length ? '，' + bad.slice(0, 5).join('、') : ''));
+  push('  一段都沒有的沒有變多', none.length <= 1, none.join('、'));
+
+  // 貨幣與幻卡不能做，不給「加入製作清單」
+  const c = []; for (const n of ['雙色寶石', '九宮幻卡：渡渡鳥']) { const q = await boot(A('../../tools/market/?item=' + byName(n))); q.click(q.$('main a')); await q.settled(); if (q.title() !== n || q.$('[data-pk-add]') || !/不能在市場買賣/.test(q.$('.pk').textContent)) c.push(n); }
+  push('  貨幣與幻卡：不能買賣、沒有製作清單鈕', !c.length, c.join('、'));
+}
+{
+  // ⑦ 無人島頁的 ?i=：每一種道具都落在講得出它的分頁（真的把那一頁跑起來）
+  const page = async (search) => {
+    const errs = [], vc = new VirtualConsole(); vc.on('jsdomError', (e) => { if (!/navigation/i.test(e.message)) errs.push(e.message); });
+    const dom = new JSDOM(read('tools/island/index.html').replace(/<script src=[^>]*><\/script>/g, ''), { runScripts: 'outside-only', url: SITE + 'tools/island/' + search, virtualConsole: vc }), w = dom.window;
+    w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} }); w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {};
+    w.fetch = async (u) => ({ ok: true, status: 200, json: async () => rj(String(u).replace(/^.*\/data\//, 'data/')) });
+    w.ETAlarm = { create: () => new Proxy({}, { get: () => () => false }) };
+    const own = globalThis.fetch; globalThis.fetch = w.fetch;
+    const W = await import('../assets/js/eorzea-weather.js'), C = await import('../assets/js/window-calc.js');
+    w.__M = { ...W, ...C, initMapModal() {}, openMapModal() {} };
+    const src = w.document.querySelector('script[type="module"]').textContent.replace(/^import\s*\{([^}]*)\}\s*from[^;]*;/gm, 'const {$1} = window.__M;');
+    await w.eval('(async () => {' + src + '\n})()'); globalThis.fetch = own;
+    return { w, errs, $: (q) => w.document.querySelector(q), tab: w.document.querySelector('.isl-tab.active').dataset.tab, close: () => dom.window.close() };
+  };
+  const bad = [];
+  for (const [n, tab, ok] of [
+    ['無人島蘋果', 'gather', (p) => p.$('#matDetail .mat-title').textContent === '無人島蘋果'],
+    ['開拓工坊烤扇貝', 'cw', (p) => [...p.w.document.querySelectorAll('.cw-name')].map((x) => x.textContent).join() === '開拓工坊烤扇貝'],
+    ['開拓用石斧', 'gather', (p) => p.$('#mapTool').value === String(byName('開拓用石斧'))],
+    ['捕獸網', 'gather', (p) => p.$('#matDetail .mat-title').textContent === '捕獸網'],
+    ['魔法人偶用耕種設備', 'rk', (p) => /魔法人偶用耕種設備/.test(p.$('#rkList').textContent)]
+  ]) {
+    const p = await page('?i=' + byName(n)); if (p.tab !== tab || !ok(p) || p.errs.length || /[?&]i=/.test(p.w.location.search)) bad.push(n + '（' + p.tab + '）' + p.errs.slice(0, 1)); p.close();
+  }
+  push('⑦ 無人島頁的 ?i=：素材、工坊生產品、工具、人偶設備都落在對的分頁', !bad.length, bad.join('、'));
 }
 
 let fail = 0;

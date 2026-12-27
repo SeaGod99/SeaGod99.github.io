@@ -521,14 +521,15 @@
   /* 物品與任務的連結：左鍵原地開小卡（assets/js/peek.js，第一次用到才載），不離開正在看的頁。
      Ctrl／Shift／中鍵、另開分頁的連結、帶 data-full 的（字面就是「去那一頁」）照原本的走；小卡載不到也照原本的走。
      市場頁的物品連結、任務查詢頁的任務連結由那一頁自己處理。 */
-  var PEEK = [[/\/tools\/market\/(?:index\.html)?(?:\?item=|#item=)(\d+)$/, 'item', /\/tools\/market\//], [/\/tools\/quest-finder\/(?:index\.html)?\?id=(\d+)$/, 'quest', /\/tools\/quest-finder\//]];
+  var PEEK = [[/\/tools\/market\/(?:index\.html)?(?:\?item=|#item=)(\d+)$/, 'item', /\/tools\/market\//], [/\/tools\/quest-finder\/(?:index\.html)?\?id=(\d+)$/, 'quest', /\/tools\/quest-finder\//],
+    [/\/tools\/island\/(?:index\.html)?\?i=(\d+)$/, 'item']];   // 無人島道具：無人島頁自己也攔
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a || a.target === '_blank' || a.hasAttribute('data-full') || a.classList.contains('ct-act')) return;
     PEEK.some(function (p) {
       var m = p[0].exec(a.href);
-      if (!m || (p[2].test(location.pathname) && !a.closest('.pk'))) return false;
+      if (!m || (p[2] && p[2].test(location.pathname) && !a.closest('.pk'))) return false;
       e.preventDefault();
       if (window.Peek) { window.Peek[p[1]](m[1]); return true; }
       var s = document.createElement('script');

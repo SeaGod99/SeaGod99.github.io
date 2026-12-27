@@ -1,4 +1,4 @@
-// 幻卡「缺卡跑圖」回歸 — 改完 collections/triple-triad/ 或 data/triple-triad.json 必跑。
+// 幻卡「缺卡跑圖」與道具連結回歸 — 改完 collections/triple-triad/ 或 data/triple-triad.json 必跑。
 //
 // 這個檢視最容易錯、而且錯了看不出來的地方是**把 NPC牌組 當成取得管道**：
 // 牌組只代表對手手上有這張卡，打贏不見得拿得到。混進來的話清單會變長、看起來更「有用」，
@@ -38,6 +38,20 @@ const DB = JSON.parse(readFileSync(join(ROOT, 'data/triple-triad.json'), 'utf8')
   push('  對戰帶入場費或規則（牌組沒有）', battle.some(([, s]) => s.fee != null || (s.rules || []).length),
     `有 fee 的 ${battle.filter(([, s]) => s.fee != null).length} 筆`);
   push('  牌組有 slot、對戰沒有', deck.every(([, s]) => 'slot' in s) && battle.every(([, s]) => !('slot' in s)), '');
+}
+
+// ── 資料面：卡片接上道具（patch-triple-triad-items.mjs）────────────
+{
+  const items = new Map(JSON.parse(readFileSync(join(ROOT, 'data/items.json'), 'utf8')).data.map((x) => [x.id, x.name]));
+  const wrong = DB.data.filter((c) => c.name && items.get(c.itemId) !== '九宮幻卡：' + c.name);
+  push('每張卡都接上自己的道具', !wrong.length, wrong.length ? wrong.slice(0, 3).map((c) => c.name).join('、') : DB.data.length + ' 張');
+  const cost = DB.data.flatMap((c) => (c.sources || []).flatMap((s) => (s.itemCost || []).map((i) => [c.name, i])));
+  const badCost = cost.filter(([, i]) => !(i.qty > 0) || i.name !== (i.itemId === 1 ? '金幣' : items.get(i.itemId)));
+  push('  商店要付的東西：名稱是物品庫的、數量大於 0', cost.length > 50 && !badCost.length, cost.length + ' 筆');
+  // 物品小卡的「幻卡對戰」要跟這頁的 NPC對戰同一批（漏跑 build-item-sources 會少）
+  const seen = new Map(), src = (id) => { const f = id >> 10; if (!seen.has(f)) seen.set(f, JSON.parse(readFileSync(join(ROOT, 'data/item-sources', f + '.json'), 'utf8')).data); return seen.get(f)[id] || []; };
+  const diff = DB.data.filter((c) => c.itemId && (c.sources || []).some((s) => s.type === 'NPC對戰') !== src(c.itemId).some((r) => r.t === '幻卡對戰'));
+  push('  物品小卡的「幻卡對戰」＝這頁有 NPC對戰的卡', !diff.length, diff.slice(0, 3).map((c) => c.name).join('、'));
 }
 
 // ── 前端層 ──────────────────────────────────────────────
@@ -222,6 +236,20 @@ push('切得回手帳', !doc.body.classList.contains('tt-route-mode'), '');
 push('  檢視偏好有記下來', store.ffxiv_triad_view === 'album', JSON.stringify(store.ffxiv_triad_view));
 push('  偏好 key 是 ffxiv_ 開頭（首頁備份掃得到）', Object.keys(store).every((k) => k.startsWith('ffxiv_')),
   Object.keys(store).join('、'));
+
+// ── 道具連結與 ?id= 深連結 ──────────────────────────────────
+// 目標在第一頁以外時，引擎翻頁重畫之後又拿第一頁的內容同步一次，手帳就永遠停在第一頁（2026-12-27 修）
+{
+  const $ = (s) => doc.querySelector(s), tk = window.TTRoute.tracker(), far = DB.data.find((c) => c.name === '安登');
+  tk.focusKey = 'id:' + far.id; tk.renderGrid(); await new Promise((r) => setTimeout(r, 300));
+  push('?id= 指到後面的頁：選中那一張', $('#ttDetail').textContent.includes(far.name) && !!$('#ttSlots [data-id="' + far.id + '"]'), $('#ttDetail').textContent.replace(/\s+/g, ' ').trim().slice(0, 40));
+  push('  詳情連得到這張卡的道具', $('.tt-item a')?.getAttribute('href') === '../../tools/market/?item=' + far.itemId, '');
+  push('  要付的東西是連結', /\?item=26807$/.test($('.tt-cost a')?.getAttribute('href') || '') && /雙色寶石 ×60/.test($('.tt-cost').textContent), $('.tt-cost')?.textContent);
+  const pack = DB.data.find((c) => (c.sources || []).some((s) => s.itemId && s.detail && !s.itemCost));
+  tk.focusKey = 'id:' + pack.id; tk.renderGrid(); await new Promise((r) => setTimeout(r, 300));
+  const s = pack.sources.find((x) => x.itemId && !x.itemCost), a = [...doc.querySelectorAll('.tt-srcs a')].find((x) => x.getAttribute('href').endsWith('?item=' + s.itemId));
+  push('  卡包的名字是連結', !!a && s.detail.startsWith(a.textContent), pack.name + '：' + (a ? a.textContent : '沒有'));
+}
 
 push('無 console error', errors.length === 0, errors.slice(0, 1).join('') || '乾淨');
 push('沒有未捕捉的 rejection', unhandled.length === 0, unhandled.slice(0, 2).join(' | ') || '乾淨');
