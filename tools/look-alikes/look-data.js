@@ -28,10 +28,5 @@
     return { shapes: shapes, byId: byId };
   }
 
-  function iconUrl(n) {
-    var s = ('000000' + n).slice(-6);
-    return 'https://xivapi.com/i/' + s.slice(0, 3) + '000/' + s + '.png';
-  }
-
-  window.LookData = { unpack: unpack, iconUrl: iconUrl };
+  window.LookData = { unpack: unpack, iconUrl: function (n) { return window.SGT_icon(n); } };
 })();

@@ -57,6 +57,9 @@
       font-size: 13.5px; cursor: pointer; transition: var(--transition);
       user-select: none;
     }
+    .chip-i { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: 0 8px 0 -2px; font-size: 12px; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
+    .chip-i:hover { color: var(--gold); }
+    @media (pointer: coarse) { .chip-i { min-width: 44px; min-height: 44px; } }
     .item-chip:hover { border-color: var(--gold-light); }
     .item-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
     .item-chip.owned { background: var(--green-dim); border-color: rgba(74,222,128,0.3); color: var(--green); }
@@ -122,7 +125,7 @@
 
 <script>
 (function () {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
   // 台服官方職業名（＝gathering.json 的 job；assets/js/official-terms.js，10-11 起不再是採礦工／園藝工）
   var MIN_NAME = (window.OfficialTerms && OfficialTerms.jobName('MIN')) || '採掘師';
   var BTN_NAME = (window.OfficialTerms && OfficialTerms.jobName('BTN')) || '園藝師';
@@ -171,7 +174,7 @@
       var hidden = visible.indexOf(id) < 0 ? ' 🔒' : '';
       return '<span class="item-chip' + (tracker.owned.has(id) ? ' owned' : '') + '" data-iid="' + id +
         '" tabindex="0" role="button" aria-pressed="' + (tracker.owned.has(id) ? 'true' : 'false') + '">' +
-        esc(itemMap[id]) + hidden + '</span>';
+        esc(itemMap[id]) + hidden + '</span><a class="chip-i" href="../market/?item=' + id + '" aria-label="' + esc(itemMap[id]) + '的市價與用途">查</a>';
     }).join('');
 
     return '' +

@@ -12,6 +12,8 @@
  *   const map  = await ItemSources.getMany([1,2,3]); // Map<id, rows>，同片只抓一次
  *   ItemSources.render(rows)                          // → HTML 字串（可選，樣式在 common.css）
  *
+ *   ItemSources.desc(row)                             // → 只要一筆的說明，副本與任務名帶連結
+ *
  * 查不到就回空陣列——**空陣列的意思是「本站資料沒有收」，不是「遊戲裡拿不到」**。
  * 呼叫端顯示時請照這個語意寫文案（站內既有頁面都寫「本站資料未收錄」）。
  */
@@ -27,21 +29,22 @@
 
   function shardOf(id) { return id >> SHARD_BITS; }
 
+  function load(s) {                         // 載不到會丟例外；404＝那段 id 都沒有紀錄，不是錯誤
+    return cache[s] || (cache[s] = fetch(ROOT + 'data/item-sources/' + s + '.json')
+      .then(function (r) { if (r.status === 404) return {}; if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { return j.data || {}; })
+      .catch(function (e) { delete cache[s]; throw e; }));
+  }
   function loadShard(s) {
     if (failed[s]) return Promise.resolve({});
-    if (!cache[s]) {
-      cache[s] = fetch(ROOT + 'data/item-sources/' + s + '.json')
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (j) { return j.data || {}; })
-        .catch(function () { failed[s] = true; delete cache[s]; return {}; });
-    }
-    return cache[s];
+    return load(s).catch(function () { failed[s] = true; return {}; });
   }
 
-  function get(id) {
+  // strict：載不到就丟例外，讓呼叫端分得出「沒有收錄」和「沒載到」
+  function get(id, strict) {
     id = Number(id);
     if (!id) return Promise.resolve([]);
-    return loadShard(shardOf(id)).then(function (d) { return d[id] || []; });
+    return (strict ? load : loadShard)(shardOf(id)).then(function (d) { return d[id] || []; });
   }
 
   function getMany(ids) {
@@ -62,15 +65,18 @@
     });
   }
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
 
   /* 副本來源帶 du（data/dungeons.json 的 id）時，每個副本名各自連到副本圖鑑（2026-10-03）。
      d 與 du 由建置端（scripts/lib/obtainable.mjs）保證同序、同數量；對不上就退回純文字。 */
   function descHtml(r) {
+    // 任務獎勵帶 qu（[任務 id, 名稱] 最多三個，2026-12-27）：d 就是這幾個名稱接起來，後面可能還有「等 N 個任務」
+    if (r.qu) {
+      var head = r.qu.map(function (q) { return q[1]; }).join('、');
+      if (String(r.d).indexOf(head) === 0) return r.qu.map(function (q) {
+        return '<a href="' + ROOT + 'tools/quest-finder/?id=' + q[0] + '">' + esc(q[1]) + '</a>';
+      }).join('、') + esc(String(r.d).slice(head.length));
+    }
     if (!r.du || !r.du.length) return esc(r.d);
     var names = String(r.d).split('、');
     if (names.length !== r.du.length) return esc(r.d);
@@ -94,6 +100,7 @@
     get: get,
     getMany: getMany,
     render: render,
+    desc: descHtml,                          // 一筆管道的說明（副本、任務名帶連結）
     shardOf: shardOf,
     // 測試與維運用：目前已載入哪幾片
     _loaded: function () { return Object.keys(cache).map(Number); }

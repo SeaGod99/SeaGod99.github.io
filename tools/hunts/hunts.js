@@ -11,9 +11,7 @@ export const BILL_KEY = 'ffxiv_hunts_bills';
 export const SEEN_KEY = 'ffxiv_hunts_seen';
 const MAX_HITS = 12;
 
-const esc = (s) => String(s == null ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const esc = function (s) { return window.SGT_esc(s); };
 
 /** @param o { db: hunts.json, maps: maps.json 的 data, win, base = '../../', openMap({mapId,x,y,title}) } */
 export function mountHunts(host, o) {
@@ -236,8 +234,7 @@ export function mountHunts(host, o) {
     else if (el('[data-clear]')) { setSeen(cur.m, new Set()); paintPoints(); }
     else if ((x = el('[data-step]'))) step(+x.dataset.step);
     else if ((x = el('[data-flag]'))) {
-      const f = x.dataset.flag, bad = () => toast('複製失敗，請手動輸入：' + f, 'err');
-      if (!win.navigator.clipboard) bad(); else win.navigator.clipboard.writeText(f).then(() => toast('已複製：' + f), bad);
+      const f = x.dataset.flag; win.SGT_copy(f).then((ok) => { if (ok) toast('已複製：' + f); });
     } else if ((x = el('[data-add]'))) {
       const b = billOf(db, x.dataset.add), old = picks.find((k) => k.split('-')[0] === String(b.bill.id));
       picks = addPick(picks, b.key); save(); drawHits(); drawPicks();

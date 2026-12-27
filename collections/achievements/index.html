@@ -201,7 +201,7 @@ function reverseList(tr) {
 }
 
 function renderInfer(tr) {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
   var box = document.getElementById('ac-infer');
   var inf = inferList(tr), rev = reverseList(tr);
   if (!inf.length && !rev.length) { box.hidden = true; return; }
@@ -245,7 +245,7 @@ function renderBreakdown(tr) {
     r[2]++; r[4] += a.pts; if (tr.isOwned(a)) { r[1]++; r[3] += a.pts; }
   });
   var rowsK = Object.keys(byKind).map(function (k) { return byKind[k]; }).sort(function (x, y) { return y[2] - x[2]; });
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
   var table = function (head, rows) {
     return '<table><thead><tr><th>' + head + '</th><th>已達成</th><th>完成率</th><th>點數</th></tr></thead><tbody>' +
       rows.map(function (r) {
@@ -424,7 +424,7 @@ T = CollectionTracker.init({
     renderBreakdown(tracker);
   },
   card: function (a) {
-    var esc = CollectionTracker.esc;
+    var esc = function (s) { return window.SGT_esc(s); };
     var iconHtml = a.icon
       ? '<img class="col-icon" src="https://xivapi.com' + esc(a.icon) + '" alt="" loading="lazy" decoding="async"' +
         ' onerror="this.remove();">'
@@ -436,7 +436,7 @@ T = CollectionTracker.init({
       var it = a.item, n = esc(it.n);
       var name = it.p
         ? '<a class="ac-rw-name" href="../../' + esc(it.p) + '?id=' + encodeURIComponent(it.k) + '">' + n + '</a>'
-        : '<span class="ac-rw-name">' + n + '</span>';
+        : '<a class="ac-rw-name" href="../../tools/market/?item=' + it.id + '">' + n + '</a>';
       lines.push('<div class="ac-rw-line">' +
         (it.i ? '<img src="https://xivapi.com' + esc(it.i) + '" alt="" loading="lazy" decoding="async" onerror="this.remove();">' : '') +
         (it.c ? '<span class="ac-rw-kind">' + esc(it.c) + '</span>' : '') + name + '</div>');

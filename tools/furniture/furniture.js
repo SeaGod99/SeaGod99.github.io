@@ -5,19 +5,17 @@
 (function () {
   'use strict';
 
-  var LS = 'ffxiv_furniture_list', PAGE = 120, CDN = 'https://xivapi.com/i/';
+  var LS = 'ffxiv_furniture_list', PAGE = 120;
   var DB = null, byId = null, fishIds = null, list = {}, broken = false;
   var S = { a: '0', s: '', g: '', d: false, m: false, q: '', n: PAGE, id: 0 };
   var prices = {}, priceState = '';
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return n.toLocaleString('en-US'); }
   function toast(t) { if (window.Toast) window.Toast.show(t); }
-  function icon(n) { var s = String(n).padStart(6, '0'); return CDN + s.slice(0, 3) + '000/' + s + '_hr1.png'; }
+  function icon(n) { return window.SGT_icon(n).replace('.png', '_hr1.png'); }
   function isFish(x) { return fishIds.has(x[0]); }
   function flag(x) { return isFish(x) ? x[5] : x[5]; }
 
@@ -57,11 +55,7 @@
   function subName(x) { return x[3] < 0 ? '圖錄沒有' : DB.subs[x[3]]; }
 
   // ── 市價 ───────────────────────────────────────────
-  function low(a) {
-    var best = null;
-    ['nq', 'hq'].forEach(function (q) { var o = a && a[q] && a[q].minListing && a[q].minListing.dc; if (o && (!best || o.price < best)) best = o.price; });
-    return best;
-  }
+  function low(a) { var o = window.Universalis.lowest(a); return o && o.g; }
   async function loadPrices(ids, done) {
     var ask = ids.filter(function (i) { return byId.get(i)[5] & 2 && !(i in prices); });
     priceState = 'busy'; done();
@@ -120,8 +114,7 @@
     if (S.m) p.set('m', '1');
     if (S.q.trim()) p.set('q', S.q.trim());
     if (S.id) p.set('id', S.id);
-    var s = p.toString();
-    history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+    window.SGT_query(p);
   }
   function render() {
     var q = S.q.trim(), base = pool(), mine = S.a === 'list' && !q, l = mine ? base : base.filter(function (x) { return match(x); }), n = listed().length;
@@ -144,7 +137,7 @@
       (desc ? '<p class="ds">' + esc(desc).replace(/\n/g, '<br>') + '</p>' : '') +
       '<h3>怎麼拿</h3><div id="dtS">' + (fish ? '<a href="../fishing/?id=' + x[0] + '">在釣魚頁看釣場與條件</a>' : '<span class="dim">載入中…</span>') + '</div>' +
       '<h3>市價</h3><p class="ds">' + (!can ? '不能買賣' : done ? prices[x[0]] ? '全 DC（陸行鳥）最低 <b>' + num(prices[x[0]]) + ' G</b>' : '全 DC 現在沒人賣' : priceState === 'busy' ? '查價中…' : priceState === 'err' ? '市場資料暫時連不上。<button type="button" class="link" id="dtP">再試一次</button>' : '<button type="button" class="chip" id="dtP">查市價</button>') + '</p>' +
-      '<div class="chips df"><button type="button" class="chip" id="dtA" aria-pressed="' + !!n + '">' + (n ? '✓ 在清單裡（' + n + '）' : '＋ 加到清單') + '</button><a class="chip" href="../market/?item=' + x[0] + '">市場頁' + (x[5] & 4 && !fish ? '（配方與材料）' : '') + '</a></div><nav class="xl" data-xl="item" data-id="' + x[0] + '" data-here="furn" data-name="' + esc(x[1]) + '"></nav>';
+      '<div class="chips df"><button type="button" class="chip" id="dtA" aria-pressed="' + !!n + '">' + (n ? '✓ 在清單裡（' + n + '）' : '＋ 加到清單') + '</button><a class="chip" data-full href="../market/?item=' + x[0] + '">市場頁' + (x[5] & 4 && !fish ? '（配方與材料）' : '') + '</a></div><nav class="xl" data-xl="item" data-id="' + x[0] + '" data-here="furn" data-name="' + esc(x[1]) + '"></nav>';
     if (!fish) window.ItemSources.get(x[0]).then(function (rows) { if (S.id === x[0] && $('dtS')) $('dtS').innerHTML = window.ItemSources.render(rows) || '<span class="dim">本站資料沒有收。多半是過去的季節活動或特殊獎勵。</span>'; });
   }
   function open(id) { S.id = id; priceState = ''; detail(); if (!$('dt').open) $('dt').showModal(); url(); }

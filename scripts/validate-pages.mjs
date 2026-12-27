@@ -78,6 +78,8 @@ function pages() {
     list.unshift({ name: "首頁", path: "/" });
     // 主要內容在網址參數後面的頁，另外多驗那個狀態（不帶參數只看得到清單）
     list.push({ name: "地圖待辦（一張圖）", path: "/tools/zone/?m=18" });
+    list.push({ name: "市場頁（搜尋結果）", path: "/tools/market/?q=%E7%B4%AB%E6%AA%80" }, { name: "市場頁（一件物品）", path: "/tools/market/?item=5376" },
+      ...[["採買與製作", "simple"], ["材料明細", "plan"], ["樹狀圖", "tree"]].map(([n, v]) => ({ name: `市場頁（${n}）`, path: `/tools/market/?view=${v}&craft=35383:1,2556:2,4682:9,44104:1` })));
     list.push({ name: "市場頁（自採路線）", path: "/tools/market/?view=route&craft=35383:1,2556:2,4682:9,44104:1" });   // 採集／打怪／NPC 都有
     list.push({ name: "狩獵目標（一張圖）", path: "/tools/hunts/?m=15" }, { name: "狩獵目標（通緝令）", path: "/tools/hunts/?t=bill" });
     list.push({ name: "FATE 查詢（一張圖）", path: "/tools/fates/?m=4" }, { name: "同外觀查詢（選了一件）", path: "/tools/look-alikes/?id=1675" });

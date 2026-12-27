@@ -209,11 +209,7 @@
   ];
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   var fmt = function (n) { return Math.round(n).toLocaleString(); };
 
   /* ── 四艘存檔 ────────────────────────────────────────────────────────
@@ -426,7 +422,7 @@
       var sel = $('sl-' + slot);
       if (sel) p.set(slot, sel.value);
     });
-    history.replaceState(null, '', '?' + p.toString());
+    window.SGT_query(p);
   }
 
   $('rankIn').addEventListener('input', function () { captureBoat(); saveState(); renderBoats(); render(); });

@@ -2,7 +2,7 @@
   "project": "水神的工具箱 統一資料庫",
   "schemaDoc": "/data/SCHEMA.md",
   "gamePatch": "7.3",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "idConventions": {
     "mapId": "遊戲 Map sheet row id（XIVAPI v2 /sheet/Map 的 row_id），全站統一；2026-06-11 起 maps.json 主鍵即此 id",
     "territoryId": "TerritoryType row id，僅輔助欄位（fishing-spots、gathering.coords.zoneId），顯示/連結一律用 mapId"
@@ -161,7 +161,7 @@
       "source": "teamcraft-shops+xivapi+items",
       "status": "used",
       "count": 48,
-      "updated": "2026-12-26"
+      "updated": "2026-12-27"
     },
     {
       "schema": "dungeons",
@@ -344,7 +344,7 @@
       "name": "物品精簡表（市場頁）",
       "source": "data/items.json（scripts/build-items-market.mjs 精簡）",
       "status": "used",
-      "updated": "2026-11-17",
+      "updated": "2026-12-26",
       "count": 47071
     },
     {
@@ -371,7 +371,7 @@
       "name": "取得管道精簡表（市場頁）",
       "source": "obtainable-methods/gathering/gc-shop/maps（scripts/build-market-sources.mjs 精簡）",
       "status": "used",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "count": 7640
     },
     {
@@ -430,7 +430,7 @@
       "name": "取得方式總表",
       "source": "mixed",
       "status": "used",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "count": 38393
     },
     {
@@ -623,7 +623,7 @@
       "file": "item-source-types.json",
       "desc": "itemId → 取得管道位元遮罩（差分陣列）；市場頁「🎁 取得方式」篩選用。與 item-sources/ 由同一支產生",
       "source": "scripts/build-item-sources.mjs",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "count": 38741
     },
     {
@@ -644,11 +644,19 @@
       "count": 81
     },
     {
+      "name": "物品名片層",
+      "file": "item-brief/_index.json",
+      "desc": "物品 → 名稱、圖示、分類、能不能買賣（依 itemId >> 10 分 48 片）；物品小卡（assets/js/peek.js）點開才載一片",
+      "source": "scripts/build-items-market.mjs",
+      "updated": "2026-12-26",
+      "count": 47071
+    },
+    {
       "name": "取得管道分片層",
       "file": "item-sources/_index.json",
       "desc": "物品 → 取得管道（依 itemId >> 10 分 45 片）；收藏頁、市場頁等按需載入",
       "source": "scripts/build-item-sources.mjs",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "count": 38741
     },
     {
@@ -656,7 +664,7 @@
       "file": "item-uses/_index.json",
       "desc": "物品 → 會用掉它的地方（NPC 兌換成本、任務交付、製作理符、軍需品、部隊工房、收藏品；依 itemId >> 10 分片）；市場頁物品詳情按需載入",
       "source": "scripts/build-item-uses.mjs",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "count": 8460
     },
     {

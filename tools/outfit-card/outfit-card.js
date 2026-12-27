@@ -19,7 +19,7 @@
   var photo = null, view = { x: 0.5, y: 0.5, z: 1 }, hue = null, frame = [0, 0, 1080, 760], icons = {}, raf = 0;
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function toast(t, k) { if (window.Toast) window.Toast.show(t, k); }
 

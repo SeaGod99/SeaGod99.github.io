@@ -367,8 +367,29 @@
     } catch (e) { return null; }
   }
 
+  /* 「這幾件最便宜賣多少」（2026-12-27 收成一份，之前五頁各寫一次）。
+     lowest()：一件的彙總 → { g: 單價, w: 世界 id, hq } ；沒人在賣 → null。預設 NQ／HQ 取便宜的，q 指定 'nq'／'hq' 就只看那一種。
+     fetchLowest()：把 ids 裡 have 還沒有的查回來填進 have（沒人賣的也記 null，才不會一直重查）。連不上回 false、have 不動。 */
+  function lowest(item, q) {
+    return (q ? [q] : ['nq', 'hq']).reduce(function (best, k) {
+      var o = item && item[k] && item[k].minListing && item[k].minListing.dc;
+      return o && (!best || o.price < best.g) ? { g: o.price, w: o.worldId || null, hq: k === 'hq' } : best;
+    }, null);
+  }
+  function fetchLowest(ids, have) {
+    var ask = uniqIds(ids).filter(function (i) { return !(i in have); });
+    if (!ask.length) return Promise.resolve(true);
+    return window.Universalis.fetchAggregated('dc', ask).then(function (r) {
+      if (!r) return false;
+      ask.forEach(function (i) { have[i] = lowest((r.items || {})[i]); });
+      return true;
+    }, function () { return false; });
+  }
+
   window.Universalis = {
     homeWorld: homeWorld,
+    lowest: lowest,
+    fetchLowest: fetchLowest,
     DC: DC,
     WORLDS: WORLDS,
     fetchListings: fetchListings,

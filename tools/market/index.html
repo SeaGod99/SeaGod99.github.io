@@ -27,11 +27,7 @@
     /* header */
 
     /* toolbar */
-    .toolbar {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px 16px; margin-bottom: 16px;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
     .toolbar label { font-size: 0.8rem; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
     select, input[type="text"], input[type="search"], input[type="number"] {
       background: var(--bg-surface); border: 1px solid var(--border); color: var(--text);
@@ -80,23 +76,58 @@
     .search-input-row { position: relative; display: flex; gap: 8px; }
     .search-input-row .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
     #searchInput { flex: 1; min-width: 0; padding-left: 36px; }
-    #searchBtn { white-space: nowrap; }
-    /* 條件已變更、尚未執行搜尋的提示 */
-    #searchBtn.dirty { border-color: var(--gold); background: rgba(200,169,110,0.35); color: var(--gold-light); }
     .lv-input { width: 68px; }
-    /* 搜尋結果：卡片格線（每行 4 筆，點卡看詳情） */
-    .search-results {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
+    #searchInput, #ckInput { width: 100%; font-size: 1rem; min-height: 46px; padding-left: 38px; }
+    /* 篩選收起來：多數人是打名字找東西；已經套用的條件在下面一排標籤裡，收著也看得到 */
+    .filter-fold { margin-top: 8px; }
+    .filter-fold > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 0.86rem; color: var(--text); list-style: none; }
+    .filter-fold > summary::-webkit-details-marker { display: none; }
+    .filter-fold > summary::before { content: '▸'; color: var(--text-muted); }
+    .filter-fold[open] > summary::before { content: '▾'; }
+    .filter-fold > summary span { color: var(--text-muted); font-size: 0.78rem; }
+    .filter-fold .filter-panel { margin-top: 2px; }
+    .cond-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cond-bar:not(:empty) { margin-top: 8px; }
+    .cond { font: inherit; font-size: 0.8rem; min-height: 32px; padding: 3px 12px; border-radius: 20px; cursor: pointer; color: var(--gold-light); background: var(--gold-dim); border: 1px solid rgba(200,169,110,0.45); }
+    .cond:hover { border-color: var(--gold); }
+    .cond.all { color: var(--text-dim); background: none; border-color: var(--border); }
+    .res-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 14px; font-size: 0.84rem; color: var(--text-dim); scroll-margin-top: 60px; }
+    .res-head[hidden], .ck-fail[hidden], .ck-bar[hidden] { display: none; }
+    .res-head b { color: var(--text); }
+    .res-head label { display: inline-flex; align-items: center; gap: 8px; }
+
+    /* 搜尋結果：一列一件，價格直接看得到、可以上下比 */
+    .search-results { margin-top: 10px; }
+    .rr-title { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 4px; }
+    .rr-title h2 { font-size: 0.95rem; color: var(--text); }
+    .rr-cols, .rr { display: grid; grid-template-columns: 40px minmax(0, 1fr) 372px auto; align-items: center; gap: 4px 14px; }
+    .rr-cols { grid-template-columns: 40px minmax(0, 1fr) 124px 124px 96px 84px; gap: 14px; padding: 0 10px 6px; font-size: 0.74rem; color: var(--text-muted); }
+    .rr-cols span:nth-child(n+3) { text-align: right; }
+    .rr { padding: 9px 10px; border-top: 1px solid var(--border); cursor: pointer; }
+    .rr:hover { background: var(--bg-card-hover); }
+    .rr .item-icon { width: 40px; height: 40px; }
+    .rr-nm { font-size: 0.94rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .rr-nm a { font-weight: 500; }
+    .rr:hover .rr-nm a, .rr-nm a:focus-visible { color: var(--gold-light); text-decoration: underline; }
+    .rr-sub { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 0.76rem; color: var(--text-muted); }
+    .rr-ps { display: grid; grid-template-columns: 124px 124px 96px; gap: 0 14px; text-align: right; font-variant-numeric: tabular-nums; }
+    .rr-p i { display: none; font-style: normal; font-size: 0.72rem; color: var(--text-muted); }
+    .rr-p b { display: block; font-size: 0.94rem; color: var(--gold-light); font-weight: 600; }
+    .rr-p.v b { color: var(--text-dim); font-weight: 400; }
+    .rr-p.no b { color: var(--text-muted); font-weight: 400; }
+    .rr-p small { display: block; font-size: 0.72rem; color: var(--text-muted); }
+    .rr-none { grid-column: 1 / -1; font-size: 0.8rem; color: var(--text-muted); }
+    .rr-add { min-width: 84px; white-space: nowrap; }
+    @media (max-width: 860px) {
+      .rr-cols { display: none; }
+      .rr { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 10px 2px; }
+      .rr-ps { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 2px 18px; text-align: left; }
+      .rr-p { display: inline-flex; align-items: baseline; gap: 5px; }
+      .rr-p i { display: inline; }
+      .rr-p b, .rr-p small { display: inline; }
     }
-    @media (max-width: 1100px) { .search-results { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 800px)  { .search-results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 520px)  { .search-results { grid-template-columns: 1fr; } }
-    .search-results:empty { display: none; }
     /* 分頁列 */
-    .search-pager { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 4px 2px; color: var(--text-dim); font-size: 0.82rem; }
+    .search-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 16px 4px 2px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 0.82rem; }
     .page-btn {
       background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-dim);
       border-radius: var(--radius-sm); padding: 5px 11px; font-size: 0.8rem; cursor: pointer;
@@ -107,17 +138,8 @@
     .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .page-gap { color: var(--text-muted); padding: 0 2px; }
     .search-note { grid-column: 1 / -1; padding: 14px 4px; color: var(--text-muted); font-size: 0.85rem; }
-    .result-card {
-      display: flex; align-items: center; gap: 10px; padding: 12px; cursor: pointer;
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      transition: all var(--transition); position: relative;
-    }
-    .result-card:hover, .result-card.kbd { border-color: var(--border-hover); background: var(--bg-card-hover); transform: translateY(-1px); }
     .item-icon { width: 44px; height: 44px; border-radius: 6px; background: var(--bg-surface); flex-shrink: 0; object-fit: contain; }
-    .result-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .result-name { font-size: 0.9rem; font-weight: 500; line-height: 1.3; word-break: break-word; }
-    .result-cat { font-size: 0.72rem; color: var(--text-muted); }
-    .result-craft { font-size: 0.7rem; color: var(--purple); }
+    .result-craft { color: var(--purple); }
 
     /* ── 篩選面板 ────────────────────────────────────────────────────────
        原本一列裡的十個職業 chip、「等級」標籤、兩個輸入框全部 gap:6px 平均排開，
@@ -127,11 +149,11 @@
          群組間  24px  「製作職業」與「製作等級」之間（4 倍差距才讀得出斷點）
          列與列  12px ＋ 一條分隔線
 
-       再把整塊包成一張卡（比照本頁 .toolbar／.craft-tools），讓「這些是篩選條件」
+       再把整塊包成一張卡，讓「這些是篩選條件」
        和下方的結果在視覺上分開。 */
     .filter-panel {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 14px 16px; margin-top: 12px;
+      padding: 14px 16px;
       display: flex; flex-direction: column; gap: 12px;
     }
     .job-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
@@ -164,10 +186,50 @@
 
     /* item detail */
     .item-detail:empty { display: none; }
-    .item-detail:not(:empty) { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
-    .detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-    .detail-head .item-icon { width: 44px; height: 44px; }
-    .detail-title { font-size: 1.15rem; font-weight: 600; }
+    /* 開著物品頁時，搜尋與結果先收起來：要看的東西在最上面，不用捲過整頁結果 */
+    #tab-search.has-detail .search-wrap { display: none; }
+    .d-back { margin-bottom: 14px; }
+    .detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+    .detail-head .item-icon { width: 56px; height: 56px; }
+    .d-id { flex: 1 1 260px; min-width: 0; }
+    .d-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .d-acts .qty-add { margin: 0; }
+    .detail-title { font-size: 1.35rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .d-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .d-tiles.one { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+    .d-tile {
+      display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: baseline; text-align: left; font-family: inherit; cursor: pointer;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; color: var(--text-dim); transition: border-color var(--transition), background var(--transition);
+    }
+    .d-tile:hover { border-color: var(--border-hover); }
+    .d-tile.active { border-color: var(--gold); background: var(--gold-dim); }
+    .d-tiles.one .d-tile { cursor: default; border-color: var(--border); background: var(--bg-card); }
+    .d-q { font-size: 0.86rem; font-weight: 700; }
+    .d-tile.active .d-q { color: var(--gold-light); }
+    .d-price { font-size: 1rem; }
+    .d-price b { font-size: 1.7rem; line-height: 1.2; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+    .d-price b.none { font-size: 1.05rem; color: var(--text-muted); font-weight: 500; }
+    .d-at, .d-more { grid-column: 2; font-size: 0.8rem; }
+    .d-more { color: var(--text-muted); margin-top: 4px; }
+    .d-more span { display: inline-block; margin-right: 1em; }
+    .d-more b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .d-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 8px 0 0; font-size: 0.78rem; color: var(--text-muted); }
+    .d-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; }
+    .d-cols > div { min-width: 0; }
+    .d-sec { margin-top: 22px; }
+    .d-sec > h3 { font-size: 0.98rem; color: var(--text); margin-bottom: 6px; }
+    .d-sec > h3 small { font-size: 0.76rem; font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+    .d-sec table.listings { font-size: 0.86rem; }
+    .d-all { margin-top: 8px; }
+    .d-info { margin-top: 26px; }
+    @media (max-width: 860px) { .d-cols { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 560px) {
+      .d-tiles { gap: 8px; }
+      .d-tile { grid-template-columns: 1fr; padding: 10px 12px; }
+      .d-at, .d-more { grid-column: 1; }
+      .d-price b { font-size: 1.3rem; }
+      .d-sec table.listings th, .d-sec table.listings td { padding: 7px 5px; }
+    }
     .detail-sub { font-size: 0.76rem; color: var(--text-muted); }
     /* 收藏標示（2026-12-14，第八輪 ①）：這件是收藏品時，標題下多一行「你有沒有」。
        缺＝「你還沒有」金色粗體；已有＝綠色 ✓＋整行降對比。兩種文字本身就不同，不只靠顏色。 */
@@ -193,7 +255,6 @@
     table.listings tr:hover td { background: var(--bg-card-hover); }
 
     .section-title { font-size: 0.8rem; color: var(--text-dim); font-weight: 600; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .toggle-row { display: flex; gap: 6px; align-items: center; }
     .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
     .seg button { background: var(--bg-surface); border: none; color: var(--text-dim); padding: 5px 12px; font-size: 0.78rem; cursor: pointer; font-family: inherit; }
     .seg button.active { background: var(--gold-dim); color: var(--gold); }
@@ -202,7 +263,107 @@
     .qty-add input { width: 72px; }
 
     /* craft list */
-    .empty-state { text-align: center; color: var(--text-muted); padding: 48px 16px; font-size: 0.9rem; }
+    .empty-state { text-align: center; color: var(--text-muted); padding: 48px 16px; font-size: 0.9rem; line-height: 1.9; }
+
+    /* 加東西的框 */
+    .ck-add { margin-bottom: 10px; }
+    .ck-add > label { display: block; font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }
+    .ck-combo { position: relative; }
+    .ck-combo .icon { position: absolute; left: 12px; top: 23px; transform: translateY(-50%); color: var(--text-muted); }
+    .ck-sug { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: min(60vh, 460px); overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-hover); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+    .sug-o { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; cursor: pointer; }
+    .sug-o + .sug-o { border-top: 1px solid var(--border); }
+    .sug-o:hover, .sug-o[aria-selected="true"] { background: var(--gold-dim); }
+    .sug-o img { width: 32px; height: 32px; border-radius: 5px; background: var(--bg-surface); flex-shrink: 0; }
+    .sug-n { flex: 1; min-width: 0; font-size: 0.92rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .sug-n small { display: block; font-size: 0.74rem; color: var(--text-muted); }
+    .sug-a { font-size: 0.78rem; color: var(--gold-light); flex-shrink: 0; }
+    .sug-none { padding: 14px; font-size: 0.86rem; color: var(--text-muted); }
+
+    /* 總價列：黏在頂端，捲到哪裡都看得到還要花多少 */
+    .ck-bar { position: sticky; top: 46px; z-index: 20; display: grid; grid-template-columns: auto 1fr minmax(170px, 240px); align-items: center; gap: 2px 24px; background: var(--bg-card); border: 1px solid var(--border-hover); border-radius: var(--radius); padding: 10px 16px; margin-bottom: 18px; }
+    .ck-cost { font-size: 0.86rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .ck-cost b { font-size: 1.45rem; line-height: 1.25; color: var(--gold-light); }
+    .ck-cost b.good, .ck-tail b.good, .mk-sub b.good { color: var(--green); }
+    .ck-k { color: var(--text); }
+    .ck-tax { font-size: 0.74rem; color: var(--text-muted); }
+    .ck-tail { font-size: 0.82rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .ck-prog { grid-column: 3; font-size: 0.8rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .ck-prog .got-bar { margin-top: 4px; }
+    .ck-fail { grid-column: 1 / -1; font-size: 0.82rem; color: var(--yellow); margin-top: 6px; }
+    .ck-fail .btn { margin-left: 8px; }
+    @media (max-width: 720px) {
+      .ck-bar { grid-template-columns: 1fr; padding: 8px 12px; }
+      .ck-prog { grid-column: 1; }
+      .ck-cost b { font-size: 1.25rem; }
+    }
+
+    .ck-head, .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+    .ck-head { justify-content: space-between; }
+    .ck-head h2 { font-size: 1.02rem; }
+    .ck-head h2 span { font-size: 0.82rem; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+    .ck-acts, .st-acts { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+
+    /* 要做的東西：一件一列，數量、品質、刪除都在這裡 */
+    .mk-list { margin-top: 6px; }
+    .mk-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 104px 124px 36px; align-items: center; gap: 4px 14px; padding: 9px 4px; border-top: 1px solid var(--border); }
+    .mk-ic { width: 40px; height: 40px; border-radius: 6px; background: var(--bg-surface); object-fit: contain; flex-shrink: 0; }
+    .mk-main { min-width: 0; flex: 1; }
+    .mk-nm { font-size: 0.94rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .mk-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 0.78rem; color: var(--text-dim); overflow-wrap: anywhere; }
+    .mk-cost { text-align: right; font-size: 0.84rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .mk-cost b { font-size: 0.98rem; color: var(--gold-light); }
+    .mk-hq .hq-seg { margin: 0; }
+    .mk-del { width: 36px; height: 36px; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; font-size: 0.95rem; }
+    .mk-del:hover { color: var(--red); background: var(--red-dim); }
+    .mk-row.done .mk-nm, .mk-row.done .mk-ic { opacity: .55; }
+    .mk-row .stepper button { width: 34px; height: 34px; }
+    .mk-row .stepper button:disabled { opacity: .35; cursor: default; }
+    .mk-row .stepper input { width: 52px; height: 34px; font-size: 0.92rem; }
+    .mk-more { margin-top: 6px; }
+    @media (max-width: 860px) {
+      .mk-row { grid-template-columns: 40px minmax(0, 1fr) auto auto; padding: 12px 0; gap: 8px 10px; }
+      .mk-main { grid-column: 2 / 4; }
+      .mk-del { grid-column: 4; grid-row: 1; justify-self: end; }
+      .mk-qty { grid-column: 1 / 3; grid-row: 2; justify-self: start; }
+      .mk-hq { grid-column: 3; grid-row: 2; }
+      .mk-cost { grid-column: 4; grid-row: 2; }
+    }
+    @media (max-width: 420px) { .mk-hq { grid-column: 1 / 4; grid-row: 3; justify-self: start; } .mk-cost { grid-column: 3 / 5; } }
+    @media (pointer: coarse) { .mk-row .stepper button { width: 44px; height: 44px; } .mk-row .stepper input { height: 44px; } .mk-del { width: 44px; height: 44px; } }
+
+    /* 看法切換 */
+    .ck-tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 24px 0 14px; padding-top: 16px; border-top: 1px solid var(--border-hover); }
+    .ck-tabs .seg button { padding: 9px 16px; font-size: 0.88rem; white-space: nowrap; }
+    .ck-tabs .seg button + button { border-left: 1px solid var(--border); }
+    .ck-opts { display: inline-flex; flex-wrap: wrap; gap: 8px 18px; }
+    .ck-opts .switch { min-height: 36px; }
+    @media (max-width: 560px) {
+      .ck-tabs .seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+      .ck-tabs .seg button { padding: 9px 6px; border: 0; border-bottom: 1px solid var(--border); }
+      .ck-tabs .seg button + button { border-left: 0; }
+    }
+
+    /* 採買與製作：三個步驟 */
+    .st + .st { margin-top: 28px; }
+    .st-head h3 { display: inline-flex; align-items: center; gap: 10px; font-size: 1.05rem; }
+    .st-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold-dim); color: var(--gold-light); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    .st-sub { font-size: 0.82rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .st-acts { margin-left: auto; }
+    .st-list { list-style: none; margin-top: 6px; }
+    .st-item { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+    .st-q { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .st-job { font-size: 0.78rem; color: var(--purple); margin-left: 8px; }
+    .st-mats { gap: 2px 14px; }
+    .st-mats .plan-node { color: var(--text-dim); }
+    .st-sim { flex-shrink: 0; }
+    .plan-badge.final { color: var(--gold-light); background: var(--gold-dim); border-color: rgba(200,169,110,0.4); margin-left: 4px; }
+    .st-item.done .mk-main, .st-item.done .mk-ic, .route-line.done > :not(.tick) { opacity: .5; }
+    .st-item.done .mk-nm .plan-node, .route-line.done .plan-node { text-decoration: line-through; }
+    .got-all.tick { min-width: 34px; min-height: 34px; margin: 0; font-size: 0.85rem; flex-shrink: 0; }
+    .got-all[aria-pressed="true"] { color: var(--green); border-color: var(--green); background: var(--green-dim); }
+    @media (pointer: coarse) { .got-all.tick { min-width: 44px; min-height: 44px; } }
+    @media (max-width: 560px) { .st-item { flex-wrap: wrap; align-items: flex-start; } .st-item .mk-ic { width: 34px; height: 34px; } .st-item .mk-main { flex-basis: 60%; } .st-sim { margin-left: 90px; } .st-acts { margin-left: 0; width: 100%; } }
 
     /* 貼清單匯入。色票一律取自 tokens.css（§3.6） */
     .paste-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 14px; }
@@ -214,12 +375,6 @@
     .paste-inner textarea:focus { border-color: var(--gold); outline: none; }
     .paste-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
     .paste-bad { color: var(--orange); }
-
-    /* craft 子分頁（簡易 / 樹狀）*/
-    .craft-subtabs { margin-bottom: 12px; }
-    #craftSum, #simpleSummary { scroll-margin-top: 64px; } #craftSum:focus { outline: none; }
-    .craft-subtabs button { white-space: nowrap; }
-    @media (max-width: 480px) { .craft-subtabs .seg { display: flex; } .craft-subtabs button { flex: 1; padding: 5px 4px; } }
 
     /* 自採路線（route.js） */
     .rt-tools { display: flex; justify-content: flex-end; margin: 4px 0; }
@@ -257,38 +412,11 @@
     .rt-mid[open] summary::before { content: '▾'; }
     .rt-mid summary:hover { color: var(--text); }
 
-    /* 簡易清單：橫向一層式（成品 ▶ 直接原料） */
-    .simple-row {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px 14px; margin-bottom: 10px;
-    }
-    .sr-prod, .sr-mat {
-      display: flex; align-items: center; gap: 8px; cursor: pointer;
-      border-radius: var(--radius-sm); padding: 7px 11px; transition: all var(--transition);
-    }
-    .sr-prod { background: var(--gold-dim); border: 1px solid rgba(200,169,110,0.5); flex: 0 1 auto; }
-    .sr-prod:hover { border-color: var(--gold); }
-    .sr-mat { background: var(--bg-surface); border: 1px solid var(--border); }
-    .sr-mat:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
-    .sr-arrow { color: var(--text-muted); font-size: 0.9rem; flex: 0 0 auto; }
-    .sr-mats { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; min-width: 0; }
-    .sr-ic { width: 32px; height: 32px; border-radius: 5px; background: var(--bg-card); object-fit: contain; flex-shrink: 0; }
-    /* 籌碼內容加了報價徽章之後會變長，沒有 max-width/min-width:0 就會把整列撐出畫面
-       （430px 實測溢出 101px）。籌碼可以縮、文字可以換行，就是不准撐破頁面。 */
-    .sr-prod, .sr-mat { max-width: 100%; min-width: 0; }
-    .sr-prod > div, .sr-mat > div { min-width: 0; }
-    .sr-nm { font-size: 0.84rem; line-height: 1.3; overflow-wrap: anywhere; }
-    .sr-sub { font-size: 0.72rem; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .sr-price { color: var(--gold-light); font-weight: 600; }
-    /* 「原料合計 1,234,567 G（部分無市價）」是一行摘要文字，不是表格欄位——
-       曾經設 nowrap，在 430px 直接把頁面撐寬 167px。文字一律允許換行。 */
-    .sr-total { font-size: 0.78rem; color: var(--text-dim); padding: 4px 8px; overflow-wrap: anywhere; }
-
-    /* craft 子工具列（水晶 / HQ 選項）*/
-    .craft-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; margin-bottom: 14px; }
     .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-dim); cursor: pointer; user-select: none; }
-    .switch input { display: none; }
+    /* 不用 display:none：那樣鍵盤按不到、螢幕閱讀器也讀不到 */
+    .switch { position: relative; }
+    .switch input { position: absolute; opacity: 0; width: 38px; height: 20px; cursor: pointer; }
+    .switch input:focus-visible + .track { outline: 2px solid var(--gold); outline-offset: 2px; }
     .switch .track { width: 38px; height: 20px; border-radius: 20px; background: var(--bg-surface); border: 1px solid var(--border); position: relative; transition: all var(--transition); flex-shrink: 0; }
     .switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-muted); transition: all var(--transition); }
     .switch input:checked + .track { background: var(--gold-dim); border-color: rgba(200,169,110,0.5); }
@@ -328,21 +456,18 @@
     .node-card.prod { border-color: rgba(74,222,128,0.45); }
     .node-card.mat  { border-color: var(--border); }
     .node-qty { position: absolute; top: -9px; left: -9px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 20px; background: var(--purple); color: #fff; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
-    .node-copy, .node-del { position: absolute; top: 4px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.78rem; padding: 2px; line-height: 1; }
+    .node-copy { position: absolute; top: 4px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.78rem; padding: 2px; line-height: 1; }
     .node-copy { right: 4px; }
     .node-copy:hover { color: var(--gold); }
-    .node-del { right: 22px; font-size: 0.8rem; }
-    .node-del:hover { color: var(--red); }
     .node-card .ic { width: 40px; height: 40px; border-radius: 5px; background: var(--bg-card); object-fit: contain; margin: 4px auto 4px; display: block; }
     .node-card .nm { font-size: 0.78rem; line-height: 1.25; max-height: 2.5em; overflow: hidden; }
     .node-card .pr { font-size: 0.88rem; font-weight: 600; color: var(--gold-light); font-variant-numeric: tabular-nums; margin-top: 3px; }
     .node-card .pr.none { color: var(--text-muted); font-weight: 400; font-size: 0.76rem; }
-    .node-card .hqb { display: inline-block; font-size: 0.6rem; font-weight: 700; color: var(--amber); background: rgba(251,191,36,0.15); border: 1px solid rgba(251,191,36,0.3); border-radius: 3px; padding: 0 3px; margin-right: 3px; vertical-align: 1px; }
+    .hqb { display: inline-block; font-size: 0.6rem; font-weight: 700; color: var(--amber); background: rgba(251,191,36,0.15); border: 1px solid rgba(251,191,36,0.3); border-radius: 3px; padding: 0 3px; margin-right: 3px; vertical-align: 1px; }
     .node-card .wd { font-size: 0.66rem; color: var(--blue); margin-top: 1px; }
     .node-card .pr.done { color: var(--green); font-size: 0.8rem; }
     .node-card.have { opacity: .6; border-color: rgba(74,222,128,0.45); }
     .node-card.have .nm { text-decoration: line-through; }
-    .node-root-controls { display: flex; align-items: center; justify-content: center; margin-top: 6px; }
     /* 每張節點卡都能就地標「我有了」——樹上看到哪一層有，就在哪一層勾 */
     .node-have {
       display: block; width: 100%; margin-top: 6px; padding: 3px 4px;
@@ -390,20 +515,17 @@
     .nav-chip:hover { border-color: var(--gold); color: var(--gold-light); }
     .nav-chip img { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-card); }
 
-    /* summary */
-    .summary-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .summary-totals { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 12px; margin-bottom: 14px; }
-    .summary-totals .stat .value.save { color: var(--green); }
-    .summary-totals .stat .value.bad  { color: var(--red); }
-
     /* 最適採買路線（依伺服器） */
-    .route-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+    .route-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; margin-top: 10px; }
     .route-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
     .route-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
     .route-head .route-sub { font-size: 0.82rem; font-weight: 600; color: var(--gold-light); font-variant-numeric: tabular-nums; }
-    .route-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: 0.78rem; color: var(--text-dim); min-height: 28px; }
+    .route-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 0.86rem; color: var(--text-dim); min-height: 42px; padding: 3px 0; }
+    .route-line + .route-line { border-top: 1px solid var(--border); }
     .route-line .rl-nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .route-line .rl-src { flex: 0 0 100%; font-size: 0.72rem; color: var(--cyan); overflow-wrap: anywhere; padding-bottom: 4px; }
+    .route-line .rl-nm .plan-node { color: var(--text); }
+    .route-line .rl-flag { flex: 0 0 100%; padding-left: 40px; }
+    .route-line .rl-src { flex: 0 0 100%; padding-left: 40px; font-size: 0.76rem; color: var(--cyan); overflow-wrap: anywhere; padding-bottom: 4px; }
     .route-line .rl-sub { font-variant-numeric: tabular-nums; color: var(--text); min-width: 4.5em; text-align: right; }
 
     .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -418,15 +540,11 @@
     .copy-name:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
     .copy-name.done, .node-copy.done { color: var(--green); }
     .copy-name.fail, .node-copy.fail { color: var(--red); }
-    @media (pointer: coarse) { .copy-name { width: 40px; height: 44px; margin: -6px 0; } .route-line { min-height: 44px; } }
-    .route-line.got-done { opacity: .45; }
-    .route-line.got-done span:first-child { text-decoration: line-through; }
+    @media (pointer: coarse) { .copy-name { width: 40px; height: 44px; margin: -6px 0; } .route-line { min-height: 48px; } }
 
-    /* 總採買清單：已收集進度 */
     .got-progress { margin: 2px 0 10px; }
-    .got-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 5px; }
+    .got-line { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 0.84rem; color: var(--text-dim); margin-bottom: 5px; }
     .got-line b { color: var(--green); }
-    .got-line span:last-child { font-variant-numeric: tabular-nums; }
     .got-bar { height: 6px; border-radius: 4px; background: var(--bg-surface); border: 1px solid var(--border); overflow: hidden; }
     .got-bar-fill { height: 100%; background: var(--gold); transition: width .25s; }
     .got-bar-fill.full { background: var(--green); }
@@ -434,9 +552,6 @@
     .got-input { width: 60px; padding: 3px 6px; font-size: 0.8rem; text-align: right; }
     .got-all { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; font-size: 0.72rem; padding: 4px 7px; margin-left: 4px; vertical-align: middle; }
     .got-all:hover { color: var(--green); border-color: var(--green); }
-    table.listings tr.got-done td { opacity: .5; }
-    table.listings tr.got-done td:first-child { text-decoration: line-through; }
-    table.listings tr.got-done td.got-cell { opacity: 1; }
 
     /* 製作計畫：縮排可折疊的樹狀表格。
        層級靠「縮排＋導引線」表達（不是只靠顏色分區），每列都能勾「已有」。
@@ -499,7 +614,7 @@
     .flag-run > .flag, .flag-run > .src-tag { margin: 0; }
     /* 徽章在密集表格裡要 nowrap（避免一枚拆成兩行），但在說明文字裡它是一整句話，
        nowrap 會在 320px 把版面撐破。散文情境一律允許換行。 */
-    .note .flag, .shop-hint .flag, .pf-liq .flag, .bulk-row .flag, .src-row .flag, .sr-sub .flag {
+    .note .flag, .shop-hint .flag, .pf-liq .flag, .bulk-row .flag, .src-row .flag, .mk-sub .flag, .rl-flag .flag {
       white-space: normal;
     }
     .flag.danger { color: var(--red);    background: var(--red-dim);    border-color: rgba(248,113,113,0.35); }
@@ -508,8 +623,6 @@
     /* 節點卡很窄，徽章要能換行且不撐寬卡片 */
     .node-flags { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 4px; }
     .node-flags .flag { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-    /* 「這個範圍查無在架」≠「不可交易」——後者要去採集，前者只要換範圍或等一下 */
-    .sr-na { color: var(--yellow); }
 
     /* ── 單品面板的折疊區塊 ──────────────────────────────────────────────
        原本走勢／試算／自訂價／利潤／取得管道／在架明細／上下游配方全部攤開，
@@ -615,11 +728,6 @@
        本頁的 a 全域是 inherit 無底線，這區的連結要看得出是連結；一行接一行，用真實 padding 撐高（CLAUDE.md） */
     a.use-link { color: var(--blue); display: inline-block; padding: 3px 0; }
     a.use-link:hover { color: var(--gold-light); text-decoration: underline; }
-    .use-btn {
-      font: inherit; font-size: 0.76rem; color: var(--blue); background: none; cursor: pointer;
-      border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px 8px;
-    }
-    .use-btn:hover { border-color: var(--gold); color: var(--gold-light); }
     .use-sub { color: var(--text-muted); font-size: 0.72rem; }
     /* 兌換：地點每組講一次，組內多欄格（寬螢幕多欄、手機一欄） */
     .use-where { font-size: 0.78rem; color: var(--text-dim); margin: 8px 0 4px; }
@@ -656,7 +764,7 @@
     .use-col { font-size: 0.68rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
     .use-col.have { color: var(--green); border-color: var(--green-dim); }
     .use-more { margin-top: 6px; }
-    @media (pointer: coarse) { a.use-link { padding: 10px 0; } .use-btn, a.use-gap-chip, .use-gap-more > summary { min-height: 44px; } }
+    @media (pointer: coarse) { a.use-link { padding: 10px 0; } a.use-gap-chip, .use-gap-more > summary { min-height: 44px; } }
 
     /* 逐物品的 HQ/NQ 覆寫（節點卡與簡易列共用）。三顆鈕擠在 156px 的卡片上，
        字級與內距都得比一般 .seg 再小一號，但 pointer:coarse 下仍拉到 44px。 */
@@ -698,8 +806,21 @@
     .shop-scroll table.listings { min-width: 660px; }
     .shop-scroll table.listings > * > tr > :first-child { min-width: 260px; }
     .shop-use { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+    /* 材料明細在手機改成一項一塊：六欄硬塞要左右捲，看不到「已有」與「小計」同時在畫面上 */
+    @media (max-width: 720px) {
+      .shop-scroll table.plan-table { min-width: 0; display: block; }
+      .plan-table thead { display: none; }
+      .plan-table tbody, .plan-table tfoot { display: block; }
+      .plan-table .plan-row { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding: 8px 0; }
+      .plan-table .plan-mid { background: var(--green-dim); }
+      table.plan-table tr.plan-row td, table.plan-table tr.plan-mid:hover td { border: 0; padding: 4px 8px; text-align: left; background: none; flex: 1 0 auto; min-width: 74px; }
+      table.plan-table tr.plan-row td.plan-c { flex: 0 0 100%; min-width: 0; }
+      .plan-table .plan-row td[data-l]::before { content: attr(data-l); display: block; font-size: 0.7rem; color: var(--text-muted); }
+      .plan-table .plan-total { display: flex; justify-content: space-between; }
+    }
+    .nav-chip { font-family: inherit; color: inherit; }
 
-    .craft-actions, .list-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .list-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
     /* ── 我的清單：每份清單一張可展開的卡 ───────────────────────────────
        原本是三行文字＋三顆鈕的死板列，內容只能截成「A×1、B×1、C×1 …」一行，
@@ -753,15 +874,10 @@
       .tab { padding: 9px 9px; font-size: 0.82rem; }
     }
 
-    /* 極窄螢幕（320px）不得水平溢出。以前 .sr-total 的 nowrap 與分頁列的長文字
+    /* 極窄螢幕（320px）不得水平溢出。以前筆數那一段的 nowrap 與分頁列的長文字
        會把 body 撐寬——頁面本身橫捲是最傷的破版，寬表格請各自用 .shop-scroll 橫捲。 */
     @media (max-width: 420px) {
-      .simple-row { gap: 8px; }
-      .sr-mats { flex-basis: 100%; }
-      .sr-prod, .sr-mat { max-width: 100%; }
-      .sr-nm, .sr-sub { overflow-wrap: anywhere; }
       .search-pager { font-size: 0.78rem; }
-      .search-pager > span:first-child { flex: 1 1 100%; }
       .page-btn { padding: 5px 9px; }
       .plan-bar, .plan-bulk { max-width: 100%; }
       .plan-legend { margin-left: 0; }
@@ -800,11 +916,12 @@
     <section class="tab-panel active" id="tab-search">
       <div class="search-wrap">
         <div class="search-input-row">
-          <span class="icon">🔍</span>
-          <input type="search" id="searchInput" placeholder="輸入物品名稱（繁中），或只設條件直接搜尋…" autocomplete="off" aria-label="物品名稱關鍵字">
-          <button class="btn primary" id="searchBtn" type="button">🔍 搜尋</button>
+          <span class="icon" aria-hidden="true">🔍</span>
+          <input type="search" id="searchInput" placeholder="物品名稱，例如：紫檀木" autocomplete="off" enterkeyhint="search" aria-label="物品名稱">
         </div>
-        <div class="filter-panel">
+        <details class="filter-fold" id="filterFold">
+          <summary>篩選 <span id="filterN">職業、等級、分類、取得方式</span></summary>
+          <div class="filter-panel">
           <div class="job-filter" id="craftRow">
             <span class="jf-group">
               <span class="jf-label">🔨 製作職業</span>
@@ -848,19 +965,25 @@
               <select id="srcSel" aria-label="取得方式"><option value="">不限</option></select>
             </span>
             <span class="jf-group">
-              <label class="switch"><input type="checkbox" id="onlyMarket"><span class="track"></span>只顯示可上市場板</label>
-            </span>
-            <span class="jf-group jf-end">
-              <span class="jf-label">排序</span>
-              <select id="sortSel" aria-label="結果排序">
-                <option value="craftDesc" selected>製作等級 高→低</option>
-                <option value="craftAsc">製作等級 低→高</option>
-                <option value="equipDesc">裝備等級 高→低</option>
-                <option value="equipAsc">裝備等級 低→高</option>
-              </select>
+              <label class="switch"><input type="checkbox" id="onlyMarket"><span class="track"></span>只看能買賣的</label>
             </span>
           </div>
+          </div>
+        </details>
+        <div class="cond-bar" id="condBar"></div>
+        <div class="res-head" id="resHead" hidden>
+          <span id="resCount" role="status"></span>
+          <label>排序
+            <select id="sortSel">
+              <option value="auto" selected>自動</option>
+              <option value="craftDesc">製作等級 高→低</option>
+              <option value="craftAsc">製作等級 低→高</option>
+              <option value="equipDesc">裝備等級 高→低</option>
+              <option value="equipAsc">裝備等級 低→高</option>
+            </select>
+          </label>
         </div>
+        <div class="ck-fail" id="priceFail" role="alert" hidden>⚠ 連不上 Universalis，查不到價格。<button type="button" class="btn">↻ 重試</button></div>
         <div class="search-results" id="searchResults"></div>
       </div>
       <div class="item-detail" id="itemDetail"></div>
@@ -868,10 +991,20 @@
 
     <!-- 製作清單 -->
     <section class="tab-panel" id="tab-craft">
+      <div class="ck-add">
+        <label for="ckInput">要做什麼？</label>
+        <div class="ck-combo">
+          <span class="icon" aria-hidden="true">🔍</span>
+          <input type="text" id="ckInput" placeholder="輸入物品名稱，按 Enter 加進清單" autocomplete="off" enterkeyhint="done"
+            role="combobox" aria-expanded="false" aria-controls="ckSug" aria-autocomplete="list">
+          <div class="ck-sug" id="ckSug" role="listbox" aria-label="符合的物品" hidden></div>
+        </div>
+        <div class="vh" id="ckLive" role="status"></div>
+      </div>
       <!-- 貼一份清單：把別處（配裝網站、攻略、朋友給的名單）的物品名整段貼進來。
            走站內的四語查名（assets/js/item-names.js），不依賴任何外站 API。 -->
       <details class="paste-box" id="pasteBox">
-        <summary>📋 貼一份物品清單（一行一件，支援繁中／英／日／簡中名）</summary>
+        <summary>📋 一次加很多件：貼一份物品清單（一行一件，支援繁中／英／日／簡中名）</summary>
         <div class="paste-inner">
           <textarea id="pasteText" rows="6" spellcheck="false"
             placeholder="一行一件，可在名稱後面加空白與數量，例如：&#10;紫水晶 3&#10;Chondrite Ingot 2&#10;オリハルコン合金"></textarea>

@@ -18,9 +18,7 @@
   var S = { st: 'now', k: '', s: '', q: '', n: PAGE };
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function warn(t) { if (window.Toast) window.Toast.show(t); }
   function readList(key) { try { var a = JSON.parse(localStorage.getItem(key)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -187,8 +185,7 @@
     if (S.k) p.set('k', S.k);
     if (S.s) p.set('s', S.s);
     if (S.q.trim()) p.set('q', S.q.trim());
-    var qs = p.toString();
-    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    window.SGT_query(p);
   }
   function readAll() {
     readMine();

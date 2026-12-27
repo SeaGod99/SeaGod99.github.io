@@ -460,8 +460,7 @@ function syncURL() {
        另一張圖的鏈，而畫面上看不出來哪裡錯了。 */
     const chainPrev = document.getElementById('chain-prev');
     if (chainPrev && chainPrev.value && chainZone === curZone) p.set('prev', chainPrev.value);
-    const q = p.toString();
-    history.replaceState(null, '', q ? '?' + q : location.pathname);
+    window.SGT_query(p);
   } catch (e) { /* 無痕視窗等寫不了網址：不影響查詢本身 */ }
 }
 

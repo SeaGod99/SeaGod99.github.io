@@ -94,7 +94,7 @@
 
 <script>
 (function () {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
 
   // 本庫的 patch 只到資料片下界（"2.0"、"3.0"…），故用固定對照表而非引擎的 kind:'patch' 區間
   // 資料片名＝台服官方（assets/js/official-terms.js；篩選值仍是 '2.0'…，舊分享連結不受影響）

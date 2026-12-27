@@ -28,6 +28,9 @@ import { loadShopKeepers } from "./shop-keepers.mjs";
 /** UseCurrencyType 16 的代號 → [道具 id, 名字裡一定要有的字]：對不上名字就中止，免得哪一版把代號換掉 */
 const SCRIPS = { 1: [28, "詩學神典石"], 2: [33913, "巧手紫票"], 4: [33914, "大地紫票"], 6: [41784, "巧手橙票"], 7: [41785, "大地橙票"] };
 
+/** 票據店裡停用的格子，遊戲用「1 瓶治療劑（4551）換 999 張票」填著占位（29 格），不是真的能換 */
+const SCRIP_IDS = new Set(Object.values(SCRIPS).map(([id]) => id));
+
 /**
  * @param raw   Teamcraft shops.json
  * @param names Map(itemId → 台服名)，只用來核對代號沒有接錯
@@ -69,6 +72,7 @@ export async function correctShops(raw, { offline = false, names }) {
         return n ? { id, amount: n } : null;
       }).filter(Boolean);
       if (!ok) { unknown++; continue; }
+      if (gives.length === 1 && gives[0].id === 4551 && cost.length === 1 && cost[0].amount === 999 && SCRIP_IDS.has(cost[0].id)) continue;      // 停用的格子
       list.push({ currencies: cost, items: gives });
     }
     trades.set(r.id, list);

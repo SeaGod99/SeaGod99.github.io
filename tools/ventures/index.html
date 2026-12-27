@@ -260,8 +260,7 @@
     if (lv !== 100) q.set('lv', lv);
     if (statVal) q.set('s', statVal);
     if (scope !== 'dc') q.set('scope', scope);
-    var s = q.toString();
-    history.replaceState(null, '', s ? '?' + s : location.pathname);
+    window.SGT_query(q);
   }
   function onCat() {
     cat = Number(document.getElementById('catSel').value);

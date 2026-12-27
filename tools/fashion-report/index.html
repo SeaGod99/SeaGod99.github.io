@@ -180,7 +180,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       新主題揭曉，中間沒有空窗；所謂過渡期是本站資料落後造成的，兩者不能混講。
    ══════════════════════════════════════════════════════════════ */
 const $app = document.getElementById('app');
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = function (s) { return window.SGT_esc(s); };
 const gil = n => Number(n).toLocaleString('en-US');
 const ICON = p => p ? `https://xivapi.com/i/${String(p).replace(/^\/i\//, '')}` : null;
 
@@ -261,16 +261,7 @@ const EXT_LINKS = [
 
 /* ── 小元件 ─────────────────────────────────────────────────── */
 function copyText(t) {
-  const done = () => { const el = document.getElementById('toast'); el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1200); };
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done).catch(() => fallbackCopy(t, done));
-  else fallbackCopy(t, done);
-}
-function fallbackCopy(t, done) {
-  const ta = document.createElement('textarea');
-  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); done(); } catch {}
-  ta.remove();
+  window.SGT_copy(t).then((ok) => { if (!ok) return; const el = document.getElementById('toast'); el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1200); });
 }
 
 /** 地圖彈窗走全站共用元件；maps.json 有 145KB，第一次點才載。 */
@@ -462,7 +453,7 @@ function itemRow(i) {
         <span class="chip">Lv${i.equipLevel ?? '?'}・裝等 ${i.ilvl ?? '?'}</span>
         <span class="chip">${esc(i.jobLabel ?? '全職業')}</span>
         <span class="chip ${i.dyeCount ? '' : 'gate'}">${i.dyeCount ? '可染色' : '不可染色'}</span>
-        ${i.marketable ? `<a class="chip mk" href="../market/#item=${i.id}" target="_blank" rel="noopener">市場板查價 ↗</a>` : ''}
+        ${i.marketable ? `<a class="chip mk" href="../market/#item=${i.id}">市場板查價</a>` : ''}
         ${i.access === 'none' ? '' : gateChip(i.gate)}
         ${whereBtn(i.vendor)}
         <span class="chip">${esc(i.patch ?? '')}</span>

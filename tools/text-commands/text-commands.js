@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
 
   var DB = null, HAY = [], EMOTE = -1, open = {}, state = { q: '', c: '', id: 0 };
@@ -80,19 +80,16 @@
     if (state.q) p.set('q', state.q);
     if (state.c !== '') p.set('c', state.c);
     if (state.id) p.set('id', state.id);
-    var s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+    window.SGT_query(p);
   }
 
   /* ── 複製 ───────────────────────────────── */
-  function copied(btn, ok) {
-    if (!ok) { if (window.Toast) window.Toast.show('瀏覽器不讓網頁複製，請自己選取：' + btn.dataset.copy); return; }
-    btn.textContent = '✓ 已複製'; btn.classList.add('ok');
-    clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = '複製'; btn.classList.remove('ok'); }, 1400);
-  }
   function copy(btn) {
-    var t = btn.dataset.copy;
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { copied(btn, true); }, function () { copied(btn, false); });
-    else copied(btn, false);
+    window.SGT_copy(btn.dataset.copy).then(function (ok) {
+      if (!ok) return;
+      btn.textContent = '✓ 已複製'; btn.classList.add('ok');
+      clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = '複製'; btn.classList.remove('ok'); }, 1400);
+    });
   }
 
   $('out').addEventListener('click', function (e) {

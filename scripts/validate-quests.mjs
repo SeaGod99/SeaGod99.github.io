@@ -17,7 +17,7 @@ import { isTw } from "./lib/tw-text.mjs";
 import { isOddOfficial } from "./lib/official-odd-names.mjs";
 
 let JSDOM, VirtualConsole;
-try { ({ JSDOM, VirtualConsole } = await import("jsdom")); }
+try { ({ JSDOM, VirtualConsole } = await import("./lib/jsdom.mjs")); }
 catch { console.error("需要 jsdom：npm i jsdom --no-save"); process.exit(2); }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");

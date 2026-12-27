@@ -34,11 +34,7 @@
     } catch (e) { /* 無痕視窗等寫不進去：只是記不住，不影響顯示 */ }
   }
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
 
   // 目前頁面的站內路徑，正規化成 system-unlocks.json 的 tool 欄位格式（/tools/xxx/）
   function here() {

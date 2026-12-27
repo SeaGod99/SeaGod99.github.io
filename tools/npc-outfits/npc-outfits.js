@@ -9,7 +9,7 @@
   var prices = {}, priceState = '';           // '' 沒查、load、ok、err
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function pv(p) { var m = /^(\d+)\.(\d+)/.exec(p || ''); return m ? +(m[1] + '.' + (m[2] + '0').slice(0, 2)) : 0; }
@@ -66,7 +66,7 @@
   function swatch(id) { var s = DB.stains[id]; return '<span class="dy"><i style="background:#' + s[1] + '"></i>' + esc(s[0]) + '</span>'; }
   function priceOf(p) {
     var x = p.kind === 0 && LD.byId[p.rep], r = null;
-    if (x) x.look.forEach(function (y) { var g = prices[y.id]; if (g && (!r || g < r.g)) r = { g: g, x: y }; });
+    if (x) x.look.forEach(function (y) { var p = prices[y.id]; if (p && (!r || p.g < r.g)) r = { g: p.g, x: y }; });
     return r;
   }
   function pieceHtml(p) {
@@ -169,13 +169,9 @@
     n.fits.forEach(function (f) { f.p.forEach(function (p) { var x = p.kind === 0 && LD.byId[p.rep]; if (x) x.look.forEach(function (y) { if (y.mk && !(y.id in prices)) ids[y.id] = 1; }); }); });
     ids = Object.keys(ids).map(Number);
     priceState = 'load'; render();
-    (ids.length ? Universalis.fetchAggregated('dc', ids) : Promise.resolve({ items: {} })).then(function (r) {
+    Universalis.fetchLowest(ids, prices).then(function (ok) {
       if (byName[S.n] !== n) return;
-      if (r) ids.forEach(function (id) {
-        var a = (r.items || {})[id] || {};
-        prices[id] = ['nq', 'hq'].reduce(function (m, k) { var o = a[k] && a[k].minListing && a[k].minListing.dc; return o && (!m || o.price < m) ? o.price : m; }, 0);
-      });
-      priceState = r ? 'ok' : 'err'; render();
+      priceState = ok ? 'ok' : 'err'; render();
     });
   }
   $('out').addEventListener('click', function (e) {

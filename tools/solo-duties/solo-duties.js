@@ -12,7 +12,7 @@
   var open = {};                                                        // 展開了隊友的副本
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
   var LV = window.MyJobs.follow({ input: $('lvIn'), box: $('jobBox'), own: LS_LV, change: function (lv) { S.lv = lv; if (DB) render(); } });
   function npc(r) { return r[7] & 1; }
   /** 主線的位置：接任務前就要打過的排在它前面，之後才要打完的排在它後面 */
@@ -85,8 +85,7 @@
     if (S.all) p.set('s', 'all');
     if (S.f) p.set('f', S.f);
     if (S.old && !S.all) p.set('old', '1');
-    var qs = p.toString();
-    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    window.SGT_query(p);
   }
 
   document.querySelector('.bar').addEventListener('click', function (e) {

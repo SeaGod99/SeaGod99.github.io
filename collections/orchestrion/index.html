@@ -141,7 +141,7 @@
     ],
     onCardClick: function (r, ev) { return !!ev.target.closest('.ct-market'); },
     card: function (r) {
-      var esc = CollectionTracker.esc;
+      var esc = function (s) { return window.SGT_esc(s); };
       var srcs = r.sources || [];
       var sourceTags = srcs.length
         ? Array.from(new Set(srcs.map(function (s) { return s.type; }))).slice(0, 2)
@@ -161,7 +161,7 @@
         '<div class="oc-meta">No.' + esc(r.number) + (r.patch ? ' · ' + esc(r.patch) : '') + '</div>' +
         '<div class="col-tags">' + gcatTag + catTag + sourceTags + '</div>' +
         '<div class="col-detail">' + lines.join('') + '</div>' +
-        (r.itemId ? '<a class="ct-market" href="../../tools/market/#item=' + esc(r.itemId) + '" title="到市場查價工具查此物品行情">💰 市場行情</a>' : '');
+        CollectionTracker.itemLink(r.itemId);
     }
   });
 })();

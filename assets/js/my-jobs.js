@@ -113,7 +113,7 @@
       '.mj a{color:var(--gold)}@media (pointer:coarse){.mj{min-height:44px}.mj button{min-height:44px;border-radius:22px;padding:0 16px}.mj a{display:inline-flex;align-items:center;min-height:44px}}';
     document.head.appendChild(st);
   }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
   function toast(t, bad) { if (window.Toast) window.Toast.show(t, bad ? 'err' : undefined); }
 
   var notes = [];

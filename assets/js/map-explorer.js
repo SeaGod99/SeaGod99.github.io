@@ -119,9 +119,7 @@ function injectStyle() {
   document.head.appendChild(style);
 }
 
-const esc = (s) => String(s == null ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const esc = function (s) { return window.SGT_esc(s); };
 
 /* 遊戲座標 → 底圖百分比（FFXIV 標準式；夾在 0..100 免得離群點跑出圖外） */
 const coordPct = (c, sizeFactor) =>

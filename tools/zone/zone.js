@@ -13,9 +13,7 @@ import { getWeatherAt, getWeatherTable, WEATHER_INFO, WEATHER_PERIOD, periodStar
 export const PREF_KEY = 'ffxiv_zone_prefs';
 const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
 
-const esc = (s) => String(s == null ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const esc = function (s) { return window.SGT_esc(s); };
 const wxName = (k) => (WEATHER_INFO[k] ? WEATHER_INFO[k].name : k);
 
 export function fmtWait(secs) {
@@ -368,10 +366,7 @@ export function mountZone(host, o) {
     else if ((x = el('.z-pin'))) flash(x.dataset.pin);
     else if ((x = el('[data-step]'))) step(+x.dataset.step);
     else if ((x = el('.z-coord'))) {
-      const f = x.dataset.flag, T = win.Toast;
-      const bad = () => T && T.show('複製失敗，請手動輸入：' + f, 'err');
-      if (!win.navigator.clipboard) bad();
-      else win.navigator.clipboard.writeText(f).then(() => T && T.show('已複製：' + f), bad);
+      const f = x.dataset.flag, T = win.Toast; win.SGT_copy(f).then((ok) => { if (ok && T) T.show('已複製：' + f); });
     } else if ((x = el('[data-m],[data-back]')) && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.button) {
       e.preventDefault();
       go(x.dataset.m ? +x.dataset.m : null);

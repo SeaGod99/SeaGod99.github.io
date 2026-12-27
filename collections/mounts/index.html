@@ -95,7 +95,7 @@ CollectionTracker.init({
   // 點「💰 市場行情」連結不切換擁有狀態（讓 <a> 正常導覽到市場查價工具）
   onCardClick: function (m, ev) { return !!ev.target.closest('.ct-market'); },
   card: function (m) {
-    var esc = CollectionTracker.esc;
+    var esc = function (s) { return window.SGT_esc(s); };
     var ICON_BASE = '../../assets/mounts/';
     var iconHtml = m.icon
       ? '<img class="col-icon" src="' + ICON_BASE + esc(m.icon.split('/').pop()) + '" alt="" loading="lazy">'
@@ -120,7 +120,7 @@ CollectionTracker.init({
       '<div class="col-tags">' + sourceTags + '</div>' +
       '<div class="col-detail">' + detailText + CollectionTracker.sourceConditions(sources) +
         CollectionTracker.sourceWheres(sources) + '</div>' +
-      (m.itemId ? '<a class="ct-market" href="../../tools/market/#item=' + esc(m.itemId) + '" title="到市場查價工具查此物品行情">💰 市場行情</a>' : '');
+      CollectionTracker.itemLink(m.itemId);
   }
 });
 </script>

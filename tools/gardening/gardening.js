@@ -80,11 +80,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   }
 
   // ── 小工具 ────────────────────────────────────────────────────────────
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function icon(path, cls) {
     if (!path) return '<span class="ico ' + (cls || '') + '" aria-hidden="true"></span>';
     return '<img class="ico ' + (cls || '') + '" src="' + ICON_BASE + esc(String(path).replace(/^\/i\//, '')) +

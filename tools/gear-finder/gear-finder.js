@@ -5,7 +5,7 @@
 // 只列數值和差多少，不說哪件比較好。
 (function () {
   'use strict';
-  var JOBS = [['坦克', 'PLD,WAR,DRK,GNB'], ['治療', 'WHM,SCH,AST,SGE'], ['近戰', 'MNK,DRG,NIN,SAM,RPR,VPR'], ['遠程', 'BRD,MCH,DNC'], ['法系', 'BLM,SMN,RDM,PCT,BLU'], ['製作', 'CRP,BSM,ARM,GSM,LTW,WVR,ALC,CUL'], ['採集', 'MIN,BTN,FSH']];
+  var OT = window.OfficialTerms, ALLJOBS = function () { return [].concat.apply([], OT.jobGroups.map(function (g) { return g[1]; })); };
   var SLOTS = ['主手', '副手', '頭部', '身體', '手部', '腿部', '腳部', '耳飾', '項鍊', '手鐲', '戒指'];
   // 數值的顯示順序：武器與防禦 → 主屬性 → 副屬性 → 製作採集；沒列到的接在後面
   var ORDER = [12, 13, 14, 17, 18, 21, 24, 1, 2, 4, 5, 3, 27, 44, 22, 45, 46, 19, 6, 70, 71, 11, 72, 73, 10], ASK = ORDER.slice(7), PAGE = 60, MAX = 6, DELAY = 14;
@@ -14,7 +14,7 @@
   var MJ = window.MyJobs;      // 別頁記錄的職業等級
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function img(x, s) { return '<img src="' + window.LookData.iconUrl(x.icon) + '" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
@@ -97,7 +97,7 @@
   }
   /** 別頁記錄的等級：選了職業就能一鍵只看穿得上的；還沒選就給最近用的那個 */
   function mine() {
-    var el = $('mine'), all = JOBS.map(function (x) { return x[1]; }).join().split(','), a = S.j || MJ && MJ.last(all), lv = a && MJ ? MJ.level(a) : 0, n = lv && esc(MJ.name(a));
+    var el = $('mine'), all = ALLJOBS(), a = S.j || MJ && MJ.last(all), lv = a && MJ ? MJ.level(a) : 0, n = lv && esc(MJ.name(a));
     if (!MJ) return; MJ.style(); el.className = 'mj'; el.hidden = !lv; el.dataset.a = a; if (!lv) return;
     el.innerHTML = !S.j ? '<button type="button">看我的' + n + ' Lv' + lv + ' 穿得上的</button>' : S.lv[1] === String(lv) ? '<span>' + n + ' Lv' + lv + ' 是你記錄的等級</span>'
       : '<span>你記錄的' + n + '是 Lv' + lv + '</span><button type="button">只看穿得上的</button>';
@@ -124,7 +124,7 @@
   }
   function read() {
     var p = new URLSearchParams(location.search), g = function (k) { return p.get(k) || ''; }, r = function (k) { var m = /^(\d*)-(\d*)$/.exec(g(k)); return m ? [m[1], m[2]] : ['', '']; };
-    S.j = JOBS.some(function (x) { return x[1].split(',').indexOf(g('j')) >= 0; }) ? g('j') : ''; S.s = SLOTS.indexOf(g('s')) >= 0 ? g('s') : ''; S.q = g('q'); S.lv = r('lv'); S.il = r('il');
+    S.j = OT.isJob(g('j')) ? g('j') : ''; S.s = SLOTS.indexOf(g('s')) >= 0 ? g('s') : ''; S.q = g('q'); S.lv = r('lv'); S.il = r('il');
     S.st = g('st').split(',').map(Number).filter(function (x, i, a) { return ASK.indexOf(x) >= 0 && a.indexOf(x) === i; }); S.src = TYPES && TYPES.indexOf(g('src')) >= 0 ? g('src') : ''; S.o = /^(il|lv)$/.test(g('o')) || ASK.indexOf(+g('o')) >= 0 ? g('o') : ''; S.nq = g('nq') === '1';
     S.c = g('c').split(',').map(Number).filter(function (x, i, a) { return BY[x] && a.indexOf(x) === i; }).slice(0, MAX); S.view = g('view') === 'cmp' ? 'cmp' : '';
   }
@@ -162,7 +162,7 @@
     var d = e.target.closest('[data-del]'), b = e.target.closest('[data-base]'), id;
     // 從別頁帶一件過來時：條件先設成跟它同一格、品級上下 20，不然要從兩萬多件裡面找
     if (e.target.closest('#near')) {
-      var x = BY[S.c[0]], jobs = JOBS.map(function (g) { return g[1]; }).join().split(',');
+      var x = BY[S.c[0]], jobs = ALLJOBS();
       S.s = x.slot; S.il = [String(Math.max(1, x.il - 20)), String(x.il + 20)]; S.lv = ['', '']; S.q = S.src = S.o = ''; S.st = []; S.view = '';
       if (x.cls.jobs.indexOf(S.j) < 0) S.j = jobs.filter(function (j) { return x.cls.jobs.indexOf(j) >= 0; })[0] || '';
       render(); $('job').focus({ preventScroll: true }); window.scrollTo(0, 0); return;
@@ -175,7 +175,7 @@
   function get(f) { return fetch('../../data/' + f).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
   Promise.all([get('look-alikes.json'), get('gear-stats.json'), get('item-source-types.json').catch(function () { return null; }), window.CrossLinks && window.CrossLinks.get('item')]).then(function (d) {
     setup(d[0], d[1]);
-    $('job').innerHTML = '<option value="">全部</option>' + JOBS.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].split(',').map(function (c) { return '<option value="' + c + '">' + esc(window.OfficialTerms.jobName(c)) + '</option>'; }).join('') + '</optgroup>'; }).join('');
+    $('job').innerHTML = OT.jobOptions('全部');
     if (d[2]) {
       TYPES = d[2].types; for (var i = 0, id = 0; i < d[2].d.length; i += 2) { id += d[2].d[i]; SRC[id] = d[2].d[i + 1]; }
       var n = TYPES.map(function (t, k) { return ALL.filter(function (x) { return SRC[x.id] & (1 << k); }).length; });

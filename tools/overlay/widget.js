@@ -30,7 +30,7 @@ export function cleanCfg(raw) {
 
 export const kindOf = (it) => it.key.slice(0, it.key.indexOf(':'));
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = function (s) { return window.SGT_esc(s); };
 const p2 = (n) => String(n).padStart(2, '0');
 
 /** 秒 → 「3:07」「2 小時 13 分」「1 天 4 小時」。短的用分:秒，一眼看得完 */

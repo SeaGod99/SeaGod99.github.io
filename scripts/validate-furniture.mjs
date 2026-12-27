@@ -5,7 +5,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-furniture.mjs
 
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,7 +39,7 @@ async function open(qs = "", ls = {}, market = async (s, ids) => ({ items: Objec
   w.fetch = async () => ({ ok: true, json: async () => J("furniture.json") });
   w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); };
-  w.asked = []; w.Universalis = { fetchAggregated: async (s, ids) => { w.asked.push(ids); return market(s, ids); } };
+  w.asked = []; w.eval(R("assets/js/universalis.js")); Object.assign(w.Universalis, { fetchAggregated: async (s, ids) => { w.asked.push(ids); return market(s, ids); } });
   w.ItemSources = { get: async (i) => [{ d: "來源" + i }], render: (r) => r.map((x) => x.d).join("") };
   w.Toast = { msgs: [], show(m) { this.msgs.push(m); } }; w.confirm = () => true;
   w.eval(R("tools/furniture/furniture.js"));

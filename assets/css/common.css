@@ -642,6 +642,7 @@ a { color: inherit; text-decoration: none; }
   padding: 1px 9px;
   transition: var(--transition);
 }
+.ct-quest { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; display: inline-block; min-height: 24px; }
 .ct-market:hover {
   background: color-mix(in srgb, var(--gold) 22%, transparent);
   color: var(--gold-light);

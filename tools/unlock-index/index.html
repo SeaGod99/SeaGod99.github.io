@@ -54,6 +54,8 @@
     /* 主線任務 → 主線進度頁（單向；主線頁不反向列解鎖，見 tools/msq/ 的說明）。
        一行裡可能有好幾個前置任務，所以用真實 padding 撐命中區，不用 ::after 擴張層 */
     .u-msq { display: inline-block; padding: 3px 0; color: var(--gold); text-decoration: none; border-bottom: 1px dotted var(--gold-dim); }
+    .u-ql { color: inherit; text-decoration: underline; text-decoration-color: var(--border-hover); text-underline-offset: 3px; display: inline-block; padding: 3px 0; }
+    .u-ql:hover { color: var(--gold); }
     .u-msq:hover { color: var(--gold-light); }
     .tag {
       font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 4px;
@@ -151,11 +153,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var focusKey = null;      // ?id=sys:<key> / ?id=job:<縮寫>，命令面板跳進來用
   var MSQ = null;           // 主線任務 id 的集合；載不到就不畫連結（不擋主畫面）
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
 
   // ── 共用片段 ───────────────────────────────────────────────
   // Lv1 不印徽章：遊戲裡沒有低於 1 級，「Lv1」等於沒說；而「無人島開拓」這種
@@ -189,13 +187,16 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       : text;
   }
 
+  // 任務名 → 任務小卡（接取點、前置、報酬）
+  function questLink(id, text) { return '<a class="u-ql" href="../quest-finder/?id=' + id + '">' + text + '</a>'; }
+
   function questBlock(qq) {
     var prev = (qq.prev || []).map(function (p) {
-      return '「' + msqLink(p.id, esc(p.name)) + '」' + (p.level ? 'Lv' + p.level : '');
+      return '「' + questLink(p.id, esc(p.name)) + '」' + (p.level ? 'Lv' + p.level : '') + (MSQ && MSQ.has(p.id) ? ' ' + msqLink(p.id, '主線的哪裡 →') : '');
     }).join('、');
     return '' +
-      '<div class="u-quest">&#x1F4DC; <b>「' + msqLink(qq.id, esc(qq.name)) + '」</b>' +
-        (MSQ && MSQ.has(qq.id) ? ' <span class="tag">主線</span>' : '') + '</div>' +
+      '<div class="u-quest">&#x1F4DC; <b>「' + questLink(qq.id, esc(qq.name)) + '」</b>' +
+        (MSQ && MSQ.has(qq.id) ? ' <span class="tag">' + msqLink(qq.id, '主線的哪裡 →') + '</span>' : '') + '</div>' +
       whereBlock(qq.at, qq.issuer && qq.issuer.name, qq.name) +
       (qq.genre ? '<div class="u-line"><b>手帳章節</b>　' + esc(qq.genre) + '</div>' : '') +
       (prev ? '<div class="u-line"><b>前置任務</b>　' + prev + '</div>' : '');
@@ -235,7 +236,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       (j.soulCrystal
         ? '<div class="u-line u-soul"><b>靈魂水晶</b>　' +
           (j.soulCrystal.icon ? '<img src="' + ICON_CDN + esc(j.soulCrystal.icon) + '" alt="" loading="lazy">' : '') +
-          esc(j.soulCrystal.name) + '</div>'
+          (j.soulCrystal.id ? '<a class="u-ql" href="../market/?item=' + j.soulCrystal.id + '">' + esc(j.soulCrystal.name) + '</a>' : esc(j.soulCrystal.name)) + '</div>'
         : '') +
       '</div>';
   }
@@ -333,8 +334,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (filter !== '__all__') p.set('f', filter);
     if (q) p.set('q', q);
     if (focusKey) p.set('id', focusKey);
-    var s = p.toString();
-    history.replaceState(null, '', s ? '?' + s : location.pathname);
+    window.SGT_query(p);
   }
 
   function setTab(t) {

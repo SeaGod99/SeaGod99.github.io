@@ -139,14 +139,9 @@
   'use strict';
 
   var IDX = null, JOB = null, jobCache = {}, MJ = window.MyJobs;      // MJ＝別頁記錄的職業等級
-  var ICON_CDN = 'https://xivapi.com';
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
 
   function loadJob(code) {
     if (jobCache[code]) return Promise.resolve(jobCache[code]);
@@ -229,8 +224,7 @@
       document.querySelectorAll('img[data-icon]').forEach(function (img) {
         var no = m.get(+img.dataset.icon);
         if (no == null) { img.remove(); return; }
-        var folder = String(Math.floor(no / 1000) * 1000).padStart(6, '0');
-        img.src = ICON_CDN + '/i/' + folder + '/' + String(no).padStart(6, '0') + '.png';
+        img.src = window.SGT_icon(no);
         img.onerror = function () { img.remove(); };
       });
     });
@@ -262,7 +256,7 @@
     p.set('job', $('jobSel').value);
     p.set('lv', $('lvIn').value);
     if ($('nSel').value !== '3') p.set('n', $('nSel').value);
-    history.replaceState(null, '', '?' + p.toString());
+    window.SGT_query(p);
   }
 
   /** 換職業：那個職業有記錄等級就一起換 */

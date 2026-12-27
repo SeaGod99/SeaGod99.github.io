@@ -15,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cache = new Map(), R = (f) => { if (!cache.has(f)) cache.set(f, readFileSync(join(ROOT, f), "utf8")); return cache.get(f); };
 const parsed = new Map(), J = (f) => { if (!parsed.has(f)) parsed.set(f, JSON.parse(R(f))); return parsed.get(f); };
 let JSDOM, VirtualConsole;
-try { ({ JSDOM, VirtualConsole } = await import("jsdom")); } catch { console.log("⚠ 沒裝 jsdom（npm i jsdom --no-save），這支略過"); process.exit(0); }
+try { ({ JSDOM, VirtualConsole } = await import("./lib/jsdom.mjs")); } catch { console.log("⚠ 沒裝 jsdom（npm i jsdom --no-save），這支略過"); process.exit(0); }
 
 let bad = 0, n = 0;
 const push = (t, ok, d) => { n++; if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t + (d ? "　" + d : "")); };

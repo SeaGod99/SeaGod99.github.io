@@ -5,7 +5,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-containers.mjs
 
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,7 +41,7 @@ async function open(qs = "", ls = {}, market = async (s, ids) => ({ items: Objec
   const dom = new JSDOM(HTML, { url: "https://x.test/tools/containers/" + qs, runScripts: "outside-only", virtualConsole: vc }), w = dom.window;
   Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)));
   w.fetch = async () => ({ ok: true, json: async () => J("containers.json") });
-  w.asked = []; w.Universalis = { fetchAggregated: async (s, ids) => { w.asked.push(ids); return market(s, ids); } };
+  w.asked = []; w.eval(R("assets/js/universalis.js")); Object.assign(w.Universalis, { fetchAggregated: async (s, ids) => { w.asked.push(ids); return market(s, ids); } });
   w.ItemSources = { get: async (i) => [{ t: "測試", d: "來源" + i }], render: (r) => r.map((x) => "<p>" + x.d + "</p>").join("") };
   w.eval(R("assets/js/collection-owned.js")); w.eval(R("tools/containers/containers.js"));
   await new Promise((r) => setTimeout(r, 60));

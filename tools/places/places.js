@@ -7,7 +7,7 @@
   var DB = null, MAPS = {}, LIST = [], S = { m: 0, p: null, q: '', f: '' };
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function xy(p) { return 'X ' + p[0].toFixed(1) + '　Y ' + p[1].toFixed(1); }
   function gap(a, b) { return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2)); }
@@ -135,8 +135,7 @@
       S.p = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(function (v) { return Math.round((v * 41 / sf + 1) * 10) / 10; }); render(); return;
     }
     if (b.dataset.flag) {
-      var bad = function () { if (window.Toast) window.Toast.show('複製失敗，請手動輸入：' + b.dataset.flag, 'err'); };
-      if (!navigator.clipboard) bad(); else navigator.clipboard.writeText(b.dataset.flag).then(function () { if (window.Toast) window.Toast.show('已複製：' + b.dataset.flag); }, bad);
+      window.SGT_copy(b.dataset.flag).then(function (ok) { if (ok && window.Toast) window.Toast.show('已複製：' + b.dataset.flag); });
     } else if (b.dataset.i) {
       var x = LIST[b.dataset.i];
       if (b.classList.contains('hit')) go(x.m, x.at);

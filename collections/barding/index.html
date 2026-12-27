@@ -114,7 +114,7 @@ CollectionTracker.init({
   ],
   onCardClick: function (b, ev) { return !!ev.target.closest('.ct-market'); },
   card: function (b) {
-    var esc = CollectionTracker.esc;
+    var esc = function (s) { return window.SGT_esc(s); };
     var ICON_BASE = '../../assets/barding/';
     var srcs = b.sources || [];
     var sourceTags = srcs.length
@@ -136,7 +136,7 @@ CollectionTracker.init({
         '<span class="tag slot-' + esc(b.slot) + '">' + esc(b.slot) + '</span>' + sourceTags +
       '</div>' +
       '<div class="col-detail">' + detailLines + '</div>' +
-      (b.itemId ? '<a class="ct-market" href="../../tools/market/#item=' + esc(b.itemId) + '" title="到市場查價工具查此物品行情">💰 市場行情</a>' : '');
+      CollectionTracker.itemLink(b.itemId);
   }
 });
 </script>

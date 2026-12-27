@@ -9,6 +9,10 @@
  * 偏好存於 localStorage('sgt-theme') = auto|light|dark（預設 auto，跟系統）。
  * auto 會即時跟隨系統淺/深色變化。切換鈕於 DOM ready 後注入 body，不需各頁改版面。
  */
+/* ── 全站小工具（kit:start … kit:end 之間）─────────────────────
+   這支每頁都在 <head> 同步載入，所以放這裡的東西頁面一定拿得到，不必多一行 <script>。
+   jsdom 回歸經由 scripts/lib/jsdom.mjs 自動載入這一段，頁面**不需要**寫「拿不到時」的後備。 */
+/* kit:start */
 /* 搜尋比對用的正規化：轉小寫＋把中點「·・‧•」摺成一種（2026-10-11）。
    台服客戶端的名稱一律用「・」，使用者手打的卻常是「·」或注音的「‧」——不摺的話打「雅·修朵拉」搜不到「雅・修朵拉」。
    **全站只有這一份**：theme.js 在每頁 <head> 同步載入，各頁的搜尋框取 `window.SGT_fold`。
@@ -33,6 +37,29 @@ window.SGT_copy = function (text) {
   if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function () { return true; }, old);
   return Promise.resolve(old());
 };
+
+/* 放進 HTML 之前的跳脫（2026-12-27 收成一份；之前 74 個檔案各寫一次、24 種寫法）。null／undefined → 空字串。
+   頁面寫法：`function esc(s) { return window.SGT_esc(s); }`（保留函式宣告，才能在宣告之前就用）。 */
+window.SGT_esc = function (s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+};
+
+/* 遊戲圖示編號 → 網址。沒有圖示（null、-1）回空字串；**0 是合法編號**，不能當成沒有。
+   要畫進 canvas 的不能用這個（沒有 CORS），走 canvas-kit.js。 */
+window.SGT_icon = function (n) {
+  if (n == null || n === '' || n < 0) return '';
+  var s = ('000000' + n).slice(-6);
+  return 'https://xivapi.com/i/' + s.slice(0, 3) + '000/' + s + '.png';
+};
+
+/* 把篩選條件寫進網址（不留瀏覽紀錄）。空字串、null、false 的不寫，true 寫成 1；hash 原樣留著。 */
+window.SGT_query = function (o) {
+  var p = o instanceof URLSearchParams ? o : new URLSearchParams();
+  if (p !== o) Object.keys(o).forEach(function (k) { var v = o[k]; if (v != null && v !== '' && v !== false) p.set(k, v === true ? '1' : v); });
+  var s = p.toString();
+  try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (e) { /* file:// 或沙盒：網址不更新而已 */ }
+};
+/* kit:end */
 
 (function () {
   'use strict';

@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 let JSDOM;
-try { ({ JSDOM } = await import('jsdom')); } catch { console.error('需要 jsdom：npm i jsdom --no-save'); process.exit(2); }
+try { ({ JSDOM } = await import('./lib/jsdom.mjs')); } catch { console.error('需要 jsdom：npm i jsdom --no-save'); process.exit(2); }
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const results = [], push = (n, ok, d = '') => results.push([n, !!ok, d]);

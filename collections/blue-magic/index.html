@@ -341,7 +341,7 @@
 
 <script>
 (async function () {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
   var $ = function (id) { return document.getElementById(id); };
 
   var PAGE_SIZE = 16;                              // 遊戲內〈青魔法之書〉每頁 16 格（4×4）

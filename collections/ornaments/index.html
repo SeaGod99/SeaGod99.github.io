@@ -114,7 +114,7 @@ CollectionTracker.init({
   ],
   onCardClick: function (o, ev) { return !!ev.target.closest('.ct-market'); },
   card: function (o) {
-    var esc = CollectionTracker.esc;
+    var esc = function (s) { return window.SGT_esc(s); };
     var srcs = o.sources || [];
     var sourceTags = srcs.length
       ? Array.from(new Set(srcs.map(function (s) { return s.type; }))).slice(0, 2)
@@ -140,7 +140,7 @@ CollectionTracker.init({
         : 'No.' + esc(o.id)) + (o.patch ? ' · ver ' + esc(o.patch) : '') + '</div>' +
       '<div class="col-tags">' + sourceTags + '</div>' +
       '<div class="col-detail">' + detailLines + '</div>' +
-      (o.itemId ? '<a class="ct-market" href="../../tools/market/#item=' + esc(o.itemId) + '" title="到市場查價工具查此物品行情">&#x1F4B0; 市場行情</a>' : '');
+      CollectionTracker.itemLink(o.itemId);
   }
 });
 </script>

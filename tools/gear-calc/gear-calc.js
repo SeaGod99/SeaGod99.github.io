@@ -15,9 +15,7 @@
   var S = { job: 0, set: null };
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function num(n) { return n.toLocaleString('en-US'); }
   function toast(t) { if (window.Toast) window.Toast.show(t); }
 
@@ -185,8 +183,7 @@
   }
   function share() {
     var u = location.origin + location.pathname + '?j=' + S.job + '&s=' + encodeURIComponent(E.encode(S.set));
-    var done = function () { toast('連結複製好了'); }, fail = function () { window.prompt('複製這個連結', u); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, fail); else fail();
+    window.SGT_copy(u).then(function (ok) { if (ok) toast('連結複製好了'); });
   }
 
   $('jobs').addEventListener('click', function (e) {

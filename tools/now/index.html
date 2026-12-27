@@ -168,11 +168,7 @@ setInterval(routine.tick, 1000);
 const SOON_SECS = 15 * 60;          // 「快開了」的門檻：15 分鐘（現實時間）
 const TICK_MS = 1000;
 
-function esc(s) {
-  return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
+function esc(s) { return window.SGT_esc(s); }
 
 function fmtWait(secs) {
   if (!isFinite(secs)) return '—';

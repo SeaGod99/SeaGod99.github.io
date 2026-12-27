@@ -153,11 +153,7 @@
   var SAMPLE = ['Iron Ingot', 'アイアンインゴット', 'Soul of the Paladin', 'Rowena\'s Token (Blue Crafters\' Scrip)', '黑鐵錠', 'Definitely Not An Item'].join('\n');
   var last = [];      // [{ in, tw, lang }]；tw 可能是陣列（多個候選）
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function $(id) { return document.getElementById(id); }
 
   function lines() {

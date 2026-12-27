@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   var KIND = { S: '討伐', N: '頭目', G: '收集', D: '防衛', E: '護送', X: '其他' }, ORDER = 'SNGDEX', LS = 'ffxiv_fates_lv';
   var LV = window.MyJobs.follow({ input: $('lvIn'), box: $('jobBox'), own: LS, change: function (lv) { st.lv = lv; if (DB) { draw(); sync(); } } });     // 沒手填就跟著職業的等級
@@ -32,10 +32,10 @@
   }
 
   function item(i, snap) {
-    var it = DB.items[i], s = ('000000' + it[1]).slice(-6), own = it[2];
+    var it = DB.items[i], own = it[2];
     var tag = own ? (snap && snap.has(own[1], own[2]) ? '<span class="ow yes">✓ 已有</span>' : '<span class="ow">還沒有</span>') : '';
     var href = own ? '../../' + own[0] + '?id=' + encodeURIComponent(window.CollectionOwned ? window.CollectionOwned.firstKey(own[2]) : own[2]) : '../market/?item=' + i;
-    return '<a class="it" href="' + esc(href) + '"><img src="https://xivapi.com/i/' + s.slice(0, 3) + '000/' + s + '.png" alt="" width="24" height="24" loading="lazy"><span>' + esc(it[0]) + '</span>' + tag + '</a>';
+    return '<a class="it" href="' + esc(href) + '"><img src="' + window.SGT_icon(it[1]) + '" alt="" width="24" height="24" loading="lazy"><span>' + esc(it[0]) + '</span>' + tag + '</a>';
   }
   function row(r, no, snap, withMap) {
     var name = mapName(r[5]), p = r[6];
@@ -142,8 +142,7 @@
   $('main').addEventListener('click', function (e) {
     var b = e.target.closest('[data-flag]');
     if (b) {
-      var bad = function () { if (window.Toast) window.Toast.show('複製失敗，請手動輸入：' + b.dataset.flag, 'err'); };
-      if (!navigator.clipboard) bad(); else navigator.clipboard.writeText(b.dataset.flag).then(function () { if (window.Toast) window.Toast.show('已複製：' + b.dataset.flag); }, bad);
+      window.SGT_copy(b.dataset.flag).then(function (ok) { if (ok && window.Toast) window.Toast.show('已複製：' + b.dataset.flag); });
       return;
     }
     var k = e.target.closest('[data-k]');

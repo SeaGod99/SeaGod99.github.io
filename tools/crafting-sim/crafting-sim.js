@@ -1618,25 +1618,12 @@
   }
 
   function copyText(text, btn) {
-    var done = function () {
+    window.SGT_copy(text).then(function (ok) {
+      if (!ok) return;
       var old = btn.textContent;
       btn.textContent = "已複製 ✓";
       setTimeout(function () { btn.textContent = old; }, 1600);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-    } else fallback();
-
-    function fallback() {
-      var ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); done(); } catch (e) { /* 使用者自行複製 */ }
-      document.body.removeChild(ta);
-    }
+    });
   }
 
   /* ── 說明 ─────────────────────────────────────────────────────── */
@@ -1768,9 +1755,5 @@
     window.addEventListener("resize", sizeCraftPanes);
   }
 
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
 })();

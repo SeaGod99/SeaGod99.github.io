@@ -6,7 +6,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-duty-codex.mjs
 
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM, VirtualConsole } from './lib/jsdom.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

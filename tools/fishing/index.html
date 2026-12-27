@@ -391,7 +391,7 @@ import { createMapExplorer } from '../../assets/js/map-explorer.js';
 import { mountEtBar } from '../../assets/js/et-bar.js';
 import { nextWindows as wcNextWindows, fmtEtHour } from '../../assets/js/window-calc.js';
 
-const esc = CollectionTracker.esc;
+const esc = function (s) { return window.SGT_esc(s); };
 const LS_KEY     = 'ffxiv_fishing_owned';
 const TARGET_KEY = 'ffxiv_fishing_targets';
 const EORZEA_MULT = 3600 / 175;
@@ -740,24 +740,7 @@ function renderNowBoard() {
     </div>`;
 }
 
-/* 剪貼簿：clipboard API 失敗時退回 execCommand（非安全環境／遊戲內瀏覽器） */
-function copyText(text) {
-  if (navigator.clipboard?.writeText) {
-    return navigator.clipboard.writeText(text).then(() => true).catch(() => copyTextFallback(text));
-  }
-  return Promise.resolve(copyTextFallback(text));
-}
-function copyTextFallback(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.cssText = 'position:fixed;opacity:0';
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) {}
-  ta.remove();
-  return ok;
-}
+function copyText(text) { return window.SGT_copy(text); }
 
 /* ET 24 小時時間窗 bar（跨午夜切兩段；綠線＝現在 ET） */
 function timeBarHtml(f, now) {
@@ -972,10 +955,10 @@ function openFishDetail(id, keepSpot) {
   if (use) {
     const chips = [];
     if (use.col) chips.push('<span class="fd-use on" title="可交付收藏品">📦 可當收藏品交付</span>');
-    if (!use.nm) chips.push(`<a class="fd-use fd-use-link" href="../market/#item=${f.itemId}" target="_blank" rel="noopener" title="到市場行情頁查即時價">💰 查市場行情</a>`);
+    if (!use.nm) chips.push(`<a class="fd-use fd-use-link" href="../market/#item=${f.itemId}">🔎 市價與用途</a>`);
     if (use.use?.length) {
       for (const u of use.use) {
-        chips.push(`<a class="fd-use fd-use-link" href="../market/#item=${u.i}" target="_blank" rel="noopener" title="${esc(u.j || '')}配方素材">🍳 ${esc(u.n)}</a>`);
+        chips.push(`<a class="fd-use fd-use-link" href="../market/#item=${u.i}" title="${esc(u.j || '')}配方素材">🍳 ${esc(u.n)}</a>`);
       }
     }
     if (chips.length) rows.push(['用途', `<div class="fd-uses">${chips.join('')}</div>`]);

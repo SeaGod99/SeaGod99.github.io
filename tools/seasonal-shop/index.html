@@ -104,11 +104,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var group = '__all__';
   var q = '';
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function icon(p) { return p ? ICON_CDN + p : ''; }
 
   function groups() { return tab === 'salvager' ? DB.events : DB.currencies; }
@@ -176,8 +172,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (tab !== 'salvager') p.set('t', tab);
     if (group !== '__all__') p.set('g', group);
     if (q) p.set('q', q);
-    var s = p.toString();
-    history.replaceState(null, '', s ? '?' + s : location.pathname);
+    window.SGT_query(p);
   }
   function setTab(t) {
     tab = t; group = '__all__';

@@ -14,7 +14,7 @@ import { KINDS, LEADS, ROWS, SIZES, WX_MAX, cleanCfg, kindOf, rowsOf, widgetHtml
 
 const LS = 'ffxiv_overlay';
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = function (s) { return window.SGT_esc(s); };
 const readCfg = () => { try { return cleanCfg(JSON.parse(localStorage.getItem(LS) || 'null')); } catch (e) { return cleanCfg(null); } };
 
 let cfg = readCfg(), items = [], ready = false, routine = readRoutine(localStorage), mapName = new Map(), pop = null;

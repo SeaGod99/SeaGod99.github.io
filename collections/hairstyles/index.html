@@ -206,7 +206,7 @@
       }
     ],
     card: function (h) {
-      var esc = CollectionTracker.esc;
+      var esc = function (s) { return window.SGT_esc(s); };
       var nameHtml = h.name
         ? '<div class="hs-name">' + esc(h.name) + '</div><div class="hs-name-en">' + esc(h.nameEn) + '</div>'
         : '<div class="hs-name">' + esc(h.nameEn) + '</div>';

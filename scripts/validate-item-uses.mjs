@@ -27,7 +27,7 @@ import { isTw, isTranslated } from "./lib/tw-text.mjs";
 import { COLLECTIONS, TRIAD } from "./lib/collection-owners.mjs";
 
 let JSDOM, VirtualConsole;
-try { ({ JSDOM, VirtualConsole } = await import("jsdom")); }
+try { ({ JSDOM, VirtualConsole } = await import("./lib/jsdom.mjs")); }
 catch { console.error("需要 jsdom：npm i jsdom --no-save"); process.exit(2); }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -326,16 +326,16 @@ if (inMissingShard) {
 }
 
 {
-  // 單品詳情的配方列是一顆鈕，點了開節點視窗
+  // 物品頁：上下游配方就在同一頁（攤開的），點裡面的物品換成那一件的物品頁
   const { doc, window } = await boot("#item=5065");
-  const f = usesFold(doc, "#dUses");
-  const btn = f && f.querySelector('button.use-btn[data-nm="nav"]');
-  push("⑤ 單品詳情（可交易）的用途區有「看是哪些配方」鈕", !!btn, sumOf(f));
-  if (btn) {
-    btn.click();
+  const f = usesFold(doc, "#dUses"), rec = doc.querySelector('#dRecipe details.fold[data-fold="recipe"]');
+  push("⑤ 物品頁也有上下游配方（預設攤開），用途區的配方那列指向它", !!rec && rec.open && /見上方「🔗 上下游配方」/.test(f.textContent), sumOf(rec));
+  const chip = rec && rec.querySelector('button.nav-chip[data-nm="nav"]');
+  if (chip) {
+    chip.click();
     await new Promise((r) => setTimeout(r, 300));
-    push("  點了開節點視窗（同搜尋結果卡片）", doc.getElementById("nodeModal").classList.contains("open") && window.location.hash === "#node=5065", window.location.hash);
-  }
+    push("  點材料換成那一件的物品頁，不是再疊一個視窗", window.location.hash === "#item=" + chip.dataset.id && doc.querySelector("#itemDetail .detail-title").textContent.startsWith(chip.textContent.replace(/ ×\d+$/, "")) && !doc.getElementById("nodeModal").classList.contains("open"), window.location.hash);
+  } else push("  點材料換成那一件的物品頁，不是再疊一個視窗", false, "沒有材料");
 }
 
 {

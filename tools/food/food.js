@@ -22,9 +22,7 @@
   var priceAt = {}, priceErr = false, priceBusy = false, priceTimer = 0;
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
 
@@ -118,10 +116,9 @@
 
   // ── 市價 ───────────────────────────────────────────
   function lowest(agg, q) {
+    if (S.scope === 'dc') return Universalis.lowest(agg, q);
     var o = agg && agg[q] && agg[q].minListing;
-    if (!o) return null;
-    if (S.scope === 'dc') return o.dc ? { g: o.dc.price, w: o.dc.worldId } : null;
-    return o.world ? { g: o.world.price, w: null } : null;
+    return o && o.world ? { g: o.world.price, w: null } : null;
   }
   /** 這件現在最便宜多少：{g 金幣, w 伺服器 id, npc}。看 NQ（或沒有 HQ、只要經驗）時，NPC 賣的也算。 */
   function priceOf(x) {
@@ -236,7 +233,7 @@
       '<div><span class="nm">' + esc(x.name) + '</span>' + (top.has(x.id) ? '<span class="tag">加最多</span>' : '') +
         '<div class="sub">' + sub.join('・') + '</div></div>' +
       bonusHtml(x) + '<div class="pr">' + priceHtml(x) + '</div>' +
-      '<div class="acts"><a href="../market/?item=' + x.id + '">市場頁</a>' +
+      '<div class="acts"><a href="../market/?item=' + x.id + '">詳情</a>' +
         (x.r ? '<a href="../crafting-sim/#r=' + x.r[0] + '">試做</a>' : '') + '</div></li>';
   }
 

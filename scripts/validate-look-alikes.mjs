@@ -8,7 +8,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-look-alikes.mjs
 
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,7 @@ const results = [];
 const push = (n, ok, d = "") => results.push([n, ok, d]);
 
 const raw = J("look-alikes.json"), GP = J("_meta.json").gamePatch;
-const w0 = {}; new Function("window", R("tools/look-alikes/look-data.js"))(w0);
+const w0 = {}; new Function("window", (await import("./lib/jsdom.mjs")).KIT)(w0); new Function("window", R("tools/look-alikes/look-data.js"))(w0);
 const DB = w0.LookData.unpack(raw), all = Object.values(DB.byId), named = (n) => all.find((x) => x.name === n);
 
 // ── ① 資料 ────────────────────────────────────────
@@ -63,7 +63,7 @@ async function open(qs, { prices = {}, fail = false, names = {} } = {}) {
   w.fetch = async (u) => ({ ok: true, json: async () => JSON.parse(R("data/" + u.split("/data/")[1])) });
   w.ItemSources = { getMany: async (ids) => { src.push(...ids); return new Map(ids.map((i) => [i, i % 2 ? [{ t: "可製作", d: "測試來源" + i }] : []])); }, render: (r) => r.map((x) => x.d).join() };
   w.ItemNames = { lookup: async (q) => (names[q] ? { tw: names[q] } : null) };
-  w.Universalis = { worldName: () => "巴哈姆特", fetchAggregated: async (scope, ids) => { calls.push(ids); return fail ? null : { items: Object.fromEntries(ids.filter((i) => prices[i]).map((i) => [i, { nq: {}, hq: { minListing: { dc: { price: prices[i], worldId: 4033 } } } }])) }; } };
+  w.eval(R("assets/js/universalis.js")); Object.assign(w.Universalis, { worldName: () => "巴哈姆特", fetchAggregated: async (scope, ids) => { calls.push(ids); return fail ? null : { items: Object.fromEntries(ids.filter((i) => prices[i]).map((i) => [i, { nq: {}, hq: { minListing: { dc: { price: prices[i], worldId: 4033 } } } }])) }; } });
   ["assets/js/official-terms.js", "tools/look-alikes/look-data.js", "tools/look-alikes/look-alikes.js"].forEach((f) => w.eval(R(f)));
   await new Promise((r) => setTimeout(r, 350));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];

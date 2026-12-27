@@ -91,11 +91,7 @@
     'patch-asc':  { value: 'patch-asc',  label: '版本舊→新' }
   };
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function pv(p) { return parseFloat(p) || 0; }
   /* 中點摺疊：台服 7.25 把物品名的「·」（U+00B7）改成了「・」（U+30FB），站上各資料來源兩種都有，
      使用者打字時又常是注音輸入的「‧」。搜尋比對前一律換成同一個字，不然打「雅·修朵拉」搜不到「雅・修朵拉」。 */
@@ -965,9 +961,19 @@
         '" aria-label="用製作模擬器試做' + spoken + '配方">試做</a></span>';
     }).join('') + '</div>';
   }
+  /* 任務來源連到那個任務（questId；2026-12-27）。左鍵開任務小卡，不離開收藏頁。 */
+  function sourceQuest(s) {
+    if (!s || !s.questId) return '';
+    return ' <a class="ct-quest" href="' + SITE_ROOT + 'tools/quest-finder/?id=' + esc(s.questId) + '"' +
+      (s.detail ? ' aria-label="任務詳情：' + esc(s.detail) + '"' : '') + '>任務詳情</a>';
+  }
+  /* 卡片底部的「這件道具」：市價、怎麼拿、能做什麼。沒有解鎖道具的回空字串。 */
+  function itemLink(id) {
+    return id ? '<a class="ct-market" href="' + SITE_ROOT + 'tools/market/?item=' + esc(id) + '">&#x1F50E; 道具與市價</a>' : '';
+  }
   function sourceWhere(s) {
     var duty = sourceDuty(s) + sourceAchievement(s) + sourceShop(s) + sourceRecipe(s);
-    if (!s || !s.issuer || !s.issuer.name) return duty;
+    if (!s || !s.issuer || !s.issuer.name) return (s && s.questId ? '<div class="ct-where">&#x1F4DC;' + sourceQuest(s) + '</div>' : '') + duty;
     var at = s.at;
     /* 動詞可由資料指定。任務來源是「接取」（預設），NPC 商店是「販售」——
        版面與座標鈕完全共用，**各頁不要自己排一份**（CLAUDE.md 的工作流）。 */
@@ -979,7 +985,7 @@
       html += ' <button type="button" class="ct-flag" data-flag="/coord ' + esc(at.x.toFixed(1)) + ' ' +
         esc(at.y.toFixed(1)) + ' ' + esc(at.mapName) + '" aria-label="複製座標指令">&#x1F4CB;</button>';
     }
-    return html + '</div>' + duty;
+    return html + sourceQuest(s) + '</div>' + duty;
   }
   /** 把一組 sources 的接取點全部列出 */
   function sourceWheres(sources) {
@@ -1006,6 +1012,8 @@
     sourceCondition: sourceCondition,
     sourceConditions: sourceConditions,
     sourceWhere: sourceWhere,
+    sourceQuest: sourceQuest,
+    itemLink: itemLink,
     sourceDuty: sourceDuty,
     sourceAchievement: sourceAchievement,
     sourceShop: sourceShop,

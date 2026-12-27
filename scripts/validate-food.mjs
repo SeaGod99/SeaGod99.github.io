@@ -8,7 +8,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-food.mjs
 
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -89,7 +89,7 @@ async function open(qs, { ls = {}, fail = false, prices = PRICE } = {}) {
   const w = dom.window, calls = [];
   Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, v));
   w.fetch = async (u) => ({ ok: true, json: async () => JSON.parse(R("data/" + u.split("/data/")[1])) });
-  w.Universalis = {
+  w.eval(R("assets/js/universalis.js")); Object.assign(w.Universalis, {
     WORLDS: { 4028: "伊弗利特", 4033: "巴哈姆特" }, worldName: (i) => ({ 4028: "伊弗利特", 4033: "巴哈姆特" })[i], fmtAge: () => "剛剛", clearCache() {},
     fetchAggregated: async (scope, ids) => {
       calls.push([scope, ids]);
@@ -97,7 +97,7 @@ async function open(qs, { ls = {}, fail = false, prices = PRICE } = {}) {
       const side = (p) => ({ minListing: p ? { dc: { price: p, worldId: 4033 }, world: { price: p + 1 } } : {} });
       return { fetched: 1, items: Object.fromEntries(ids.filter((i) => prices[i]).map((i) => [i, { nq: side(prices[i][0]), hq: side(prices[i][1]) }])) };
     },
-  };
+  });
   ["assets/js/patch-gate.js", "assets/js/official-terms.js", "assets/js/my-jobs.js", "tools/food/food-data.js", "tools/food/food.js"].forEach((f) => w.eval(R(f)));
   await new Promise((r) => setTimeout(r, 450));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];

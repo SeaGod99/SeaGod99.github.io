@@ -12,9 +12,7 @@
   var S = { r: 0, left: false, lv: 0 };
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   var LV = window.MyJobs.follow({ input: $('lvIn'), box: $('jobBox'), own: LS_LV, change: function (lv) { S.lv = lv; if (DB) render(); } });     // 沒手填就跟著職業的等級
   function short(r) { return r.name.replace(/^隨機任務：/, ''); }
   function has(id) { return mine.has(id) || story.has(id); }
@@ -104,8 +102,7 @@
     var p = new URLSearchParams();
     if (S.r !== DB.roulettes[0].id) p.set('r', S.r);
     if (S.left) p.set('left', '1');
-    var qs = p.toString();
-    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    window.SGT_query(p);
   }
 
   /** 主線進度 → 已經開了的副本。沒用過那一頁就不載主線資料 */

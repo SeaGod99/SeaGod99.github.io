@@ -142,11 +142,7 @@
 
   var last = null;      // { lines:[{raw, parts:[…], bytes}], miss:[], hit:0 }
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function $(id) { return document.getElementById(id); }
   // 遊戲的行長限制是位元組不是字數；中文一字 3 位元組，轉譯後常常變長
   function byteLen(s) { return new TextEncoder().encode(s).length; }

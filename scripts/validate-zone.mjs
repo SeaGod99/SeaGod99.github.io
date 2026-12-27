@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 let JSDOM, VirtualConsole;
-try { ({ JSDOM, VirtualConsole } = await import('jsdom')); }
+try { ({ JSDOM, VirtualConsole } = await import('./lib/jsdom.mjs')); }
 catch { console.error('需要 jsdom：npm i jsdom --no-save'); process.exit(2); }
 // 採集紀錄頁會動態 import map-explorer，jsdom 的 eval 解不到路徑——harness 的限制，不是頁面的錯
 process.on('unhandledRejection', (e) => { if (e && e.code === 'ERR_MODULE_NOT_FOUND') return; throw e; });

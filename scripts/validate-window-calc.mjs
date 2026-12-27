@@ -282,7 +282,7 @@ const sameWinsLookback = (ref, got, c, now) => {
 // 鬧鐘的錯誤是「該響沒響」「同一窗響兩次」，畫面上完全看不出來，所以這裡把
 // 去重、primeOnly、提前量門檻、舊 key 遷移四件事各釘一條。
 {
-  const { JSDOM } = await import('jsdom');
+  const { JSDOM } = await import('./lib/jsdom.mjs');
   const dom = new JSDOM('<!doctype html><title>T</title><body>', {
     runScripts: 'dangerously', url: 'https://seagod99.github.io/tools/x/',
   });

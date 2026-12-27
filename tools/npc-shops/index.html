@@ -164,11 +164,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var OWN = null;              // 收藏進度快照（assets/js/collection-owned.js；每次 render 重讀）
   var DATA = null;             // 目前這張圖（收藏對應 own／sk 在它身上）
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function num(n) { return Number(n || 0).toLocaleString('en-US'); }
   function nameOf(id) {
     if (id === GIL) return '金幣';
@@ -322,8 +318,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (curMap != null) p.set('m', String(curMap));
     if (q) p.set('q', q);
     if (cf) p.set('c', cf);
-    var s = p.toString();
-    try { history.replaceState(null, '', s ? '?' + s : location.pathname); } catch (e) {}
+    window.SGT_query(p);
   }
 
   document.getElementById('collSel').addEventListener('change', function () {

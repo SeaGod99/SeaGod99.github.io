@@ -6,7 +6,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-text-commands.mjs
 
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,8 +99,8 @@ async function open(qs = "", clip = true) {
   push("代名詞分類", p.$$(".prs li").length === DB.pronouns.flat().length && !p.$(".cmd"));
   const li = p.$$(".prs li").find((l) => l.textContent.includes("<目標>")); li.querySelector(".cp").click(); await p.wait();
   push("  < > 有跳脫、複製的是原字", p.got[0] === "<目標>");
-  const q = await open("?c=99", false); q.$(".cp").click();
-  push("不能用剪貼簿時講出來，不打 ✓", q.toasts.length === 1 && q.$(".cp").textContent === "複製" && q.$('.chip[aria-pressed="true"]').dataset.c === "");
+  const q = await open("?c=99", false), asked = []; q.w.prompt = (m, t) => { asked.push(m, t); }; q.w.document.execCommand = () => false; q.$(".cp").click(); await q.wait();
+  push("不能用剪貼簿時跳出可以自己按 Ctrl+C 的視窗，不打 ✓", /Ctrl\+C/.test(asked[0]) && asked[1] === q.$(".cp").dataset.copy && q.$(".cp").textContent === "複製" && q.$('.chip[aria-pressed="true"]').dataset.c === "");
   const e = D.find((r) => r[7]), r = await open("?id=" + e[0]);
   push("表情連到收藏頁的那一格", r.$(".lk a").getAttribute("href") === "../../collections/emotes/?id=" + encodeURIComponent("id:" + e[7]));
 }

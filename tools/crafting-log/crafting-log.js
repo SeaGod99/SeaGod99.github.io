@@ -5,9 +5,9 @@
   'use strict';
   var LS = 'ffxiv_crafting_log', LS_JOB = 'ffxiv_crafting_log_job', MJ = window.MyJobs;
   var $ = function (id) { return document.getElementById(id); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
-  function icon(n) { var s = ('000000' + n).slice(-6); return 'https://xivapi.com/i/' + s.slice(0, 3) + '000/' + s + '.png'; }
+  function icon(n) { return window.SGT_icon(n); }
   function toast(m, k) { if (window.Toast) window.Toast.show(m, k); }
 
   var IX = null, FILES = {}, done = {}, broken = false;
@@ -83,7 +83,7 @@
     return '<li class="rc' + (on ? ' on' : '') + '" data-id="' + r[0] + '"><label><input type="checkbox"' + (on ? ' checked' : '') + '><img src="' + icon(it[1]) + '" alt="" width="36" height="36" loading="lazy">' +
       '<span class="nm">' + esc(it[0]) + (r[4] > 1 ? ' <small>一次 ' + r[4] + ' 個</small>' : '') + '<small class="ig">' + ing.join('、') + '</small></span></label>' +
       '<span class="lv">Lv' + r[2] + (r[3] ? ' ' + '★'.repeat(r[3]) : '') + (from ? '<br>' + esc(from) : '') + '</span>' +
-      '<span class="go">' + (r[6] & 1 ? '<a href="../market/#item=' + r[1] + '" aria-label="到市場頁看' + esc(it[0]) + '的材料與成本">市場</a>' : '') +
+      '<span class="go">' + (r[6] & 1 ? '<a data-full href="../market/#item=' + r[1] + '" aria-label="到市場頁看' + esc(it[0]) + '的材料與成本">市場</a>' : '') +
       (r[6] & 2 ? '<a href="../crafting-sim/#r=' + r[0] + '" aria-label="到製作模擬器試做' + esc(it[0]) + '">試做</a>' : '') + '</span></li>';
   }
 
@@ -130,7 +130,7 @@
   function sync() {
     var p = new URLSearchParams(); p.set('job', st.job); p.set('page', st.page);
     if (st.left) p.set('left', '1'); if (st.q) p.set('q', st.q);
-    history.replaceState(null, '', location.pathname + '?' + p.toString());
+    window.SGT_query(p);
   }
 
   $('jobs').addEventListener('click', function (e) {

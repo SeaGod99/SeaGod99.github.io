@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { ITEM_BITS, MAP_BITS, buildLinks, enc } from "./build-cross-links.mjs";
 import { PAGES, pageOf, PRESETS } from "../tools/now/reset-clock.js";
 
@@ -57,7 +57,9 @@ push("  還沒選職業時收起來", host.firstElementChild.hidden);
 // ── ③ 「這個職業」：每一條都要是目的頁真的有的職業 ───────────
 {
   const lvIdx = J("leveling-gear/_index.json").jobs, codex = new Set(J("action-codex/_index.json").jobs.map((j) => j.name)), names = new Map(lvIdx.map((j) => [j.job, j.name]));
-  const pick = (f) => new Set([...read(f).match(/var JOBS = (\[\[[\s\S]*?\]\]);/)[1].matchAll(/[A-Z]{3}(?=[,'])/g)].map((m) => m[0]));
+  const T = {}; new Function("window", read("assets/js/official-terms.js"))(T);
+  // 頁面用的是共用的職業分組；只列戰鬥職業的頁自己切前幾組
+  const pick = (f) => { const cut = /jobGroups\.slice\((\d), (\d)\)/.exec(read(f)); return new Set(T.OfficialTerms.jobGroups.slice(...(cut ? [+cut[1], +cut[2]] : [0])).flatMap((g) => g[1])); };
   const ok = {
     "tools/leveling-gear/": (p) => names.has(p.get("job")), "tools/gear-finder/": ((s) => (p) => s.has(p.get("j")))(pick("tools/gear-finder/gear-finder.js")),
     "tools/tome-plan/": ((s) => (p) => s.has(p.get("j")))(pick("tools/tome-plan/tome-plan.js")), "tools/job-quests/": ((s) => (p) => s.has(p.get("j")))(new Set(J("job-quests.json").jobs.map((j) => j.a))),

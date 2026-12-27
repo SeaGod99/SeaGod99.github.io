@@ -126,7 +126,7 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 樂譜的英文名與取得方式對齊道具（2026-11-23；冪等，**改過 `orchestrion.json` 或補過新曲後跑**） | `node scripts/patch-orchestrion-official.mjs`（dry-run 預設／`--apply`／`--offline`）：`nameEn` ← 道具英文名；「只有類型、沒有細節」的取得方式 ← 官方說明（客戶端 `Orchestrion.Description`）推出的類型＋原文；細節含「？？」（防雷遮名）的拿掉。帶細節的來源不動。跑完接 `patch-collection-duty-links.mjs --apply`、`patch-collection-shop-links.mjs --apply`（換掉的來源上的連結由它們依道具重接）。回歸 `node scripts/validate-orchestrion.mjs`（**每一首的道具都是「管弦樂琴樂譜：」**——「陳舊的樂譜：」是素材不是曲子，11-30 拿掉 4 件，知識庫 §4.11；英文名＝道具英文名、只有類型的只准是例外清單、官方說明句式的類型一致、不印「？？」；本機有客戶端快取時再逐首核對官方說明都已用上，CI 略過）|
 | 台服新條目的取得方式（收藏頁） | `node scripts/patch-collection-client-shops.mjs`（dry-run 預設／`--apply`）：只動台服版本清單裡的道具、只補細節是空的來源；商店結構走 Teamcraft 全球 `shops.json`、NPC 名與位置走 `scripts/lib/client-shop-sources.mjs`。**地點的 mapId 不在 `maps.json` 的記 null**（新地圖還沒收進 maps.json 時；新月島南部 967、渴望灣 1003 已於 10-10 補進，之後地名能唯一對到的會補回 mapId），地名與座標照留 |
 | 補新開放條目的繁中名（魚／園藝／鳥鞍／隨從） | `node scripts/patch-tw-names.mjs`（dry-run 預設／`--apply`，來源＝items.json，只補不覆蓋） |
-| 重建物品精簡表（改完 items.json **兩支都要跑**） | `node scripts/build-items-lite.mjs`（採集兩頁用）＋`node scripts/build-items-market.mjs`（市場頁用） |
+| 重建物品精簡表（改完 items.json **兩支都要跑**） | `node scripts/build-items-lite.mjs`（採集兩頁用）＋`node scripts/build-items-market.mjs`（市場頁用；同時產 `data/item-brief/` 48 片，物品小卡用） |
 | 重建市場頁的「取得管道」索引（改完 recipes／gathering／obtainable-methods／**monsters**） | `node scripts/build-market-sources.mjs` → 必接 `minify-data.mjs --apply`（怪物掉落的名字、等級、座標從 `monsters.json` 反查，知識庫 §4.113） |
 | 自採路線回歸（**改完 `tools/market/route.js`、`market.js` 的製作清單段、限時採集頁的追蹤，或重建 gathering／fishing-spots／vendor-prices／market-sources／recipes 必跑**） | `node scripts/validate-craft-route.mjs`（jsdom，35 項：批次進位與「已有」只扣一次、每種材料剛好列一次、地圖數＝暴力解、填「已有」不改變地圖與順序、怪物座標對得回怪物庫、追蹤寫的是數字且存檔壞掉不覆蓋、`?view=route` 不改平常的檢視）|
 | 更新 SW 快取版本（改完 assets/ 的 css/js 必跑） | `node scripts/bump-sw-version.mjs`（`--check` 只驗證） |
@@ -189,7 +189,9 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 | 重建快速鍵規劃（換台服版本後；**`craft-actions` 重建後也要重跑**） | `node scripts/build-hotbar.mjs`（dry-run 預設／`--apply`／`--offline`）→ `data/hotbar.json`（33 個職業、1,157 個技能）；升級關係的兩種來源見知識庫 §4.145 |
 | ↑ 那一頁的回歸（**改完 `tools/hotbar/`、上面那支、該資料、`my-jobs.js` 或 `canvas-kit.js` 必跑**） | `node scripts/validate-hotbar.mjs`（jsdom，40 項：指令寫法拿台服官方說明對、等級調低就換回那個等級的技能、分享連結不動到自己的）|
 | 貼清單匯入回歸（**改完 `market.js` 的 `parsePasteLines`／`importPasted` 必跑**） | `node scripts/validate-paste-import.mjs`（45 項，含名稱翻譯頁「全部帶去市場查價」的交接、上限 100 件與超過時講得出來；數量解析的 11 種貼法、查不到的要逐行列出、不解析外站連結這個決定）|
-| 製作計畫與採買彙總回歸（**改完 `market.js` 的 `craftSummaryHtml`／`renderCraftSimple`／`quote`／`costOf`／`copyBtn` 或 `vendor-prices.json` 必跑**） | `node scripts/validate-craft-plan.mjs`（jsdom，22 項：兩張表總額相同、NPC 與自訂價不算伺服器、每個物品名旁邊都有複製鈕、沒複製到不准打 ✓）|
+| 製作清單回歸（**改完 `market.js` 的 `buildPlan`／`renderCraft`／`quote`／`costOf`／`copyBtn` 或 `vendor-prices.json` 必跑**） | `node scripts/validate-craft-plan.mjs`（jsdom，38 項：總價＝各張採買卡相加、NPC 與自訂價不算伺服器、製作順序與數量守恆、買到的勾在需要量變了就不算、別頁加的東西不被蓋掉、每個物品名旁邊都有複製鈕、沒複製到不准打 ✓）|
+| 物品查詢與物品頁回歸（**改完 `market.js` 的搜尋段、`showDetail`、`applyNav` 或市場頁的 HTML 必跑**） | `node scripts/validate-market-search.mjs`（jsdom，32 項：打字就出結果、一批只查一次價、不可交易／沒人在賣／查不到價格分開講、8 個伺服器的最低價＝掛單暴力解、開物品頁再回來結果不變、重新整理真的重查）|
+| 物品小卡與任務小卡回歸（**改完 `assets/js/peek.js`、`nav.js` 攔連結那一段、`item-sources.js`、`data/item-brief/`、`lib/obtainable.mjs`，或任何一頁連到物品／任務的地方必跑**） | `node scripts/validate-peek.mjs`（jsdom，22 項：該攔不該攔的 13 種連結、換卡後舊資料不寫進來、清單的存檔鍵與市場頁相同、任務獎勵的任務都查得到、43 頁的連結還在）|
 | 首頁回歸（**改完 `index.html`、`nav.js` 的 `TOOLS`／`CATS`，或新增、移除、改名工具頁必跑**） | `node scripts/validate-home.mjs`（jsdom，40 項：首頁的卡片與分類＝nav.js 的那一份、情境句子的工具名＝卡片、收合與上一頁、搜尋每個工具打全名都排第一；知識庫 §4.150） |
 | 綁定備份檔回歸（**改完首頁的進度備份區必跑**） | `node scripts/validate-backup-file.mjs`（32 項：不支援的瀏覽器不長鈕、`requestPermission` 只能在使用者手勢裡要、handle 只能放 IndexedDB、被拒時不可靜默失敗）|
 | 多角色設定檔回歸（**改完 `assets/js/profiles.js` 必跑**） | `node scripts/validate-profiles.mjs`（41 項：白名單反轉、只覆蓋不刪、存不進去就不切、**匯入備份時名單取聯集且目前進度歸給備份當時作用中的角色**）|
@@ -388,7 +390,10 @@ tools/glamour/          # 併入的獨立子專案，自帶 Python 管線與 CLA
 - **要列「使用者標記過的限時目標」**（魚、採集點、無人島動物、探索筆記、天氣）→ 走 `assets/js/my-targets.js` 的 `loadTargets()`，拿到的每一項直接餵 `window-calc.js`。不要自己讀那幾個存檔鍵（知識庫 §4.141）。
 - **要用到使用者的職業等級或製作採集數值** → 走 `assets/js/my-jobs.js`（要先載 `official-terms.js`）：`MyJobs.level(縮寫)`、`last(這頁收的職業)`、`craft(縮寫)`、`gather()`；等級欄位下面放一個空元素叫 `MyJobs.note()` 就有「改看／改記成」；只問一個等級的頁用 `MyJobs.follow()`。**讀取自動、寫入一定要使用者按鈕**，不要自己讀寫 `ffxiv_job_quests`（知識庫 §4.140）。新頁要加進 `validate-my-jobs.mjs` 的 `PAGES`。
 - **要把畫面做成圖片** → 走 `assets/js/canvas-kit.js`（圖示、截短文字、存檔、複製、分享）。圖示不可以用 `xivapi.com/i/`，沒有 CORS、按存檔才會壞（知識庫 §4.146）。
-- **要複製文字** → 用 `window.SGT_copy(text)`（在 `theme.js`，回傳 Promise<是否成功>），成功才打 ✓。不要直接呼叫 `navigator.clipboard`：被瀏覽器擋掉時會沒反應，使用者以為複製到了。
+- **要列出物品或任務的名稱** → 寫成連結 `tools/market/?item=<id>`／`tools/quest-finder/?id=<id>`，點了會原地開小卡（`nav.js` 攔、`assets/js/peek.js` 畫，頁面不用載）。字面就是「去市場頁」的連結加 `data-full`（知識庫 §4.151）。
+- **要寫小工具函式之前先看 `theme.js` 的 `kit:start`～`kit:end`** → 跳脫 `SGT_esc`、搜尋比對 `SGT_fold`、複製 `SGT_copy`、圖示網址 `SGT_icon`、寫網址 `SGT_query`；查最低價 `Universalis.lowest`／`fetchLowest`；職業選單 `OfficialTerms.jobOptions`。不要再各頁寫一份（知識庫 §4.153）。
+- **要寫 jsdom 回歸** → `const { JSDOM, VirtualConsole } = await import('./lib/jsdom.mjs')`，不要直接 import `jsdom`（少了上面那些小工具，頁面會整頁掛掉）。
+- **要複製文字** → 用 `window.SGT_copy(text)`（在 `theme.js`，回傳 Promise<是否成功>），成功才打 ✓；失敗時它自己會開「請按 Ctrl+C」的視窗。不要直接呼叫 `navigator.clipboard`。
 - **要讀商店表** → 用 `scripts/lib/shops.mjs` 的 `loadShops()`（12-26 起內容一律以台服客戶端為準，Teamcraft 只提供店的清單與 NPC，見 `lib/client-shops.mjs` 檔頭；「哪些 NPC 開這間店」走 `lib/shop-keepers.mjs`），別直接讀 `out_data/shops.msgpack`（舊 dump，7.21 後的兌換品不在裡面）或自己抓 Teamcraft `shops.json`。台服店名：**客戶端 SpecialShop／GilShop 優先**、`tw-locales` 的 `shops` 備援（10-11 起，`loadShops()` 內建）。
 - **要「依取得方式篩選」而不是「查單一物品的取得方式」** → 那是兩件事：分片層（`data/item-sources/`）按需載入、答得了「這一件哪來的」，但答不了「哪些家具是 NPC 直接買得到的」——後者要把 36,335 件掃一遍。用 `data/item-source-types.json`（類型位元遮罩，差分陣列 gzip 15KB）。**選項名單要從那份檔案自己長出來**，寫死的話新增一種管道會從篩選裡安靜消失。
 - **要判斷「這個字串能不能印在畫面上」** → 用 `scripts/lib/tw-text.mjs` 的 `isTw()`，**不要再手寫 `/[一-鿿]/`**（站內曾有 19 份，每一份都有同一個洞：只要字串裡任何一處有漢字就整串放行，所以「コメンデーションクリスタルの取引」這種日文原文會直接上畫面）。`twName()` 用的是寬鬆版 `isTranslated()`——它只擋假名與遊戲內部佔位列，不要求漢字，因為台服真的會顯示 HP／PvP／F.A.T.E. 這類拉丁字串。**`twName()` 回傳有值不等於那是台服名**：上游語系檔的 `shops` 10 筆、`mobs` 89 筆、`statuses` 77 筆是未翻譯的日文。

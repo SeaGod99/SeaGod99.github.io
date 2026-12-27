@@ -9,7 +9,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-et-alarm.mjs
 
-import { JSDOM } from 'jsdom';
+import { JSDOM } from './lib/jsdom.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

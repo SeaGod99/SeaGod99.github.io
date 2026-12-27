@@ -66,7 +66,7 @@
     job: { label: '這個職業' }
   };
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
 
   // ── 對照表：畫面上真的有那一種 <nav> 才載 ──────────────────
   var load = {}, ready = { job: {} };

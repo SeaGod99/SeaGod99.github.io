@@ -69,7 +69,8 @@
     tbody td:first-child, tbody td:nth-child(2), tbody td:nth-child(4) { text-align: left; }
     tbody tr:hover { background: var(--bg-card-hover); }
     .i-icon { width: 26px; height: 26px; vertical-align: middle; border-radius: 4px; }
-    .i-name { font-weight: 600; }
+    .i-name { font-weight: 600; color: inherit; text-decoration: none; }
+    a.i-name:hover, a.i-name:focus-visible { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
     .i-cat { color: var(--text-muted); font-size: 0.72rem; }
     .cost { color: var(--gold); font-weight: 700; white-space: nowrap; }
     .where { color: var(--text-muted); font-size: 0.75rem; }
@@ -157,11 +158,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var onlyCollect = false, hideHave = false;
   var owned = CollectionOwned.snapshot();   // 各收藏頁的進度（只讀不寫；assets/js/collection-owned.js）
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function num(n) { return Number(n || 0).toLocaleString('en-US'); }
 
   /* 讀某個收藏頁的進度。各頁的 keyOf 格式不同（多數 'id:<id>'，寵物是純數字），
@@ -240,7 +237,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
         : '';
       return '<tr class="' + (have ? 'have' : '') + '">' +
         '<td>' + (it.icon ? '<img class="i-icon" src="' + ICON_CDN + esc(it.icon) + '" alt="" loading="lazy">' : '') + '</td>' +
-        '<td><span class="i-name">' + esc(it.name) + '</span>' +
+        '<td><a class="i-name" href="../market/?item=' + it.itemId + '">' + esc(it.name) + '</a>' +
           (it.own ? ' <a class="own-tag' + (have ? ' have' : '') + '" href="../../' + esc(it.own.path) + '?id=' + encodeURIComponent(CollectionOwned.firstKey(it.own.k)) + '">' +
             (have ? '✓ ' : '') + esc(it.own.label) + '</a>' : '') +
           '<div class="i-cat">' + esc(it.category || '—') + '</div></td>' +
@@ -277,8 +274,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (q) p.set('q', q);
     if (onlyCollect) p.set('only', '1');
     if (hideHave) p.set('hide', '1');
-    var s = p.toString();
-    try { history.replaceState(null, '', s ? '?' + s : location.pathname); } catch (e) {}
+    window.SGT_query(p);
   }
 
   function setCur(k) {

@@ -219,7 +219,7 @@ push('空狀態會教人去哪標記', /還沒有標記任何限時目標/.test(
   push('  站主確認的日期有記（畫面講出處用）', /^\d{4}-\d{2}-\d{2}$/.test(RC.OWNER_CONFIRMED || ''));
 
   // ── DOM（jsdom）──
-  const { JSDOM } = await import('jsdom');
+  const { JSDOM } = await import('./lib/jsdom.mjs');
   const mk = (init = {}) => {
     const dom = new JSDOM('<!DOCTYPE html><body><div id="h"></div></body>', { url: 'https://seagod99.github.io/tools/now/' });
     const store = new Map(Object.entries(init));

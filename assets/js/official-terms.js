@@ -22,6 +22,16 @@
   });
   function major(patch) { var m = String(patch == null ? '' : patch).match(/^(\d+)/); return m ? +m[1] : null; }
   T.jobName = function (abbr) { var j = T.jobs[abbr]; return j ? j.name : null; };
+  /** 職業選單的分組（順序＝遊戲內），[[組名, [縮寫…]]…] */
+  T.jobGroups = [['坦克', 'PLD,WAR,DRK,GNB'], ['治療', 'WHM,SCH,AST,SGE'], ['近戰', 'MNK,DRG,NIN,SAM,RPR,VPR'], ['遠程', 'BRD,MCH,DNC'], ['法系', 'BLM,SMN,RDM,PCT,BLU'],
+    ['製作', 'CRP,BSM,ARM,GSM,LTW,WVR,ALC,CUL'], ['採集', 'MIN,BTN,FSH']].map(function (g) { return [g[0], g[1].split(',')]; });
+  T.isJob = function (abbr, groups) { return (groups || T.jobGroups).some(function (g) { return g[1].indexOf(abbr) >= 0; }); };
+  /** <select> 的選項：first 是「不限」那一項的字（不給就沒有），groups 預設全部 */
+  T.jobOptions = function (first, groups) {
+    return (first ? '<option value="">' + first + '</option>' : '') + (groups || T.jobGroups).map(function (g) {
+      return '<optgroup label="' + g[0] + '">' + g[1].map(function (c) { return '<option value="' + c + '">' + T.jobName(c) + '</option>'; }).join('') + '</optgroup>';
+    }).join('');
+  };
   T.jobAbbrOf = function (name) { return byName[String(name || '').trim()] || null; };
   /** 2..7 或 '7.25' → 資料片物件 */
   T.expansion = function (majorOrPatch) {

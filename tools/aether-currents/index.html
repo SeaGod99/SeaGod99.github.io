@@ -196,7 +196,7 @@
 
 <script>
 (function () {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
 
   // 資料片名＝台服官方（assets/js/official-terms.js；篩選值仍是 '2.x'…，舊分享連結不受影響）
   var PATCH_LABELS = {};
@@ -263,6 +263,7 @@
           '<div class="current-label">' + esc(mainLabel) + '</div>' +
           '<div class="current-sublabel">' + esc(subLabel) + '</div>' +
         '</div>' +
+        (c.type === 'quest' ? '<a class="ac-map-btn" href="../quest-finder/?id=' + esc(c.questId) + '" aria-label="任務詳情：' + esc(mainLabel) + '">任務詳情</a>' : '') +
         mapBtn +
         '<span class="current-type tag ' + (c.type === 'quest' ? 'type-tag-quest' : 'type-tag-field') + '">' +
           (c.type === 'quest' ? '任務' : '野外') + '</span>' +
@@ -421,7 +422,7 @@
       }
       return;
     }
-    const b = e.target.closest('.ac-map-btn');
+    const b = e.target.closest('button.ac-map-btn');
     if (!b) return;
     const mapId = +b.dataset.mapid, x = +b.dataset.x, y = +b.dataset.y;
     const m = mapById.get(mapId);

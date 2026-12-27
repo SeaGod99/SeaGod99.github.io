@@ -6,14 +6,14 @@
 (function () {
   'use strict';
   var LS = 'ffxiv_tome_plan', WEEK = 7 * 86400000, ANCHOR = Date.UTC(2026, 5, 30, 8, 0, 0);
-  var JOBS = [['坦克', 'PLD,WAR,DRK,GNB'], ['治療', 'WHM,SCH,AST,SGE'], ['近戰', 'MNK,DRG,NIN,SAM,RPR,VPR'], ['遠程', 'BRD,MCH,DNC'], ['法系', 'BLM,SMN,RDM,PCT,BLU']];
+  var JOBS = window.OfficialTerms.jobGroups.slice(0, 5);      // 戰鬥職業
   var DB = null, KEY = {}, GROUP = [], S = { t: 2, j: '', q: '' }, P = null, broken = false, opened = {};
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
-  function img(n, s) { var t = ('000000' + n).slice(-6); return '<img src="https://xivapi.com/i/' + t.slice(0, 3) + '000/' + t + '.png" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
+  function img(n, s) { return '<img src="' + window.SGT_icon(n) + '" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
   function warn(t) { if (window.Toast) window.Toast.show(t); }
   function weekStart(now) { return ANCHOR + Math.floor((now - ANCHOR) / WEEK) * WEEK; }
   /** 台北時間的「12/30（二）」 */
@@ -131,7 +131,7 @@
   // ── 網址與事件 ─────────────────────────────────────
   function url() { var p = new URLSearchParams(); if (S.t !== 2) p.set('t', S.t + 1); if (S.j) p.set('j', S.j); if (S.q) p.set('q', S.q); var s = p.toString(), u = location.pathname + (s ? '?' + s : ''); if (u !== location.pathname + location.search) history.replaceState(null, '', u); }
   function read() {
-    var p = new URLSearchParams(location.search), okJob = function (j) { return JOBS.some(function (g) { return g[1].split(',').indexOf(j) >= 0; }); };
+    var p = new URLSearchParams(location.search), okJob = function (j) { return window.OfficialTerms.isJob(j, JOBS); };
     S.t = /^[123]$/.test(p.get('t')) ? p.get('t') - 1 : 2; S.j = okJob(p.get('j')) ? p.get('j') : p.has('j') ? '' : okJob(P.j) ? P.j : ''; S.q = p.get('q') || '';
   }
   function focus(sel) { var b = document.querySelector(sel); if (b && b.disabled) b = b.closest('li').querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
@@ -179,7 +179,7 @@
       l.forEach(function (b) { var up = b.l.filter(function (g) { return (g[4] || []).some(function (x) { return DB.item[x[0]][4] >= 0; }); }).length; b.kind = up * 2 > b.l.length ? 1 : b.l.filter(gear).length * 2 > b.l.length ? 0 : 2; b.il = Math.max.apply(null, b.l.map(function (g) { return DB.item[g[3][0][0]][2]; })); });
       l.sort(function (a, b) { return a.kind - b.kind || b.il - a.il; });
     });
-    $('job').innerHTML = '<option value="">全部</option>' + JOBS.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].split(',').map(function (c) { return '<option value="' + c + '">' + esc(window.OfficialTerms.jobName(c)) + '</option>'; }).join('') + '</optgroup>'; }).join('');
+    $('job').innerHTML = window.OfficialTerms.jobOptions('全部', JOBS);
     load(); read(); $('load').hidden = true; $('main').hidden = false; render();
   }).catch(function (e) { $('load').textContent = '載入失敗：' + e.message + '。重新整理再試一次。'; });
 })();

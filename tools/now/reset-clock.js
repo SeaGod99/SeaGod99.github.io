@@ -90,9 +90,7 @@ export function saveRoutine(storage, r, now) {
   catch (e) { return false; }
 }
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
+function esc(s) { return window.SGT_esc(s); }
 
 /**
  * 掛到 host 上。storage／now／toast 可注入（回歸測試用）。

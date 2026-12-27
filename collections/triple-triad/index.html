@@ -401,7 +401,7 @@
 <script>
 /* ── 兩種檢視共用的小格式化 ───────────────────────────────────────── */
 var TTFmt = (function () {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
   return {
     // 數值 10 在遊戲裡顯示成 A
     num: function (n) { return n === 10 ? 'A' : (n == null ? '?' : n); },
@@ -452,6 +452,7 @@ var TTFmt = (function () {
         if (s.duty && s.duty.length === 1 && s.detail === s.duty[0][1]) {
           d = '<a href="../../tools/duty-codex/?id=duty:' + s.duty[0][0] + '">' + d + '</a>';
         } else if (s.duty) d += CollectionTracker.sourceDuty(s);
+        else if (s.questId) d = '<a href="../../tools/quest-finder/?id=' + esc(s.questId) + '">' + d + '</a>';
         // 成就的達成條件（台服官方說明文，2026-09-23 由 tw-locales 補）
         if (s.condition) d += '<span class="tt-src-meta">' + esc(s.condition) + '</span>';
         if (s.achievementId != null) d += CollectionTracker.sourceAchievement(s);
@@ -482,7 +483,7 @@ var TTFmt = (function () {
 var TTAlbum = (function () {
   var PER_PAGE = 30, COLS = 5;
   var IMG_BASE = '../../assets/triple-triad/';
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
 
   var tracker = null;         // 引擎實例（由 onRender 帶進來）
   var slice = [];             // 這一頁的卡片
@@ -771,7 +772,7 @@ TTAlbum.boot();
    所以取的是 tracker.LIST 全量（已過 patch-gate）＋ 擁有狀態。
    對應地，切到這個檢視時把引擎的工具列與篩選區收起來，免得調了沒反應。 */
 var TTRoute = (function () {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
   var IMG_BASE = '../../assets/triple-triad/';
   var tracker = null;
   var mounted = false;

@@ -173,11 +173,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var ICON_CDN = 'https://xivapi.com/i/';
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
 
   /* 「連擊」與「解鎖時程」不是新的資料檔——兩者都由 `actions.json` 推出來，
      所以載的還是同一份。**不要為這兩個檢視另外產一份資料**，那就是兩份會漂的東西。 */
@@ -417,8 +413,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if ($('jobSel').value) p.set('job', $('jobSel').value);
     if ($('lvSel').value) p.set('lv', $('lvSel').value);
     if ($('pvpSel').value !== 'pve') p.set('pvp', $('pvpSel').value || 'all');
-    var qs = p.toString();
-    history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+    window.SGT_query(p);
   }
 
   fetch('../../data/action-codex/_index.json')

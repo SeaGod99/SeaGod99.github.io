@@ -7,7 +7,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-npc-outfits.mjs
 
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,7 +63,7 @@ async function open(qs = "", market = async (s, ids) => ({ items: Object.fromEnt
   const dom = new JSDOM(HTML, { url: "https://x.test/tools/npc-outfits/" + qs, runScripts: "outside-only", virtualConsole: vc }), w = dom.window;
   w.scrollTo = () => {};
   w.fetch = async (u) => ({ ok: true, json: async () => J(u.split("/data/")[1]) });
-  w.Universalis = { fetchAggregated: market };
+  w.eval(R("assets/js/universalis.js")); Object.assign(w.Universalis, { fetchAggregated: market });
   w.eval(R("tools/look-alikes/look-data.js")); w.eval(R("tools/npc-outfits/npc-outfits.js"));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
   for (let i = 0; i < 100 && $("#main").hidden; i++) await new Promise((r) => setTimeout(r, 20));

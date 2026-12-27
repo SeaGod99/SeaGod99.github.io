@@ -6,9 +6,9 @@
   var DB = null, CUR = null, S = { v: '', miss: false }, cache = {}, token = 0, BIG = 60;
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function esc(s) { return window.SGT_esc(s); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
-  function img(n, s) { if (!n) return '<span class="noimg"></span>'; var t = ('000000' + n).slice(-6); return '<img src="https://xivapi.com/i/' + t.slice(0, 3) + '000/' + t + '.png" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
+  function img(n, s) { if (!n) return '<span class="noimg"></span>'; return '<img src="' + window.SGT_icon(n) + '" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
   function expansion(v) { return window.OfficialTerms && window.OfficialTerms.expansionLabel ? window.OfficialTerms.expansionLabel(v) : v.split('.')[0] + '.x'; }
 
   // ── 畫面 ───────────────────────────────────────────

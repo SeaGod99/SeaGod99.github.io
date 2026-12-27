@@ -204,11 +204,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     wrap: document.getElementById('wrap')
   };
 
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
 
   // "/i/112000/112513_hr1.png" → assets/dungeons/112513_hr1.png（本地檔，沒有的就留白）
   function imgOf(d) {
@@ -313,8 +309,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
         return '<a' + (own ? ' class="own" title="已有（本站收藏頁勾過）" aria-label="' + nm + '（已有）"' : '') +
           ' href="../../' + esc(it[2]) + '?id=' + encodeURIComponent(window.CollectionOwned.firstKey(it[3])) + '">' + nm + '</a>';
       }
-      if (it[4]) return '<a href="../market/?item=' + iid + '" title="市場行情">' + nm + '</a>';
-      return nm;
+      return '<a href="../market/?item=' + iid + '">' + nm + '</a>';
     };
     return Object.keys(groups).sort(function (a, b) { return a - b; }).map(function (c) {
       var arr = groups[c], label = DROPS.cats[c];
@@ -396,8 +391,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (els.lv.value) p.set('lv', els.lv.value);
     if (els.coll.value) p.set('c', els.coll.value);
     if (ONLY_ID != null) { p.delete('q'); p.set('id', 'duty:' + ONLY_ID); }
-    var qs = p.toString();
-    history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+    window.SGT_query(p);
   }
 
   function applyURL() {

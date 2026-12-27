@@ -134,7 +134,7 @@ export function buildRoute(base, candidates) {
 }
 
 // ── 畫面 ──────────────────────────────────────────────────────────────
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = function (s) { return window.SGT_esc(s); };
 const num = (n) => Number(n).toLocaleString('en-US');
 const xy = (s) => (s.x == null || s.y == null ? '' : 'X ' + Number(s.x).toFixed(1) + '　Y ' + Number(s.y).toFixed(1));
 const wait = (secs) => { const m = Math.max(1, Math.floor(secs / 60)), h = Math.floor(m / 60); return h ? h + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; };

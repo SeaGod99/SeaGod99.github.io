@@ -83,7 +83,7 @@ function ensureDom() {
   overlay.addEventListener('click', e => { if (e.target === overlay) closeMapModal(); });
   overlay.querySelector('.mmw-close').addEventListener('click', closeMapModal);
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && overlay.style.display !== 'none') closeMapModal();
+    if (e.key === 'Escape' && overlay.style.display !== 'none') { e.preventDefault(); closeMapModal(); }   // 疊在對話框上時只關地圖，不連底下一起關
   });
   overlay.querySelector('.mmw-flag').addEventListener('click', e => {
     const btn = e.currentTarget;
@@ -146,6 +146,9 @@ export function openMapModal({ mapId, x, y, title, sub, flagText }) {
          <span class="mmw-pin" style="left:${px}%;top:${py}%">📍</span>`;
     }
   }
+  // 有開著的 <dialog> 時要放進去：它在最上層，放在 body 會被蓋住看不到
+  const open = document.querySelectorAll('dialog[open]'), host = open[open.length - 1] || document.body;
+  if (overlay.parentNode !== host) host.appendChild(overlay);
   overlay.style.display = 'flex';
 }
 
@@ -156,21 +159,4 @@ export function closeMapModal() {
 function fmt(n) { return (Math.round(n * 10) / 10).toFixed(1); }
 function clamp(p) { return Math.max(1, Math.min(99, p)); }
 
-/* 剪貼簿：clipboard API 失敗時退回 execCommand（非安全環境／遊戲內瀏覽器） */
-function copyText(text) {
-  if (navigator.clipboard?.writeText) {
-    return navigator.clipboard.writeText(text).then(() => true).catch(() => copyTextFallback(text));
-  }
-  return Promise.resolve(copyTextFallback(text));
-}
-function copyTextFallback(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.cssText = 'position:fixed;opacity:0';
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) {}
-  ta.remove();
-  return ok;
-}
+function copyText(text) { return window.SGT_copy(text); }

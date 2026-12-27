@@ -10,9 +10,7 @@
   var DB = null, byId = null, S = { from: 0, to: 0, done: [] }, plan = null, prices = null, priceState = '';
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function num(n) { return n.toLocaleString('en-US'); }
   function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
   function col(c) { return [c[2], c[3], c[4]]; }
@@ -132,7 +130,7 @@
     var agg = await window.Universalis.fetchAggregated('dc', ids);
     if (plan !== mine) return;                                       // 查的時候換了顏色
     priceState = agg ? '' : 'err';
-    if (agg) { prices = {}; ids.forEach(function (i) { var a = (agg.items || {})[i], o = a && a.nq && a.nq.minListing && a.nq.minListing.dc; prices[i] = o ? o.price : 0; }); }
+    if (agg) { prices = {}; ids.forEach(function (i) { var o = window.Universalis.lowest((agg.items || {})[i], 'nq'); prices[i] = o ? o.g : 0; }); }
     result();
   }
 

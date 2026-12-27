@@ -7,7 +7,7 @@ import { cleanName, encode, find, decode } from './code.js';
 
 const LS = 'ffxiv_group_farm', MAX = 23, PAGE = 25, OLD_DAYS = 30;
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = function (s) { return window.SGT_esc(s); };
 
 let D = null, shown = PAGE, broken = false, S = load(), inbox = [];
 

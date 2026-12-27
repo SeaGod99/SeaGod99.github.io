@@ -29,6 +29,7 @@ globalThis.document = {
   addEventListener() {}, body: { appendChild() {} }, head: { appendChild() {} },
 };
 globalThis.window = globalThis;
+new Function('window', (await import('./lib/jsdom.mjs')).KIT)(globalThis);   // 真的頁面在 <head> 就載了 theme.js 的共用小工具
 globalThis.location = { pathname: "/tools/fashion-report/", search: "", hash: "" };
 Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });
 globalThis.setInterval = () => 0;

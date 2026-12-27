@@ -425,11 +425,7 @@
 
   // nav.js 其餘部分一律走 textContent，所以本來沒有轉義函式。
   // 說明浮層要一次組出整張表，用 innerHTML 比較短，但那就得自己轉義。
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
 
   window.SGT_SHORTCUTS = {
     register: function (list) {
@@ -522,6 +518,28 @@
     else if (helpEl.contains(document.activeElement) === false) { e.preventDefault(); first.focus(); }
   }
 
+  /* 物品與任務的連結：左鍵原地開小卡（assets/js/peek.js，第一次用到才載），不離開正在看的頁。
+     Ctrl／Shift／中鍵、另開分頁的連結、帶 data-full 的（字面就是「去那一頁」）照原本的走；小卡載不到也照原本的走。
+     市場頁的物品連結、任務查詢頁的任務連結由那一頁自己處理。 */
+  var PEEK = [[/\/tools\/market\/(?:index\.html)?(?:\?item=|#item=)(\d+)$/, 'item', /\/tools\/market\//], [/\/tools\/quest-finder\/(?:index\.html)?\?id=(\d+)$/, 'quest', /\/tools\/quest-finder\//]];
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('data-full') || a.classList.contains('ct-act')) return;
+    PEEK.some(function (p) {
+      var m = p[0].exec(a.href);
+      if (!m || (p[2].test(location.pathname) && !a.closest('.pk'))) return false;
+      e.preventDefault();
+      if (window.Peek) { window.Peek[p[1]](m[1]); return true; }
+      var s = document.createElement('script');
+      s.src = ROOT + 'assets/js/peek.js';
+      s.onload = function () { window.Peek[p[1]](m[1]); };
+      s.onerror = function () { location.href = a.href; };
+      document.head.appendChild(s);
+      return true;
+    });
+  });
+
   // 全域快捷鍵
   function inField(el) {
     if (!el) return false;
@@ -529,7 +547,7 @@
     return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
   }
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); open(); return; }
+    if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (window.Peek) window.Peek.close(); open(); return; }
 
     // 說明浮層開著時只認 Esc（否則會一邊看說明一邊誤觸底下的頁面）
     if (helpOpen()) {

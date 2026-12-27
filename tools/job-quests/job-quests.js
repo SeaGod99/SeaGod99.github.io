@@ -14,7 +14,7 @@
   var DB = null, MSQ = {}, MNAME = {}, at = null, broken = false, save = { lv: {}, at: {} }, prog = {}, WHERE = {}, J = '';
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function esc(s) { return window.SGT_esc(s); }
   function warn(t) { if (window.Toast) window.Toast.show(t, 'err'); }
   function job(a) { return DB.jobs.find(function (j) { return j.a === a; }); }
   function cap(j) { return j.r === 'blue' ? 80 : 100; }
@@ -72,7 +72,7 @@
   }
 
   // ── 畫面 ───────────────────────────────────────────
-  function icon(j, s) { return '<img src="https://xivapi.com/i/062000/' + ('000000' + (62100 + j.id)).slice(-6) + '.png" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
+  function icon(j, s) { return '<img src="' + window.SGT_icon(62100 + j.id) + '" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
   function levelsHtml() {
     return ROLES.map(function (r) {
       return '<fieldset><legend>' + r[1] + '</legend>' + DB.jobs.filter(function (j) { return j.r === r[0]; }).map(function (j) {
@@ -180,8 +180,7 @@
       if (window.Toast && window.Toast.action) window.Toast.action('「' + q.n + '」記成做過了', { label: '復原', key: 'job-undo', onClick: function () { change(function (s) { if (before) s.at[k] = before; else delete s.at[k]; }); render(); } });
       var n = Array.prototype.find.call($('out').querySelectorAll('[data-next],select'), function (x) { return x.dataset.next === k || x.dataset.line === k; }); if (n) n.focus({ preventScroll: true });
     } else if (b.dataset.flag) {
-      var bad = function () { warn('複製失敗，請手動輸入：' + b.dataset.flag); };
-      if (!navigator.clipboard) bad(); else navigator.clipboard.writeText(b.dataset.flag).then(function () { if (window.Toast) window.Toast.show('已複製：' + b.dataset.flag); }, bad);
+      window.SGT_copy(b.dataset.flag).then(function (ok) { if (ok && window.Toast) window.Toast.show('已複製：' + b.dataset.flag); });
     }
   });
   function again() { if (DB) { load(); $('lv').innerHTML = levelsHtml(); render(); } }

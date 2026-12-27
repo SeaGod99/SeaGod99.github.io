@@ -122,11 +122,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   var SHARD = {};           // 資料片 id → Promise<細節檔>
   var ONLY_ID = null;       // ?id=<任務 id>：只列那一筆並展開（使用者一打字就解除）
   var $ = function (id) { return document.getElementById(id); };
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   // 索引列：[id, 名稱, 等級, 資料片序, 章節序, 區域序, 旗標]
   function expOf(r) { return IDX.exps[r[3]]; }
 
@@ -174,7 +170,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   function itemList(arr) {
     return arr.map(function (it) {
       var nm = esc(it[1]);
-      var link = it[3] ? '<a href="../market/?item=' + it[0] + '" title="市場行情">' + nm + '</a>' : nm;
+      var link = '<a href="../market/?item=' + it[0] + '">' + nm + '</a>';
       return link + (it[2] > 1 ? '<span class="qty"> ×' + it[2] + '</span>' : '');
     }).join('、');
   }
@@ -261,8 +257,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       if ($('q').value.trim()) p.set('q', $('q').value.trim());
       if ($('expSel').value !== '') p.set('e', $('expSel').value);
     }
-    var s = p.toString();
-    try { history.replaceState(null, '', s ? '?' + s : location.pathname); } catch (e) {}
+    window.SGT_query(p);
   }
 
   // 展開時才載細節（capture：toggle 不冒泡）

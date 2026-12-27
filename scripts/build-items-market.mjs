@@ -16,9 +16,13 @@
 // 列格式：[id, name, categoryIndex, iconNo, marketable(0/1), patch]
 // 前端用法見 tools/market/index.html 的 `expandMarketItems()`。
 //
+// 同時產 data/item-brief/<片號>.json（2026-12-27）：物品小卡（assets/js/peek.js）只要知道「這個 id 叫什麼、什麼圖示、能不能交易」，
+// 為此載整份 2.2MB 太貴，所以照 itemId >> 10 切片（片號算法與 item-sources、item-uses 相同），一次約 10KB。
+//   d: { id: [名稱, 圖示編號, 分類序, 能不能掛市場板(1/0)] }，c 是這一片用到的分類名
+//
 // 執行：node scripts/build-items-market.mjs
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -74,7 +78,21 @@ const out = {
 };
 writeFileSync(OUT, JSON.stringify(out) + "\n");
 
+const BRIEF = join(__dirname, "..", "data", "item-brief"), BITS = 10, shards = new Map();
+for (const r of rows) {
+  const s = r[0] >> BITS;
+  if (!shards.has(s)) shards.set(s, { c: [], d: {} });
+  const o = shards.get(s), name = categories[r[2]];
+  let c = o.c.indexOf(name); if (c < 0) c = o.c.push(name) - 1;
+  o.d[r[0]] = [r[1], r[3], c, r[4]];
+}
+mkdirSync(BRIEF, { recursive: true });
+for (const f of readdirSync(BRIEF)) if (/^\d+\.json$/.test(f) && !shards.has(parseInt(f, 10))) rmSync(join(BRIEF, f));
+for (const [s, o] of shards) writeFileSync(join(BRIEF, s + ".json"), JSON.stringify(o));
+writeFileSync(join(BRIEF, "_index.json"), JSON.stringify({ schema: "item-brief-index", updated: out.updated, source: out.source,
+  note: "片號 = itemId >> 10。d[id] = [名稱, 圖示編號(-1=沒有), 這一片 c[] 的分類序, 能不能掛市場板]", shardBits: BITS, count: rows.length, shards: shards.size }));
+
 const mb = (n) => (n / 1024 / 1024).toFixed(2) + " MB";
 console.log(`items.json    ${src.data.length} 筆 / ${mb(readFileSync(SRC).length)}`);
 console.log(`items-market  ${rows.length} 筆 / ${mb(readFileSync(OUT).length)}（略過無名 ${noName} 筆、${categories.length} 種分類）`);
-console.log("✅ 已寫入 data/items-market.json");
+console.log(`✅ 已寫入 data/items-market.json、data/item-brief/（${shards.size} 片）`);

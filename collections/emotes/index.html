@@ -131,7 +131,7 @@
       }
     ],
     card: function (e) {
-      var esc = CollectionTracker.esc;
+      var esc = function (s) { return window.SGT_esc(s); };
       var ICON_BASE = '../../assets/emotes';
       var iconFile = e.icon ? e.icon.split('/').pop().replace(/\.png$/i, '.webp') : null;
       var iconHtml = iconFile
@@ -157,7 +157,7 @@
         '<div class="col-tags">' + sourceTags + '</div>' +
         '<div class="col-detail">' + detailText + CollectionTracker.sourceConditions(sources) +
         CollectionTracker.sourceWheres(sources) + '</div>' +
-        '<div class="col-tags">' + catHtml + patchHtml + '</div>';
+        '<div class="col-tags">' + catHtml + patchHtml + '</div>' + CollectionTracker.itemLink(e.itemId);
     }
   });
 })();

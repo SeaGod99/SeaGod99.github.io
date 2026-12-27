@@ -444,7 +444,7 @@ const STAT_KEYS = ['physical','mental','tactical'];
 let modalRaceFilter = 'all';
 let modalJobFilter = 'all';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = function (s) { return window.SGT_esc(s); };
 
 // ─── LOAD DATA ────────────────────────────────────────────────────────────────
 async function loadData() {

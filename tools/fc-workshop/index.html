@@ -122,11 +122,7 @@
   var DATA = [];
   var state = { q: '', type: '', id: null };
   var $ = function (id) { return document.getElementById(id); };
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
 
   // 「潛水艇：船體」→ 組「潛水艇部件」、細類「船體」；其餘的類型本身就是組
@@ -247,8 +243,7 @@
       if ($('q').value.trim()) p.set('q', $('q').value.trim());
       if (state.type) p.set('type', state.type);
     }
-    var s = p.toString();
-    history.replaceState(null, '', s ? '?' + s : location.pathname);
+    window.SGT_query(p);
   }
 
   // toggle 不冒泡，用捕獲階段在容器上接

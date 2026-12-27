@@ -6,7 +6,7 @@
 // 需要 jsdom：npm i jsdom --no-save
 // 執行（repo 根目錄）：node scripts/validate-chocobo-dye.mjs
 
-import { JSDOM, VirtualConsole } from "jsdom";
+import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,7 +42,7 @@ async function open(qs = "", ls = {}, market = async (s, ids) => ({ items: Objec
   const dom = new JSDOM(HTML, { url: "https://x.test/tools/chocobo-dye/" + qs, runScripts: "outside-only", virtualConsole: vc }), w = dom.window;
   Object.entries(ls).forEach(([k, v]) => w.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)));
   w.fetch = async () => ({ ok: true, json: async () => J("chocobo-dye.json") });
-  w.Universalis = { fetchAggregated: market };
+  w.eval(R("assets/js/universalis.js")); Object.assign(w.Universalis, { fetchAggregated: market });
   w.eval(R("tools/chocobo-dye/chocobo-dye.js"));
   await new Promise((r) => setTimeout(r, 60));
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];

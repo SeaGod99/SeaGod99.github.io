@@ -6,11 +6,6 @@
 
   var LD = window.LookData;
   var PAGE = 40, HITS = 40, SRC_MAX = 3;
-  var JOBS = [
-    ['坦克', 'PLD,WAR,DRK,GNB'], ['治療', 'WHM,SCH,AST,SGE'], ['近戰', 'MNK,DRG,NIN,SAM,RPR,VPR'], ['遠程', 'BRD,MCH,DNC'],
-    ['法系', 'BLM,SMN,RDM,PCT,BLU'], ['製作', 'CRP,BSM,ARM,GSM,LTW,WVR,ALC,CUL'], ['採集', 'MIN,BTN,FSH']
-  ];
-
   var DB = null, ALL = [], SWAPS = [];
   var S = { id: 0, q: '', job: '', mk: false, dye: false, cat: '' };
   var limit = PAGE;
@@ -18,9 +13,7 @@
   var sources = new Map();
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
 
@@ -66,7 +59,7 @@
     return '<li class="it" data-id="' + x.id + '">' + img(x) +
       '<div><button type="button" class="nm" data-pick="' + x.id + '">' + esc(x.name) + '</button>' + tags(x) + '<div class="sub">' + sub(x) + '</div></div>' +
       '<div class="src">' + sourceHtml(x) + '</div>' +
-      '<div class="pr">' + priceHtml(x) + (x.mk ? '<a href="../market/?item=' + x.id + '">市場頁</a>' : '') + '</div></li>';
+      '<div class="pr">' + priceHtml(x) + (x.mk ? '<a href="../market/?item=' + x.id + '">詳情</a>' : '') + '</div></li>';
   }
 
   // ── 三種畫面 ───────────────────────────────────────
@@ -93,7 +86,7 @@
     shown = [x].concat(okS.slice(0, limit), okN.slice(0, left));
     priced = [x].concat(okS, okN);              // 「最便宜」要全部比過，不能只比畫面上列出來的
     return '<div class="me">' + img(x) + '<div><h2 id="meName" tabindex="-1">' + esc(x.name) + '</h2>' + tags(x) + '<div class="sub">' + esc(x.shape.cat) + '・' + sub(x) + '</div>' +
-      '<div class="src">' + sourceHtml(x) + '</div></div><div class="pr">' + priceHtml(x) + (x.mk ? '<a href="../market/?item=' + x.id + '">市場頁</a>' : '') + '</div></div><nav class="xl" data-xl="item" data-id="' + x.id + '" data-here="look" data-name="' + esc(x.name) + '"></nav>' +
+      '<div class="src">' + sourceHtml(x) + '</div></div><div class="pr">' + priceHtml(x) + (x.mk ? '<a href="../market/?item=' + x.id + '">詳情</a>' : '') + '</div></div><nav class="xl" data-xl="item" data-id="' + x.id + '" data-here="look" data-name="' + esc(x.name) + '"></nav>' +
       (okS.concat(okN).some(function (y) { return y.mk; }) ? '<p class="sum" id="sum" aria-live="polite">' + summary(x, okS, okN) + '</p>' : '') +
       section('一模一樣', same, okS, limit, '沒有別件跟它一模一樣') +
       section('造型一樣、配色不同', near, okN, left) +
@@ -181,15 +174,9 @@
     var ids = priced.filter(function (x) { return x.mk && !asked[x.id]; }).map(function (x) { return x.id; });
     if (ids.length) {
       ids.forEach(function (id) { asked[id] = 1; });
-      Universalis.fetchAggregated('dc', ids).then(function (agg) {
-        priceErr = !agg;
-        ids.forEach(function (id) {
-          if (!agg) { delete asked[id]; return; }
-          var a = (agg.items || {})[id] || {};
-          prices[id] = ['nq', 'hq'].map(function (k) { return a[k] && a[k].minListing && a[k].minListing.dc; }).filter(Boolean).reduce(function (m, o) {
-            return !m || o.price < m.g ? { g: o.price, w: o.worldId } : m;
-          }, null);
-        });
+      Universalis.fetchLowest(ids, prices).then(function (ok) {
+        priceErr = !ok;
+        if (!ok) ids.forEach(function (id) { delete asked[id]; });
         refresh();
       });
     }
@@ -220,7 +207,7 @@
     var p = new URLSearchParams(location.search);
     S.id = DB.byId[p.get('id')] ? +p.get('id') : 0;
     S.q = p.get('q') || '';
-    S.job = JOBS.some(function (g) { return g[1].split(',').indexOf(p.get('job')) >= 0; }) ? p.get('job') : '';
+    S.job = window.OfficialTerms.isJob(p.get('job')) ? p.get('job') : '';
     S.mk = p.get('mk') === '1'; S.dye = p.get('dye') === '1';
     S.cat = cats().indexOf(p.get('cat')) >= 0 ? p.get('cat') : '';
     limit = PAGE;
@@ -252,9 +239,7 @@
   window.addEventListener('popstate', function () { readUrl(); render(); });
 
   // ── 載入 ───────────────────────────────────────────
-  $('jobSel').innerHTML = '<option value="">不限</option>' + JOBS.map(function (g) {
-    return '<optgroup label="' + g[0] + '">' + g[1].split(',').map(function (c) { return '<option value="' + c + '">' + window.OfficialTerms.jobName(c) + '</option>'; }).join('') + '</optgroup>';
-  }).join('');
+  $('jobSel').innerHTML = window.OfficialTerms.jobOptions('不限');
   fetch('../../data/look-alikes.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (db) {
     DB = LD.unpack(db);
     DB.shapes.forEach(function (s) {

@@ -47,6 +47,27 @@ function instanceIdsOf(itemId) {
   return _inst.get(Number(itemId)) || null;
 }
 
+/* 任務獎勵也一樣：精簡版只剩「有這條管道」，是哪個任務要回完整版查（data 是任務 id 陣列）。
+   只認任務查詢頁收得到的（data/quests/_index.json＝有台服名的任務），名稱也取那一份，連過去才一定找得到。2026-12-27 */
+let _quest = null;
+function questsOf(itemId) {
+  if (!_quest) {
+    const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+    const om = decode(readFileSync(join(root, "out_data", "obtainable-methods.msgpack")));
+    const name = new Map(JSON.parse(readFileSync(join(root, "data", "quests", "_index.json"), "utf8")).data.map((r) => [r[0], r[1]]));
+    _quest = new Map();
+    for (const [k, ms] of Object.entries(om)) {
+      const m = (ms || []).find((x) => x && x.type === "quest");
+      if (!m || !Array.isArray(m.data)) continue;
+      const seen = new Set(), out = [];
+      for (const id of m.data) { const n = name.get(Number(id)); if (n && !seen.has(n)) { seen.add(n); out.push([Number(id), n]); } }   // 三國各一個的同名任務只列一次
+      if (out.length) _quest.set(Number(k), out);
+    }
+  }
+  return _quest.get(Number(itemId)) || null;
+}
+const MAX_QUESTS = 3;   // 貨幣、染劑可以有上百個任務在給，全列沒有用
+
 // 副本 id 對照只在用到 instance 來源時才載（讀三份檔，約 1MB）
 let _dm = null;
 const dutyMap = () => _dm || (_dm = loadDutyMap());
@@ -169,8 +190,13 @@ export function convertOm(m, { skip = SKIP_MARKET, twShop = null, vendor = null,
       }
       return { t: '副本', d: `${m.totalInstances || 1} 個副本可產出` };
     }
-    case 'quest':
-      return { t: '任務獎勵', d: twOnly(m.questName) || '任務獎勵' };
+    case 'quest': {
+      // 帶 qu（[[任務 id, 名稱]…]）讓前端連到任務；d 是同一份的純文字版
+      const q = itemId != null ? questsOf(itemId) : null;
+      if (!q) return { t: '任務獎勵', d: twOnly(m.questName) || '任務獎勵' };
+      const more = q.length - MAX_QUESTS;
+      return { t: '任務獎勵', d: q.slice(0, MAX_QUESTS).map((x) => x[1]).join('、') + (more > 0 ? ` 等 ${q.length} 個任務` : ''), qu: q.slice(0, MAX_QUESTS) };
+    }
     case 'gathering':
       // 詳細座標另外由 gathering.json 補；這裡只當「確實是採集品」的佐證
       return { t: '採集', d: m.level ? `採集 Lv.${m.level}` : '採集獲得' };
@@ -227,6 +253,7 @@ export function normalizeEntries(list, { max = 8 } = {}) {
     if (e.w) o.w = e.w;
     if (e.map != null) o.map = e.map;
     if (e.du && e.du.length) o.du = e.du;   // 副本 id（前端連副本圖鑑）
+    if (e.qu && e.qu.length) o.qu = e.qu;   // [[任務 id, 名稱]…]（前端開任務小卡）
     if (e.mob) { o.mob = e.mob; o.x = e.x; o.y = e.y; }   // 掉落的怪與代表座標（製作清單的自採路線用）
     return o;
   });

@@ -28,7 +28,7 @@ import { isTw } from "./lib/tw-text.mjs";
 import { COLLECTIONS, TRIAD } from "./lib/collection-owners.mjs";
 
 let JSDOM, VirtualConsole;
-try { ({ JSDOM, VirtualConsole } = await import("jsdom")); }
+try { ({ JSDOM, VirtualConsole } = await import("./lib/jsdom.mjs")); }
 catch { console.error("需要 jsdom：npm i jsdom --no-save"); process.exit(2); }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -189,7 +189,7 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
   push(`⑦ 讀收藏進度的 ${CONSUMERS.length} 頁都載共用的 collection-owned.js、沒有人自己再寫一份`, bad.length === 0, bad.join("；") || CONSUMERS.length + " 頁");
 
   // 共用檔本身：數字鍵（寵物頁）與字串鍵都認得、壞掉的存檔不炸
-  const { JSDOM } = await import("jsdom");
+  const { JSDOM } = await import("./lib/jsdom.mjs");
   const w = new JSDOM("", { runScripts: "outside-only", url: "https://seagod99.github.io/" }).window;
   w.localStorage.setItem("ffxiv_minions_owned", "[12,34]");
   w.localStorage.setItem("ffxiv_mounts_owned", '["id:7"]');

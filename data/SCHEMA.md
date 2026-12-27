@@ -1024,6 +1024,11 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 ---
 
+### 2.21b item-brief（物品名片層，2026-12-27）
+
+`data/item-brief/<itemId >> 10>.json`＝`{ c: [分類名…], d: { id: [名稱, 圖示編號（-1＝沒有）, c 的索引, 能不能掛市場板 0/1] } }`。
+物品小卡（`assets/js/peek.js`）點開才載一片。由 `build-items-market.mjs` 和 `items-market.json` 一起產。
+
 ### 2.21 item-sources（取得管道分片層）
 
 `data/item-sources/` 是一個**目錄**不是單檔：36,335 件物品的取得管道依 `itemId >> 10`
@@ -1040,6 +1045,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 | `t` | 管道類型（兌換／NPC商店／副本／採集／可製作／商城購買…）|
 | `d` | 說明 |
 | `w` | 地點或 NPC（可選，沒有就不寫這個欄位）|
+| `qu` | 任務獎勵才有：`[[任務 id, 任務名]…]`，最多 3 個（全部幾個寫在 `d`）|
 | `map` | mapId（可選）|
 
 欄位名刻意用單字母——整份是前端會載的，欄位名佔的位元組不比值少。

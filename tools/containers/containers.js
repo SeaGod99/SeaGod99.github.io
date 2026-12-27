@@ -7,12 +7,10 @@
 
   var DB = null, byId = null, MK = null, own = null;
   var S = { k: 'map', q: '', m: false, id: 0 };
-  var prices = {}, busy = 0, failed = 0, dc = true;
+  var prices = {}, busy = 0, failed = 0;
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return n.toLocaleString('en-US'); }
 
@@ -36,11 +34,7 @@
   }
 
   // ── 市價（按了才查） ─────────────────────────────────
-  function low(a) {
-    var best = null;
-    ['nq', 'hq'].forEach(function (q) { var m = a && a[q] && a[q].minListing, o = m && (dc ? m.dc : m.world); if (o && (!best || o.price < best)) best = o.price; });
-    return best;
-  }
+  function low(a) { var o = window.Universalis.lowest(a); return o && o.g; }
   async function loadPrices(b) {
     var ids = [b[0]].concat(b[2]).filter(function (i) { return MK.has(i) && !(i in prices); });
     busy = b[0]; failed = 0; redraw(b[0]);
@@ -103,8 +97,7 @@
     if (S.q.trim()) p.set('q', S.q.trim());
     if (S.m) p.set('m', '1');
     if (S.id) p.set('id', S.id);
-    var s = p.toString();
-    history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+    window.SGT_query(p);
   }
   function render() {
     var l = shown(), q = S.q.trim();

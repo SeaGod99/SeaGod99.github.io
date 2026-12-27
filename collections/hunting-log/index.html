@@ -91,7 +91,7 @@
 
 <script>
 (function () {
-  var esc = CollectionTracker.esc;
+  var esc = function (s) { return window.SGT_esc(s); };
   var tracker = null;
 
   var RANK_LABEL = ['', '第一階', '第二階', '第三階', '第四階', '第五階'];

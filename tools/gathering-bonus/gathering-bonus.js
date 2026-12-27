@@ -14,9 +14,7 @@
   var MJ = window.MyJobs, byLv = null;      // byLv＝這一段是照哪個職業的等級挑的 {name, lv}
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+  function esc(s) { return window.SGT_esc(s); }
   function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
   function num(n) { return n.toLocaleString('en-US'); }
 
@@ -128,8 +126,7 @@
     if (S.j !== '') p.set('j', S.j);
     if (S.t) p.set('t', S.t);
     if (S.q.trim()) p.set('q', S.q.trim());
-    var qs = p.toString();
-    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    window.SGT_query(p);
   }
 
   // ── 事件 ───────────────────────────────────────────

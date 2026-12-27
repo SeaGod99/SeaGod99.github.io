@@ -38,6 +38,8 @@
   var LS_PVIEW = 'ffxiv_market_planview';
   var LS_HQO = 'ffxiv_market_hqoverride';
   var LS_POVR = 'ffxiv_market_priceoverride';
+  var LS_BOUGHT = 'ffxiv_market_bought';
+  var LS_RECENT = 'ffxiv_market_recent';
   var LS_MIGRATED = 'ffxiv_market_migrated';
   // 舊 key → 新 key（2026-08-10 改名；保留對照表供一次性搬移，勿刪）
   var LS_LEGACY = {
@@ -93,9 +95,11 @@
   var routeNpc = true;               // 自採路線：NPC 有賣的材料就用買的
   var excludeCrystals = true;        // 省略水晶（不列入樹與成本），預設開
   var hqProduct = true;              // 可製作成品以 HQ 市價比較，預設開
-  var craftView = 'simple';          // 製作清單子分頁：simple（簡易清單）/ tree（樹狀分析）
+  var craftView = 'simple';          // 製作清單的看法：simple 採買與製作／plan 材料明細／tree 樹狀圖／route 自採路線（見 CVIEWS）
   var gotMap = {};                   // 「手上已有」的數量：itemId -> 已有數。**會參與計畫計算**：
                                      // 標記已有的節點整個子樹會從計畫消失（清空清單時一併重設）
+  var bought = {};                   // 跨伺服器的採買勾到一半：見 buyLine()
+  var recent = [];                   // 最近看過的物品 id，新的在前
   var planIndex = new Map();         // 目前計畫每個物品的合計 {qty, need}，供「✓ 我有了」一次補滿
   var planOpen = new Map();          // 計畫清單展開狀態的個別覆寫：path -> 是否展開（不持久化）
   var planAll = null;                // 全部展開／收合：true／false／null＝各自照預設
@@ -105,8 +109,6 @@
   var priceOverride = {};            // 「我實際買到的價」：itemId -> 單價。設了就完全取代市價參與計算
   var worldCompare = null;           // 8 服一站購足比較結果（按鈕觸發後才有；換 scope／清單即失效）
   var worldCompareBusy = false;
-  var lastBuyList = [];              // 最近一次算出的採買彙總（供「複製清單」用）
-  var lastRouteGroups = [];          // 同上，但已依伺服器分好組
 
   // ---- 工具 ----
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -131,7 +133,7 @@
       };
     });
   }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function esc(s) { return window.SGT_esc(s); }
   /* 中點摺疊：台服 7.25 把物品名的「·」改成「・」，使用者打字常是「·」或注音的「‧」；比對前換成同一個字 */
   function foldDots(s) { return String(s).replace(/[·・‧•]/g, '・'); }
   function relTime(ms) {
@@ -171,7 +173,7 @@
     try { lists = JSON.parse(localStorage.getItem(LS_LISTS) || '[]'); } catch (e) { lists = []; }
     try { craft = JSON.parse(localStorage.getItem(LS_DRAFT) || '[]'); } catch (e) { craft = []; }
     try { var o = JSON.parse(localStorage.getItem(LS_OPTS) || '{}'); if (o && typeof o === 'object') { if (o.excludeCrystals != null) excludeCrystals = !!o.excludeCrystals; if (o.hqProduct != null) hqProduct = !!o.hqProduct; if (o.routeNpc != null) routeNpc = !!o.routeNpc; } } catch (e) {}
-    try { var cv = localStorage.getItem(LS_CVIEW); if (cv === 'simple' || cv === 'tree' || cv === 'route') craftView = cv; } catch (e) {}
+    try { var cv = localStorage.getItem(LS_CVIEW); if (isCview(cv)) craftView = cv; } catch (e) {}
     try { gotMap = JSON.parse(localStorage.getItem(LS_GOT) || '{}'); } catch (e) { gotMap = {}; }
     try { var pv = localStorage.getItem(LS_PVIEW); if (pv && ['tree', 'direct', 'all', 'base', 'mid'].indexOf(pv) >= 0) planView = pv; } catch (e) {}
     try { hqOverride = JSON.parse(localStorage.getItem(LS_HQO) || '{}'); } catch (e) { hqOverride = {}; }
@@ -180,6 +182,11 @@
       var fo = JSON.parse(localStorage.getItem(LS_FOLD) || '{}');
       if (fo && typeof fo === 'object') Object.keys(panelOpen).forEach(function (k) { if (fo[k] != null) panelOpen[k] = !!fo[k]; });
     } catch (e) {}
+    try { bought = JSON.parse(localStorage.getItem(LS_BOUGHT) || '{}'); } catch (e) { bought = {}; }
+    if (!bought || typeof bought !== 'object' || Array.isArray(bought)) bought = {};
+    Object.keys(bought).forEach(function (k) { if (!bought[k] || !Array.isArray(bought[k].w)) delete bought[k]; });
+    try { recent = JSON.parse(localStorage.getItem(LS_RECENT) || '[]'); } catch (e) { recent = []; }
+    if (!Array.isArray(recent)) recent = [];
     if (!gotMap || typeof gotMap !== 'object' || Array.isArray(gotMap)) gotMap = {};
     if (!hqOverride || typeof hqOverride !== 'object' || Array.isArray(hqOverride)) hqOverride = {};
     if (!priceOverride || typeof priceOverride !== 'object' || Array.isArray(priceOverride)) priceOverride = {};
@@ -192,6 +199,7 @@
   function saveOpts() { try { localStorage.setItem(LS_OPTS, JSON.stringify({ excludeCrystals: excludeCrystals, hqProduct: hqProduct, routeNpc: routeNpc })); } catch (e) {} }
   function saveCview() { try { localStorage.setItem(LS_CVIEW, craftView); } catch (e) {} }
   function saveGot() { try { localStorage.setItem(LS_GOT, JSON.stringify(gotMap)); } catch (e) {} }
+  function saveBought() { try { localStorage.setItem(LS_BOUGHT, JSON.stringify(bought)); } catch (e) {} }
   function savePview() { try { localStorage.setItem(LS_PVIEW, planView); } catch (e) {} }
   function saveHqo() { try { localStorage.setItem(LS_HQO, JSON.stringify(hqOverride)); } catch (e) {} }
   function savePovr() { try { localStorage.setItem(LS_POVR, JSON.stringify(priceOverride)); } catch (e) {} }
@@ -200,25 +208,7 @@
 
   function isCrystal(id) { var it = itemById.get(id); return !!(it && it.category === '水晶'); }
   function getQty(id) { var c = craft.find(function (x) { return x.itemId === id; }); return c ? c.qty : 1; }
-  // 回 Promise<是否真的複製到>：沒複製到不可以打 ✓
-  function copyName(name) {
-    // clipboard API 失敗時退回 execCommand（非安全環境／遊戲內瀏覽器）
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = name;
-      ta.style.cssText = 'position:fixed;opacity:0';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) {}
-      ta.remove();
-      return ok;
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(name).then(function () { return true; }, fallback);
-    }
-    return Promise.resolve(fallback());
-  }
+  function copyName(name) { return window.SGT_copy(name); }      // 回 Promise<是否真的複製到>：沒複製到不可以打 ✓
 
   // 複製物品名稱的 ⧉ 鈕。列出物品名的地方都用這一顆（自採路線的在 route.js，class 相同）；
   // 只複製名稱本身，不含數量與 HQ——貼進遊戲的市場板搜尋才找得到。
@@ -253,16 +243,19 @@
   // 依伺服器分組的版本則對應「跑一趟買一批」的實際動線。
   function planText(mode) {
     var head = '【FF14 採買清單】採購範圍：' + scopeLabel() + '　' + new Date().toLocaleString('zh-TW');
-    if (mode === 'world' && lastRouteGroups.length) {
-      return head + '\n' + lastRouteGroups.map(function (e) {
-        return '\n── ' + e[0] + '（' + fmt(e[1].sub) + ' G）──\n' +
-          e[1].items.map(function (r) { return r.name + ' ×' + r.qty + (r.v ? '　' + vendorText(r.v) : ''); }).join('\n');
-      }).join('\n');
+    var P = lastPlan, left = function (p) { return !p.done; };
+    if (!P) return head;
+    if (mode === 'world') {
+      return head + '\n' + P.worlds.map(function (g) { return { w: g.w, sub: g.sub, items: g.items.filter(function (r) { return left(r.part); }) }; })
+        .filter(function (g) { return g.items.length; }).map(function (g) {
+          return '\n── ' + g.w + '（' + fmt(g.sub) + ' G）──\n' +
+            g.items.map(function (r) { return r.name + ' ×' + r.part.qty + (r.part.v ? '　' + vendorText(r.part.v) : ''); }).join('\n');
+        }).join('\n');
     }
-    var sum = lastBuyList.reduce(function (a, r) { return a + (r.sub || 0); }, 0);
-    return head + '\n' + lastBuyList.map(function (r) {
-      return r.name + ' ×' + r.qty + '　' + (r.sub != null ? fmt(r.sub) + ' G' : '（無市價）') + (r.v ? '　' + vendorText(r.v) : '');
-    }).join('\n') + '\n合計 ' + fmt(sum) + ' G';
+    return head + '\n' + P.buy.map(function (r) {
+      var ps = r.parts.filter(left), n = ps.reduce(function (a, p) { return a + p.qty; }, 0), c = ps.reduce(function (a, p) { return a + (p.cost || 0); }, 0);
+      return n ? r.name + ' ×' + n + '　' + (c ? fmt(c) + ' G' : '（無市價）') + (ps[0].v ? '　' + vendorText(ps[0].v) : '') : '';
+    }).filter(Boolean).join('\n') + '\n合計 ' + fmt(P.remain) + ' G';
   }
 
   function vendorText(v) {
@@ -343,7 +336,7 @@
   // 說「1 種寶箱開得到」等於沒說——不佔一整列，收成一行類型清單就好。
   var SRC_ACTIONABLE = { '採集': 1, '軍票兌換': 1, '兌換': 1, 'NPC商店': 1, '園藝': 1, '無人島': 1 };
 
-  async function renderSources(el, id) {
+  async function renderSources(el, id, open) {
     var it = itemById.get(id);
     var untradable = !!(it && !it.marketable);
     try { await ensureSources(); }
@@ -367,7 +360,7 @@
     }
 
     // 怪物掉落有寫是哪隻、在哪（w）的才算；只有四個字的歸到「另可由」
-    var doable = function (s) { return SRC_ACTIONABLE[s.t] || (s.t === '怪物掉落' && s.w); };
+    var doable = function (s) { return SRC_ACTIONABLE[s.t] || (s.t === '怪物掉落' && s.w) || s.qu || s.du; };
     var main = list.filter(doable);
     var vague = list.filter(function (s) { return !doable(s); });
     var vagueTypes = [];
@@ -375,7 +368,7 @@
 
     // 摘要要在收合狀態下就有用：講第一個可行管道 ＋ 還有幾條
     var head = main.length
-      ? main[0].t + (main[0].w ? '（' + main[0].w + '）' : '') +
+      ? main[0].t + (main[0].w ? '（' + main[0].w + '）' : main[0].qu ? '（' + main[0].qu[0][1] + '）' : '') +
         (list.length > 1 ? ' 等 ' + list.length + ' 種管道' : '')
       : vagueTypes.join('、');
 
@@ -392,7 +385,7 @@
             '" title="到園藝配種計算看種植方式">' + esc(s.t) + ' →</a>'
           : '<span class="src-tag ' + (SRC_TAG_CLASS[s.t] || 'src-other') + '">' + esc(s.t) + '</span>';
         return '<div class="src-row">' + tag +
-          '<span class="src-d">' + esc(s.d) + '</span>' +
+          '<span class="src-d">' + (window.ItemSources && ItemSources.desc ? ItemSources.desc(s) : esc(s.d)) + '</span>' +
           (s.w ? '<span class="src-where">' + esc(s.w) + '</span>' : '') +
           '</div>';
       }).join('') + '</div>' : '') +
@@ -405,7 +398,7 @@
 
     el.innerHTML = foldHtml('src',
       untradable ? '🔒 不可交易 · 要自己去弄' : '🧭 也可以自己取得',
-      esc(head), body, untradable);
+      esc(head), body, untradable || open);
     bindFolds(el);
   }
 
@@ -525,11 +518,14 @@
     return txt ? '<span class="result-craft">🔨 ' + esc(txt) + '</span>' : '';
   }
 
-  // ===================== 搜尋（全延遲觸發：條件皆 staged，按搜尋鈕／Enter 才執行）=====================
+  // ===================== 搜尋 =====================
+  /* 物品名都在本機，不用等伺服器：打字、改篩選都馬上重算（2026-12-27 前要按「搜尋」才會動，
+     改了條件又忘了按，看到的是上一次的結果）。價格要連線，等手停下來才查一次。 */
   var jobFilter = new Set();         // 製作職業篩選（複選；空＝不篩）
   var searchOut = [];                // 目前搜尋結果（換頁重繪用）
   var searchPage = 1;                // 目前頁碼
   var searchToken = 0;               // 連續搜尋競態守門
+  var listPrice = new Map();         // 結果列的價格：id → fetchAggregated 的一件；查過沒有資料的記 null
 
   function matchesJobFilter(it) {
     if (!jobFilter.size) return true;
@@ -540,18 +536,15 @@
     return false;
   }
 
-  // 範圍輸入解析：留空＝不限；min>max 靜默交換（同時回寫輸入框讓交換可見）
+  // 範圍輸入：留空＝不限；填反了就當成對調（不回寫輸入框，使用者可能正打到一半）
   function parseRange(minEl, maxEl) {
     var min = minEl.value === '' ? null : Math.max(1, parseInt(minEl.value, 10) || 1);
     var max = maxEl.value === '' ? null : Math.max(1, parseInt(maxEl.value, 10) || 1);
-    if (min != null && max != null && min > max) {
-      var t = min; min = max; max = t;
-      minEl.value = min; maxEl.value = max;
-    }
+    if (min != null && max != null && min > max) { var t = min; min = max; max = t; }
     return { min: min, max: max, active: min != null || max != null };
   }
 
-  // 製作等級：任一配方職業等級落在範圍內（若有選職業 chips，只看被選職業的配方）
+  // 製作等級：任一配方職業等級落在範圍內（若有選職業，只看被選職業的配方）
   function matchesCraftLv(it, cr) {
     if (!cr.active) return true;
     var jm = recipeJobsByItem && recipeJobsByItem.get(it.id);
@@ -593,140 +586,283 @@
     return e ? e[0] : -1;
   }
 
-  function resultCardHtml(it) {
-    var tags = '';
-    if (!it.marketable) tags += '<span class="tag untradable">不可交易</span>';
-    return '<div class="result-card" data-id="' + it.id + '" title="點擊查看即時價格與在架明細">' +
-      '<img class="item-icon" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-      '<div class="result-meta"><span class="result-name">' + esc(it.name) + '</span>' +
-      '<span class="result-cat">' + esc(it.category || '') + '</span>' + craftJobsLine(it.id) + '</div>' + tags + copyBtn(it.name) +
-      '</div>';
-  }
-
-  // 條件變更（尚未執行）→ 搜尋鈕高亮提示
-  function markDirty() { $('#searchBtn').classList.add('dirty'); }
-
-  // 目前生效條件的人話描述（查無訊息點名兇手用）
-  function condsText(cr, er, ej, cat, onlyMk) {
-    var parts = [];
-    if (jobFilter.size) parts.push('製作職業：' + Array.from(jobFilter).join('、'));
-    if (cr.active) parts.push('製作等級 ' + (cr.min == null ? '1' : cr.min) + '–' + (cr.max == null ? '不限' : cr.max));
-    if (er.active) parts.push('裝備等級 ' + (er.min == null ? '1' : er.min) + '–' + (er.max == null ? '不限' : er.max));
-    if (ej !== '') parts.push('裝備職業：' + equipJobLabel(ej));
-    if (cat) parts.push('分類：' + cat);
-    if (onlyMk) parts.push('只看可上市場板');
-    return parts.length ? '（' + parts.join('；') + '）' : '';
-  }
-
-  // 執行搜尋：讀取目前所有條件 → 平行載入所需資料 → 過濾＋排序＋分頁
-  async function executeSearch() {
-    var box = $('#searchResults');
-    var q = $('#searchInput').value.trim();
-    var qFold = foldDots(q);
-    var cr = parseRange($('#craftMin'), $('#craftMax'));
-    var er = parseRange($('#equipMin'), $('#equipMax'));
-    var ej = $('#equipJob').value;
-    var sort = $('#sortSel').value;
-    var cat = $('#catSel').value;
-    var srcType = $('#srcSel') ? $('#srcSel').value : '';
-    var onlyMk = $('#onlyMarket').checked;
-    searchOut = []; searchPage = 1;
-
-    var hasCond = jobFilter.size || cr.active || er.active || ej !== '' || cat !== '' || srcType !== '' || onlyMk;
-    if (!q && !hasCond) {
-      box.innerHTML = '<div class="search-note">請輸入關鍵字或設定篩選條件。</div>';
-      $('#searchBtn').classList.remove('dirty');
-      return;
-    }
-    $('#searchBtn').classList.remove('dirty');
-
-    // 需要的資料平行載入；失敗明確報錯，絕不靜默顯示查無（ENG-1）
-    var needs = [ensureRecipes()];   // 卡片職業列與製作排序皆用（init 已背景預載，多半即時）
-    if (srcType !== '') needs.push(ensureSrcTypes());
-    if (er.active || ej !== '' || sort.indexOf('equip') === 0) needs.push(ensureEquip());
-    var t = ++searchToken;
-    box.innerHTML = '<div class="search-note">查詢中…</div>';
-    try { await Promise.all(needs); }
-    catch (e) {
-      if (t !== searchToken) return;
-      box.innerHTML = '<div class="search-note" style="color:var(--red)">資料載入失敗，請按上方「↻ 重新整理」或稍後再按搜尋重試。</div>';
-      return;
-    }
-    if (t !== searchToken) return;   // 期間又按了一次搜尋
-
-    var ejSet = ej !== '' ? equipJobIdxSet(ej) : null;
-    var starts = [], contains = [];
+  /* 用名稱找物品：完全相同 → 開頭相同 → 中間含有；同一級裡能買賣的先、名稱短的先（越短越接近打的字）。
+     物品查詢與製作清單的加入框共用。q 空的＝不比名稱，只套 test。 */
+  function findItems(q, test) {
+    var f = foldDots(q), out = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       if (!it.name || !PatchGate.released(it.patch, gamePatch)) continue;
-      if (onlyMk && !it.marketable) continue;
-      if (cat !== '' && it.category !== cat) continue;
-      if (srcType !== '' && !hasSrcType(it.id, srcType)) continue;
-      if (!matchesJobFilter(it)) continue;
-      if (!matchesCraftLv(it, cr)) continue;
-      if (!matchesEquip(it, er, ejSet)) continue;
-      if (!q) starts.push(it);       // 純條件查詢（按鈕制下意圖明確，允許）
-      else {
+      var rank = 0;
+      if (f) {
         // 摺疊後的名字快取在物件上，4.5 萬件不必每次搜尋都重算
-        var idx = (it._fold || (it._fold = foldDots(it.name))).indexOf(qFold);
-        if (idx === 0) starts.push(it);
-        else if (idx > 0) contains.push(it);
+        var nm = it._fold || (it._fold = foldDots(it.name)), at = nm.indexOf(f);
+        if (at < 0) continue;
+        rank = nm === f ? 0 : at === 0 ? 1 : 2;
       }
+      if (test && !test(it)) continue;
+      out.push([rank, it.marketable ? 0 : 1, f ? it.name.length : 0, i, it]);
     }
-    // 可交易物品優先（查價工具主要對象），組內維持原順序
-    var byMarketable = function (a, b) { return (b.marketable ? 1 : 0) - (a.marketable ? 1 : 0); };
-    starts.sort(byMarketable);
-    contains.sort(byMarketable);
-    searchOut = starts.concat(contains);
-    // 等級排序（穩定排序，等級相同時保留原相關性順序；無對應資料一律排最後）
-    var keyFn = sort.indexOf('equip') === 0 ? equipLevelKey : craftLevelKey;
-    var dir = /Asc$/.test(sort) ? 1 : -1;
-    searchOut.sort(function (a, b) {
-      var la = keyFn(a.id), lb = keyFn(b.id);
-      if (la < 0 && lb < 0) return 0;
-      if (la < 0) return 1;
-      if (lb < 0) return -1;
-      return (la - lb) * dir;
+    out.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]; });
+    return out.map(function (x) { return x[4]; });
+  }
+  // 中文找不到時，用英／日／簡中名再試一次（同「貼清單」那份四語對照）
+  function findForeign(q) {
+    if (!window.ItemNames || !q) return Promise.resolve(null);
+    return ItemNames.lookup(q).then(function (hit) {
+      if (!hit || !hit.tw) return null;
+      var n = ItemNames.normalizeName(hit.tw);
+      return items.find(function (it) { return it.name && ItemNames.normalizeName(it.name) === n && PatchGate.released(it.patch, gamePatch); }) || null;
+    }).catch(function () { return null; });
+  }
+
+  // ── 篩選條件 ────────────────────────────────────────────────────────
+  function readConds() {
+    return {
+      cr: parseRange($('#craftMin'), $('#craftMax')), er: parseRange($('#equipMin'), $('#equipMax')),
+      ej: $('#equipJob').value, cat: $('#catSel').value, src: $('#srcSel') ? $('#srcSel').value : '', mk: $('#onlyMarket').checked
+    };
+  }
+  // 目前套用了哪些條件：畫成一排可以個別拿掉的標籤，篩選收起來時也看得到
+  function condList(C) {
+    var L = [], rg = function (r) { return (r.min == null ? '1' : r.min) + '–' + (r.max == null ? '不限' : r.max); };
+    jobFilter.forEach(function (j) { L.push(['job:' + j, j]); });
+    if (C.cr.active) L.push(['cr', '製作等級 ' + rg(C.cr)]);
+    if (C.er.active) L.push(['er', '裝備等級 ' + rg(C.er)]);
+    if (C.ej) L.push(['ej', '可裝備：' + equipJobLabel(C.ej)]);
+    if (C.cat) L.push(['cat', C.cat]);
+    if (C.src) L.push(['src', '取得方式：' + C.src]);
+    if (C.mk) L.push(['mk', '能買賣的']);
+    return L;
+  }
+  function renderConds(L) {
+    $('#filterN').textContent = L.length ? '已套用 ' + L.length + ' 項' : '職業、等級、分類、取得方式';
+    $('#condBar').innerHTML = L.map(function (c) {
+      return '<button type="button" class="cond" data-cond="' + esc(c[0]) + '" aria-label="拿掉條件：' + esc(c[1]) + '">' + esc(c[1]) + ' <span aria-hidden="true">✕</span></button>';
+    }).join('') + (L.length > 1 ? '<button type="button" class="cond all" data-cond="*">全部清除</button>' : '');
+  }
+  function clearCond(k) {
+    var all = k === '*', blank = function (ids) { ids.forEach(function (i) { $('#' + i).value = ''; }); };
+    if (all || k.indexOf('job:') === 0) {
+      if (all) jobFilter.clear(); else jobFilter.delete(k.slice(4));
+      document.querySelectorAll('#craftRow .job-chip').forEach(function (c) { markChip(c, jobFilter.has(c.getAttribute('data-job'))); });
+    }
+    if (all || k === 'cr') blank(['craftMin', 'craftMax']);
+    if (all || k === 'er') blank(['equipMin', 'equipMax']);
+    if (all || k === 'ej') blank(['equipJob']);
+    if (all || k === 'cat') blank(['catSel']);
+    if (all || k === 'src') blank(['srcSel']);
+    if (all || k === 'mk') $('#onlyMarket').checked = false;
+    executeSearch();
+  }
+  function markChip(c, on) { c.classList.toggle('active', on); c.setAttribute('aria-pressed', String(on)); }
+
+  var searchTimer = 0;
+  function searchSoon() { clearTimeout(searchTimer); searchTimer = setTimeout(executeSearch, 160); }
+
+  async function executeSearch() {
+    clearTimeout(searchTimer);
+    var box = $('#searchResults'), head = $('#resHead');
+    var q = $('#searchInput').value.trim(), C = readConds(), L = condList(C);
+    var sort = $('#sortSel').value;
+    searchOut = []; searchPage = 1;
+    renderConds(L);
+    var t = ++searchToken;
+    if (!q && !L.length) { renderRecent(); return; }
+
+    // 需要的資料平行載入；失敗明確報錯，絕不靜默顯示查無
+    var needs = [];
+    if (jobFilter.size || C.cr.active || sort.indexOf('craft') === 0 || !q) needs.push(ensureRecipes());
+    if (C.src) needs.push(ensureSrcTypes());
+    if (C.er.active || C.ej || sort.indexOf('equip') === 0) needs.push(ensureEquip());
+    if (needs.length) {
+      try { await Promise.all(needs); }
+      catch (e) {
+        if (t !== searchToken) return;
+        head.hidden = true;
+        box.innerHTML = '<div class="search-note error">資料載入失敗。<button type="button" class="btn" data-retry>↻ 重試</button></div>';
+        return;
+      }
+      if (t !== searchToken) return;   // 期間又改了條件
+    }
+
+    var ejSet = C.ej ? equipJobIdxSet(C.ej) : null;
+    searchOut = findItems(q, L.length ? function (it) {
+      return (!C.mk || it.marketable) && (!C.cat || it.category === C.cat) && (!C.src || hasSrcType(it.id, C.src)) &&
+        matchesJobFilter(it) && matchesCraftLv(it, C.cr) && matchesEquip(it, C.er, ejSet);
+    } : null);
+
+    // 「自動」：有關鍵字照名稱接近的程度，只有條件時照製作等級由高到低
+    if (sort === 'auto' && !q) sort = 'craftDesc';
+    if (sort !== 'auto') {
+      var keyFn = sort.indexOf('equip') === 0 ? equipLevelKey : craftLevelKey;
+      var dir = /Asc$/.test(sort) ? 1 : -1;
+      searchOut.sort(function (a, b) {        // 沒有等級的一律排最後
+        var la = keyFn(a.id), lb = keyFn(b.id);
+        return la < 0 || lb < 0 ? (la < 0 ? 1 : 0) - (lb < 0 ? 1 : 0) : (la - lb) * dir;
+      });
+    }
+    if (searchOut.length) { renderResultsPage(false); return; }
+
+    head.hidden = true;
+    box.innerHTML = '<div class="search-note">找不到' + (q ? '「' + esc(q) + '」' : '') + (L.length ? (q ? '，' : '') + '目前有 ' + L.length + ' 項篩選條件，拿掉幾項再試試' : '') + '。</div>';
+    var alt = await findForeign(q);
+    if (t !== searchToken || !alt) return;
+    searchOut = [alt];
+    renderResultsPage(false, '「' + q + '」在台服叫做');
+  }
+
+  // 還沒打字時：最近看過的幾件，價格一起列出來
+  function renderRecent() {
+    var L = recent.map(function (id) { return itemById.get(id); }).filter(Boolean);
+    $('#resHead').hidden = true;
+    $('#searchResults').innerHTML = L.length
+      ? '<div class="rr-title"><h2>最近看過</h2><button type="button" class="btn" data-recentclear>清除</button></div>' + rowsHtml(L)
+      : '<div class="search-note">輸入名稱就會列出來，英文、日文、簡中名也找得到。也可以只開「篩選」，例如找 90 級鍛造師做得出來的東西。</div>';
+    pricesSoon(L);
+  }
+  function remember(id) {
+    recent = [id].concat(recent.filter(function (x) { return x !== id; })).slice(0, 12);
+    try { localStorage.setItem(LS_RECENT, JSON.stringify(recent)); } catch (e) {}
+  }
+
+  // ── 結果列 ──────────────────────────────────────────────────────────
+  function rowsHtml(list) {
+    return '<div class="rr-cols" aria-hidden="true"><span></span><span>物品</span><span>NQ 最低</span><span>HQ 最低</span><span>每日銷量</span><span></span></div>' + list.map(resultCardHtml).join('');
+  }
+  function resultCardHtml(it) {
+    return '<div class="rr" data-id="' + it.id + '">' +
+      '<img class="item-icon" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+      '<div class="rr-main"><div class="rr-nm"><a href="?item=' + it.id + '" data-open="' + it.id + '">' + esc(it.name) + '</a>' + copyBtn(it.name) + '</div>' +
+      '<div class="rr-sub"><span>' + esc(it.category || '') + '</span>' + craftJobsLine(it.id) + '</div></div>' +
+      '<div class="rr-ps" data-rp="' + it.id + '">' + priceCells(it) + '</div>' +
+      '<button type="button" class="btn rr-add" data-radd="' + it.id + '" aria-label="把 ' + esc(it.name) + ' 加進製作清單">＋ 清單</button></div>';
+  }
+  // 「不可交易」「沒人在賣」「查不到」「還沒查到」四種不一樣，分開寫
+  function priceCells(it) {
+    if (!it.marketable) return '<span class="rr-none">不可交易</span>';
+    if (!listPrice.has(it.id)) return '<span class="rr-none">' + (listFail ? '查不到價格' : '查價中…') + '</span>';
+    var a = listPrice.get(it.id) || {};
+    var cell = function (q, l) {
+      var m = a[q] && a[q].minListing, p = m && (m.dc || m.world);
+      return '<span class="rr-p' + (p ? '' : ' no') + '"><i>' + l + '</i>' + (p ? '<b>' + fmt(p.price) + '</b><small>' + esc(p.worldId ? Universalis.worldName(p.worldId) : '') + '</small>' : '<b>—</b>') + '</span>';
+    };
+    var v = ['nq', 'hq'].reduce(function (s, q) { var d = a[q] && a[q].dailySaleVelocity, p = d && (d.dc || d.world); return s + (p ? p.quantity : 0); }, 0);
+    var nq = cell('nq', 'NQ'), hq = cell('hq', 'HQ');
+    if (/ no"/.test(nq) && / no"/.test(hq)) return '<span class="rr-none">目前沒人在賣' + (v ? '　每天約賣 ' + round1(v) + ' 件' : '') + '</span>';
+    return nq + hq + '<span class="rr-p v"><i>每日</i><b>' + (v ? round1(v) : '—') + '</b></span>';
+  }
+  function round1(v) { return v >= 10 ? fmt(Math.round(v)) : String(Math.round(v * 10) / 10); }
+
+  function shownItems() {
+    return searchOut.length ? searchOut.slice((searchPage - 1) * PAGE_SIZE, searchPage * PAGE_SIZE) : recent.map(function (id) { return itemById.get(id); }).filter(Boolean);
+  }
+  var priceTimer = 0, listFail = false;
+  function pricesSoon(list) {
+    clearTimeout(priceTimer);
+    var ids = list.filter(function (it) { return it.marketable && !listPrice.has(it.id); }).map(function (it) { return it.id; });
+    if (ids.length) priceTimer = setTimeout(function () { loadPrices(ids); }, 350);
+  }
+  async function loadPrices(ids) {
+    var r = await Universalis.fetchAggregated(scope, ids);
+    listFail = !(r && r.items);
+    if (!listFail) ids.forEach(function (id) { listPrice.set(id, r.items[id] || null); });
+    document.querySelectorAll('#searchResults [data-rp]').forEach(function (el) {
+      var id = Number(el.getAttribute('data-rp'));
+      if (ids.indexOf(id) >= 0) el.innerHTML = priceCells(itemById.get(id));
     });
-    if (!searchOut.length) {
-      box.innerHTML = '<div class="search-note">查無符合' + (q ? '「' + esc(q) + '」' : '') +
-        esc(condsText(cr, er, ej, cat, onlyMk)) + '的物品</div>';
-      return;
-    }
-    renderResultsPage(false);
+    var f = $('#priceFail'); if (f) f.hidden = !listFail;
   }
 
   // 分頁渲染：每頁 PAGE_SIZE 筆，換頁時捲回結果頂端
-  function renderResultsPage(scrollTop) {
-    var box = $('#searchResults');
+  function renderResultsPage(scrollTop, lead) {
+    var box = $('#searchResults'), head = $('#resHead');
     var total = searchOut.length;
     var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    if (searchPage < 1) searchPage = 1;
-    if (searchPage > pages) searchPage = pages;
+    searchPage = Math.min(pages, Math.max(1, searchPage));
     var slice = searchOut.slice((searchPage - 1) * PAGE_SIZE, searchPage * PAGE_SIZE);
-    var pager = '<div class="search-pager"><span>共 ' + fmt(total) + ' 筆' +
-      (pages > 1 ? ' · 第 ' + searchPage + '/' + pages + ' 頁' : '') + '</span>';
+    head.hidden = false;
+    $('#resCount').innerHTML = lead ? esc(lead) : '找到 <b>' + fmt(total) + '</b> 件' + (pages > 1 ? '，第 ' + searchPage + ' / ' + pages + ' 頁' : '');
+    var pager = '';
     if (pages > 1) {
-      pager += '<span style="margin-left:auto"></span>' +
-        '<button class="page-btn" data-page="' + (searchPage - 1) + '"' + (searchPage <= 1 ? ' disabled' : '') + '>‹ 上一頁</button>';
-      // 頁碼視窗：1、2 … 當前±2 … 末兩頁（頁數多時不整排展開）
-      var win = [];
-      var push = function (p) { if (p >= 1 && p <= pages && win.indexOf(p) < 0) win.push(p); };
-      push(1); push(2);
-      for (var p = searchPage - 2; p <= searchPage + 2; p++) push(p);
-      push(pages - 1); push(pages);
-      win.sort(function (a, b) { return a - b; });
+      var btn = function (p, t, off) { return '<button type="button" class="page-btn' + (p === searchPage && !off && /^\d/.test(t) ? ' active" aria-current="page' : '') + '" data-page="' + p + '"' + (off ? ' disabled' : '') + '>' + t + '</button>'; };
+      pager = '<nav class="search-pager" aria-label="搜尋結果分頁">' + btn(searchPage - 1, '‹ 上一頁', searchPage <= 1);
+      // 頁碼：第 1 頁 … 當前±2 … 最後一頁
       var last = 0;
-      win.forEach(function (p2) {
-        if (p2 - last > 1) pager += '<span class="page-gap">…</span>';
-        pager += '<button class="page-btn' + (p2 === searchPage ? ' active' : '') + '" data-page="' + p2 + '">' + p2 + '</button>';
-        last = p2;
-      });
-      pager += '<button class="page-btn" data-page="' + (searchPage + 1) + '"' + (searchPage >= pages ? ' disabled' : '') + '>下一頁 ›</button>';
+      for (var p = 1; p <= pages; p++) {
+        if (p !== 1 && p !== pages && Math.abs(p - searchPage) > 2) continue;
+        if (p - last > 1) pager += '<span class="page-gap">…</span>';
+        pager += btn(p, String(p));
+        last = p;
+      }
+      pager += btn(searchPage + 1, '下一頁 ›', searchPage >= pages) + '</nav>';
     }
-    pager += '</div>';
-    box.innerHTML = slice.map(resultCardHtml).join('') + pager;
-    if (scrollTop) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    box.innerHTML = rowsHtml(slice) + pager;
+    pricesSoon(slice);
+    if (scrollTop) head.scrollIntoView({ block: 'start' });
+  }
+
+  // ===================== 製作清單：邊打邊找、按了就加 =====================
+  // 加完字清掉、焦點留在框裡，一連加好幾件不用重新點
+  function wireAddBox() {
+    var input = $('#ckInput'), list = $('#ckSug'), live = $('#ckLive');
+    var hits = [], cur = -1, seq = 0, timer = 0;
+    var close = function () { hits = []; cur = -1; list.hidden = true; list.innerHTML = ''; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    var mark = function (i) {
+      cur = i;
+      Array.from(list.children).forEach(function (el, n) { el.setAttribute('aria-selected', String(n === i)); if (n === i) el.scrollIntoView({ block: 'nearest' }); });
+      if (i >= 0) input.setAttribute('aria-activedescendant', 'ckOpt' + i); else input.removeAttribute('aria-activedescendant');
+    };
+    var show = function (L, note) {
+      hits = L;
+      list.innerHTML = L.length ? L.map(function (it, i) {
+        var had = craft.find(function (c) { return c.itemId === it.id; });
+        return '<div role="option" id="ckOpt' + i + '" class="sug-o" data-i="' + i + '"><img src="' + iconUrl(it) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
+          '<span class="sug-n">' + esc(it.name) + '<small>' + (craftJobsText(it.id) ? '🔨 ' + esc(craftJobsText(it.id)) : esc(it.category || '')) + '</small></span>' +
+          '<span class="sug-a">' + (had ? '清單裡有 ' + had.qty + '，再加 1' : '＋ 加入') + '</span></div>';
+      }).join('') : '<div class="sug-none">' + note + '</div>';
+      list.hidden = false; input.setAttribute('aria-expanded', 'true');
+      mark(L.length ? 0 : -1);
+    };
+    var find = async function () {
+      var q = input.value.trim(), t = ++seq;
+      if (!q) { close(); return; }
+      if (!items.length) { show([], '物品資料載入中…'); return; }
+      // 做得出來的排前面：這裡是製作清單
+      var L = findItems(q).map(function (it, i) { return [recipesByItem && recipesByItem.has(it.id) ? 0 : 1, i, it]; })
+        .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).slice(0, 8).map(function (x) { return x[2]; });
+      if (L.length) { show(L); return; }
+      show([], '找不到「' + esc(q) + '」');
+      var alt = await findForeign(q);
+      if (t === seq && alt) show([alt]);
+    };
+    var pick = function (i) {
+      var it = hits[i];
+      if (!it) return;
+      var r = putCraft(it.id, 1);
+      if (!r) { notify('製作清單最多 ' + MAX_CRAFT_ITEMS + ' 件物品。\n請先移除部分項目，或另存後清空再加入。', 'err'); return; }
+      saveDraft(); updateCraftCount(); renderCraft();
+      live.textContent = r === 'merged' ? '「' + it.name + '」改成 ' + getQty(it.id) + ' 個' : '已加入「' + it.name + '」';
+      input.value = ''; close(); input.focus();
+    };
+    input.addEventListener('input', function (e) {
+      if (e.isComposing) return;               // 注音還沒選字，先不找
+      clearTimeout(timer); timer = setTimeout(find, 120);
+    });
+    input.addEventListener('compositionend', function () { clearTimeout(timer); timer = setTimeout(find, 0); });
+    input.addEventListener('focus', function () { if (input.value.trim() && list.hidden) find(); });
+    input.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!hits.length) return;
+        e.preventDefault(); mark((cur + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length);
+      } else if (e.key === 'Enter') { e.preventDefault(); if (hits.length) pick(Math.max(0, cur)); else find(); }
+      else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    // 按選項時不讓輸入框失去焦點，否則 blur 會先把清單收掉、那一下就按空了
+    list.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    list.addEventListener('click', function (e) { var o = e.target.closest('[data-i]'); if (o) pick(Number(o.getAttribute('data-i'))); });
+    input.addEventListener('blur', function () { setTimeout(close, 120); });
   }
 
   // ===================== 單品明細 =====================
@@ -741,10 +877,11 @@
   // ── 市場面板（單品詳情與節點視窗共用）────────────────────────────────
   // 兩邊本來各寫一份、內容也各缺一半；抽成同一組函式，之後只有一個地方要改。
 
+  var DETAIL_CAP = 200;
   async function fetchItemMarket(id) {
     var r = await Promise.all([
       Universalis.fetchAggregated(scope, [id]),
-      Universalis.fetchListings(scope, [id], { listings: LISTINGS_CAP }),
+      Universalis.fetchListings(scope, [id], { listings: DETAIL_CAP }),
       Universalis.fetchHistory(scope, [id], { entries: 100, days: 30 })
     ]);
     var lstItem = r[1] && r[1].items ? r[1].items[id] : null;
@@ -754,7 +891,7 @@
       lst: lstItem,
       hist: r[2] && r[2].items ? r[2].items[id] : null,
       // quoteFrom 吃的價格紀錄（這份資料沒有進 priceMap，面板自己持有）
-      rec: lstItem ? { listings: lstItem.listings || [], upload: lstItem.lastUploadTime || 0, cap: LISTINGS_CAP } : null
+      rec: lstItem ? { listings: lstItem.listings || [], upload: lstItem.lastUploadTime || 0, cap: DETAIL_CAP } : null
     };
   }
 
@@ -950,49 +1087,108 @@
     if (currentDetailId && (!e.key || /^ffxiv_.*_owned$/.test(e.key))) renderColl(currentDetailId);
   });
 
+  // ── 物品頁 ──────────────────────────────────────────────────────────
+  // 重點直接攤開（節點視窗窄，才用摺疊）：NQ／HQ 並排、每個伺服器各自的最低價、在架、買 N 個多少、走勢、做了賺不賺
+  var detailDraw = null;             // 目前這件的行情區怎麼重畫
+  var listAll = false;               // 在架明細：先列幾筆，按了才全部
+  var LIST_SHOW = 8;
+
+  function sideOf(M, hq) {
+    var s = (M.agg && M.agg[hq ? 'hq' : 'nq']) || {}, at = function (k) { var p = s[k]; return p && (p.dc || p.world) || null; };
+    var rows = ((M.lst && M.lst.listings) || []).filter(function (l) { return !!l.hq === hq; });
+    var low = at('minListing');
+    return { low: low, avg: at('averageSalePrice'), vel: at('dailySaleVelocity'), n: rows.length, any: !!(low || at('averageSalePrice') || rows.length) };
+  }
+
+  function tileHtml(M, hq) {
+    var s = sideOf(M, hq), on = detailHq === hq;
+    return '<button type="button" class="d-tile' + (on ? ' active' : '') + '" data-hq="' + (hq ? 1 : 0) + '" aria-pressed="' + on + '">' +
+      '<span class="d-q">' + (hq ? 'HQ' : 'NQ') + '</span>' +
+      '<span class="d-price">' + (s.low ? '<b>' + fmt(s.low.price) + '</b> G' : '<b class="none">沒人在賣</b>') + '</span>' +
+      '<span class="d-at">' + (s.low ? '最低在 ' + esc(s.low.worldId ? Universalis.worldName(s.low.worldId) : scopeLabel()) : '&nbsp;') + '</span>' +
+      '<span class="d-more"><span>近期成交均價 <b>' + (s.avg ? fmt(s.avg.price) : '—') + '</b></span><span>每日賣出 <b>' + (s.vel && s.vel.quantity ? round1(s.vel.quantity) : '—') + '</b> 件</span></span></button>';
+  }
+
+  // 跨服比價：每個伺服器自己的最低價，便宜的排前面
+  function worldTableHtml(M) {
+    var L = ((M.lst && M.lst.listings) || []), up = (M.lst && M.lst.worldUploadTimes) || {}, cut = L.length >= DETAIL_CAP;
+    var rows = Object.keys(Universalis.WORLDS).map(function (w) {
+      var nm = Universalis.WORLDS[w], mine = L.filter(function (l) { return !!l.hq === detailHq && (l.worldName === nm || String(l.worldID) === w); });
+      var lo = mine.reduce(function (a, l) { return !a || l.pricePerUnit < a.pricePerUnit ? l : a; }, null);
+      return { w: w, nm: nm, lo: lo, n: mine.reduce(function (a, l) { return a + l.quantity; }, 0), up: up[w] };
+    }).sort(function (a, b) { return (a.lo ? a.lo.pricePerUnit : Infinity) - (b.lo ? b.lo.pricePerUnit : Infinity) || a.w - b.w; });
+    return '<table class="listings"><thead><tr><th>伺服器</th><th class="num">最低單價</th><th class="num">在架總數</th><th class="num">行情</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr' + (r.lo ? '' : ' class="cg-noprice"') + '><td><span class="tag world">' + esc(r.nm) + '</span>' + (homeWorld != null && String(homeWorld) === r.w ? ' <span class="plan-of">我的伺服器</span>' : '') + '</td>' +
+          '<td class="num">' + (r.lo ? '<b>' + fmt(r.lo.pricePerUnit) + '</b>' + (r.lo.quantity > 1 ? ' <span class="plan-of">×' + r.lo.quantity + '</span>' : '') : cut ? '不在最便宜的 ' + DETAIL_CAP + ' 筆裡' : '沒人在賣') + '</td>' +
+          '<td class="num">' + (r.lo ? fmt(r.n) + (cut ? '＋' : '') : '—') + '</td>' +
+          '<td class="num plan-of">' + (r.up ? esc(Universalis.fmtAge(r.up)) : '—') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function sec(title, note, body) { return '<section class="d-sec"><h3>' + title + (note ? ' <small>' + note + '</small>' : '') + '</h3>' + body + '</section>'; }
+
+  function pagePanelHtml(id, M) {
+    var q = detailHq ? 'HQ' : 'NQ', q1 = M.rec ? quoteFrom(M.rec, id, 1, detailHq) : null;
+    var rows = ((M.lst && M.lst.listings) || []).filter(function (l) { return !!l.hq === detailHq; });
+    var both = sideOf(M, true).any;       // 沒有 HQ 的東西（素材、水晶…）只畫一格
+    return '<div class="d-tiles' + (both ? '' : ' one') + '" id="dHqSeg" role="group" aria-label="看哪一種品質">' + tileHtml(M, false) + (both ? tileHtml(M, true) : '') + '</div>' +
+      '<div class="d-fresh">' + freshBadge(M.rec) + (both ? '<span>下面都是 ' + q + '，按上面的格子切換</span>' : '') + '</div>' +
+      '<div class="d-cols"><div>' +
+        sec('各伺服器最低價', q, worldTableHtml(M)) +
+        sec('在架明細', q + '，' + rows.length + ' 筆', listingsTable(M.lst, listAll ? rows.length : LIST_SHOW) +
+          (rows.length > LIST_SHOW ? '<button type="button" class="btn d-all" data-listall aria-expanded="' + listAll + '">' + (listAll ? '▴ 只看前 ' + LIST_SHOW + ' 筆' : '▾ 看全部 ' + rows.length + ' 筆') + '</button>' : '')) +
+      '</div><div>' +
+        sec('買多少個要多少錢', '含稅，從最便宜的往上買', '<div class="fold-row">' + bulkCalcHtml(id, M.rec) + '</div><div class="fold-row">' + overrideRowHtml(id) + '</div>') +
+        sec('價格走勢', '近 30 日成交', historyHtml(M.hist, q1 ? q1.minUnit : null, detailHq, nameOf(id))) +
+        (recipesByItem && recipesByItem.has(id) ? sec('自己做來賣', homeWorld == null ? '' : '賣在' + esc(homeLabel()), '<div id="dProfit"><div class="loading">計算材料成本中…</div></div>') : '') +
+      '</div></div>';
+  }
+
   async function showDetail(id) {
-    currentDetailId = id;
     var it = itemById.get(id);
     if (!it) return;
+    currentDetailId = id; listAll = false; detailDraw = null;
+    remember(id);
     var box = $('#itemDetail');
+    $('#tab-search').classList.add('has-detail');
     box.innerHTML =
+      '<button type="button" class="btn d-back" data-back>← 回到搜尋</button>' +
       '<div class="detail-head">' +
       '<img class="item-icon" src="' + iconUrl(it) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
-      '<div><div class="detail-title">' + esc(it.name) + ' ' + copyBtn(it.name) + '</div>' +
-      '<div class="detail-sub">' + esc(it.category || '') + ' · 物品 #' + it.id + ' · 採購範圍：' + esc(scopeLabel()) + '</div>' +
-      '<div class="detail-coll" id="dColl" hidden></div></div></div>' +
-      simBtnHtml(id);
+      '<div class="d-id"><h2 class="detail-title">' + esc(it.name) + ' ' + copyBtn(it.name) + '</h2>' +
+      '<div class="detail-sub">' + esc(it.category || '') + (it.marketable ? '' : ' · 不可交易') + '<span id="dJobs"></span></div>' +
+      '<div class="detail-coll" id="dColl" hidden></div></div>' +
+      '<div class="d-acts">' + qtyAddHtml(id) + '<span id="dSim"></span></div></div>' +
+      (it.marketable ? '<div id="dMarket"><div class="loading">查詢市場資料中…</div></div>' : '') +
+      '<div class="d-info"><div id="dSrc"></div><div id="dRecipe"></div><div id="dUses"></div></div>' + xlHtml(it);
+    bindQtyAdd(box, id);
     renderColl(id);
+    // 怎麼拿、能做什麼跟行情無關：查價失敗也要看得到
+    renderSources($('#dSrc'), id, true);
+    renderUses($('#dUses'), id);
+    ensureRecipes().then(function () {
+      if (currentDetailId !== id) return;
+      $('#dJobs').innerHTML = craftJobsHtml(id);
+      $('#dSim').innerHTML = simUrl(id) ? '<a class="btn" href="' + simUrl(id) + '" target="_blank" rel="noopener" aria-label="用製作模擬器試做這個配方，另開分頁">🔨 試做 ↗</a>' : '';
+      $('#dRecipe').innerHTML = nmRecipeSection(id, true);
+      bindFolds($('#dRecipe'));
+    }).catch(function () {});
+    if (!it.marketable) return;
 
-    if (!it.marketable) {
-      /* 不可交易＝要自己去弄。站內好幾頁連到 ?item= 時刻意不限定可交易（10-03o：「市場頁會展開取得管道」），
-         但這條路徑先前只印一行「無法交易」就結束，從那些連結點進來是空頁（節點視窗那條路徑才有接）。
-         2026-11-23 補上：取得管道（預設展開）＋會用掉它的地方。 */
-      box.innerHTML += '<div id="dSrc"></div><div id="dUses"></div>' + xlHtml(it) + qtyAddHtml(id);
-      bindQtyAdd(box, id);
-      renderSources($('#dSrc'), id);
-      renderUses($('#dUses'), id, 'detail');
-      return;
-    }
-    box.innerHTML += '<div class="loading" id="detailLoading">查詢市場資料中…</div>';
-
-    var M = await fetchItemMarket(id);
-    if (currentDetailId !== id) return; // 期間切換了物品
+    var got = await Promise.all([fetchItemMarket(id), ensureRecipes().catch(function () {})]), M = got[0];
+    var mk = $('#dMarket');
+    if (currentDetailId !== id || !mk) return;    // 期間換了物品
     if (!M.ok) {
-      box.innerHTML = box.innerHTML.replace(/<div class="loading"[^>]*>[^<]*<\/div>/, '') +
-        '<div class="error">暫時無法連線 Universalis，請稍後再試或按重新整理。</div><div id="dUses"></div>' + xlHtml(it) + qtyAddHtml(id);
-      bindQtyAdd(box, id);
-      renderUses($('#dUses'), id, 'detail');
+      mk.innerHTML = '<div class="error">暫時連不上 Universalis，查不到價格。<button type="button" class="btn" data-again>↻ 重試</button></div>';
       return;
     }
     lastUpload = (M.rec && M.rec.upload) || lastUpload;
     renderUpdateTime();
-
-    box.innerHTML = box.innerHTML.replace(/<div class="loading"[^>]*>[^<]*<\/div>/, '') +
-      marketPanelHtml(id, M, 'd') + '<div id="dUses"></div>' + xlHtml(it) + qtyAddHtml(id);
-    bindMarketPanel(box, id, M, 'd', function () { showDetail(id); });
-    bindQtyAdd(box, id);
-    renderUses($('#dUses'), id, 'detail');
+    // 上一件看的是 HQ，這一件可能根本沒有 HQ；反過來只有 HQ 在賣的，也不要停在空的 NQ
+    if (detailHq ? !sideOf(M, true).any : (!sideOf(M, false).n && sideOf(M, true).n > 0)) detailHq = !detailHq;
+    detailDraw = function () { mk.innerHTML = pagePanelHtml(id, M); bindMarketPanel(mk, id, M, 'd', detailDraw); };
+    detailDraw();
   }
 
   // 面板 id 要帶前綴：單品詳情與節點視窗可能同時存在於 DOM，
@@ -1199,7 +1395,8 @@
       // 不放 placeholder：數字框有上下箭頭、寬度又窄，字會被截成「留空＝用市」
       '<input type="number" id="ovr' + id + '" class="bulk-input wide" min="1" value="' + (v != null ? v : '') + '" data-ovr="' + id + '" title="留空＝使用市價">' +
       '<span>G</span>' +
-      (v != null ? '<button class="btn" data-ovrclr="' + id + '">清除</button>' : '') +
+      (v != null ? '<button type="button" class="btn" data-ovrclr="' + id + '">清除</button>' : '') +
+      '<span class="plan-of">填了就用這個價算製作清單</span>' +
       '</div>';
   }
 
@@ -1230,7 +1427,7 @@
       (sub ? '<div class="label" style="margin-top:2px">' + sub + '</div>' : '') + '</div>';
   }
 
-  function listingsTable(lstItem) {
+  function listingsTable(lstItem, limit) {
     var all = (lstItem && lstItem.listings) || [];
     var rows = all.filter(function (l) { return detailHq ? l.hq : !l.hq; });
     if (!rows.length) {
@@ -1244,7 +1441,7 @@
     var head = '<table class="listings"><thead><tr>' +
       (isDcMode() ? '<th>伺服器</th>' : '') +
       '<th class="num">單價</th><th class="num">數量</th><th class="num">總價</th><th>雇員</th></tr></thead><tbody>';
-    var body = rows.slice(0, 15).map(function (l) {
+    var body = rows.slice(0, limit || 15).map(function (l) {
       return '<tr>' +
         (isDcMode() ? '<td><span class="tag world">' + esc(l.worldName || '') + '</span></td>' : '') +
         '<td class="num">' + fmt(l.pricePerUnit) + '</td>' +
@@ -1256,9 +1453,9 @@
   }
 
   function qtyAddHtml(id) {
-    return '<div class="qty-add"><span class="note">加入製作清單：</span>' +
-      '<input type="number" id="addQty" min="1" value="1">' +
-      '<button class="btn primary" id="addBtn">＋ 加入</button></div>';
+    return '<div class="qty-add"><label class="note" for="addQty">加進製作清單</label>' +
+      '<input type="number" inputmode="numeric" id="addQty" min="1" max="9999" value="1">' +
+      '<button type="button" class="btn primary" id="addBtn">＋ 加入</button></div>';
   }
   function bindQtyAdd(box, id) {
     var btn = $('#addBtn', box);
@@ -1285,7 +1482,9 @@
       notify('製作清單最多 ' + MAX_CRAFT_ITEMS + ' 件物品。\n請先移除部分項目，或另存後清空再加入。', 'err');
       return;
     }
-    saveDraft(); updateCraftCount(); renderCraft();
+    saveDraft(); updateCraftCount();
+    if ($('#tab-craft').classList.contains('active')) renderCraft();
+    return true;
   }
   // 一次加很多件：全部加完才存檔、重畫一次。逐件呼叫 addToCraft() 的話每加一件就整頁重算、重新查價一次
   function addManyToCraft(list) {
@@ -1375,11 +1574,14 @@
 
   function removeFromCraft(id) {
     craft = craft.filter(function (c) { return c.itemId !== id; });
+    delete gotMap[id]; delete bought[id]; saveGot(); saveBought();   // 這件的「做好了」跟著走，下次再加進來要從頭算
     saveDraft(); updateCraftCount(); renderCraft();
   }
-  function setQty(id, qty) {
+  function setQty(id, qty, soon) {
     var ex = craft.find(function (c) { return c.itemId === id; });
-    if (ex) { ex.qty = Math.max(1, qty); saveDraft(); renderCraft(); }
+    if (!ex) return;
+    ex.qty = Math.min(9999, Math.max(1, qty)); saveDraft();
+    if (soon) renderSoon(); else renderCraft();
   }
   function updateCraftCount() { $('#craftCount').textContent = craft.length; }
 
@@ -1515,7 +1717,7 @@
     else if (q.estimated) f.push({ lv: 'warn', short: '部分估算', text: '需求量超出取樣的前 ' + LISTINGS_CAP + ' 筆掛單，超出部分以第 ' + LISTINGS_CAP + ' 便宜的單價估算，實際可能更貴' });
     if (q.hqFallback) f.push({ lv: 'warn', short: q.hqUsed ? '改用HQ' : '改用NQ', text: (q.hqUsed ? '沒有 NQ 在架，改用 HQ 報價' : '沒有 HQ 在架，改用 NQ 報價') + '——這不是你選的品質' });
     if (q.bait) f.push({ lv: 'warn', short: '最低價僅 ' + q.minQty, text: '最便宜那筆只有 ' + q.minQty + ' 個（單價 ' + fmt(q.minUnit) + ' G），買足數量的實際均價是 ' + fmt(q.unit) + ' G' });
-    if (q.stale) f.push({ lv: 'warn', short: Universalis.fmtAge(q.upload), text: '這筆行情是 ' + Universalis.fmtAge(q.upload) + '上傳的，可能已經不準' });
+    if (q.stale) f.push({ lv: 'warn', short: '行情 ' + Universalis.fmtAge(q.upload), text: '這筆行情是 ' + Universalis.fmtAge(q.upload) + '上傳的，可能已經不準' });
     if (q.worlds && q.worlds.length > 1) f.push({ lv: 'info', short: q.worlds.length + ' 服', text: '要湊足數量得跨 ' + q.worlds.length + ' 個伺服器：' + q.worlds.join('、') });
     return f;
   }
@@ -1575,7 +1777,7 @@
     else if (buy <= craftCost) { mode = 'buy'; cost = buy; }
     else { mode = 'craft'; cost = craftCost; }
     if (mode !== 'buy') { pool.clear(); sub.forEach(function (v, k) { pool.set(k, v); }); }   // 子樹真的會做，才認列它扣掉的存量
-    return Object.assign(base, { leaf: false, mode: mode, buy: buy, craft: craftCost, cost: cost, yield: r.yield, children: children });
+    return Object.assign(base, { leaf: false, mode: mode, buy: buy, craft: craftCost, cost: cost, yield: r.yield, batches: batches, children: children });
   }
 
   // 目前計畫裡每個物品的**全計畫**合計需求：供「✓ 我有了」一次補滿所有分支，
@@ -1623,18 +1825,12 @@
     var nTot = planIndex.get(n.id);
     var haveBtn = '<button class="node-have' + (n.need === 0 ? ' on' : '') + '" data-have="' + n.id + '" data-need="' + (nTot && nTot.need > 0 ? nTot.need : n.need) + '" title="標記為已有／取消">' +
       (n.need === 0 ? '✓ 已有' : (n.have > 0 ? '已有 ' + n.have + '/' + n.qty : '＋ 我有了')) + '</button>';
-    var qtyBadge = isRoot ? '' : '<span class="node-qty">' + n.qty + '</span>';
-    var del = isRoot ? '<button class="node-del" data-act="del" data-id="' + n.id + '" title="從清單移除">✕</button>' : '';
-    var ctrl = isRoot
-      ? ('<div class="node-root-controls"><span class="stepper"><button data-act="dec" data-id="' + n.id + '">−</button>' +
-         '<input type="number" min="1" value="' + n.qty + '" data-act="qty" data-id="' + n.id + '" aria-label="' + esc(nm) + ' 的數量"><button data-act="inc" data-id="' + n.id + '">＋</button></span></div>' +
-         (it && it.marketable ? hqSegHtml(n.id) : ''))
-      : '';
+    var qtyBadge = '<span class="node-qty">' + n.qty + '</span>';
     return '<div class="node-card ' + cls + '" data-node="' + n.id + '" title="點擊查看詳情與上下游配方">' +
-      qtyBadge + del +
+      qtyBadge +
       '<button type="button" class="node-copy" data-copy="' + esc(nm) + '" title="複製名稱" aria-label="複製名稱：' + esc(nm) + '">⧉</button>' +
       '<img class="ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-      '<div class="nm" title="' + esc(nm) + '">' + esc(nm) + '</div>' + pr + ctrl + haveBtn +
+      '<div class="nm" title="' + esc(nm) + '">' + esc(nm) + '</div>' + pr + haveBtn +
       '</div>';
   }
 
@@ -1663,26 +1859,6 @@
     return '<li>' + html + '</li>';
   }
 
-  // 製作清單子分頁切換（簡易清單 / 樹狀分析）
-  function craftSubtabsHtml() {
-    return '<div class="craft-subtabs"><span class="seg">' +
-      '<button data-cview="simple" class="' + (craftView === 'simple' ? 'active' : '') + '">📋 簡易清單</button>' +
-      '<button data-cview="tree" class="' + (craftView === 'tree' ? 'active' : '') + '">🌲 樹狀分析</button>' +
-      '<button data-cview="route" class="' + (craftView === 'route' ? 'active' : '') + '">🧭 自採路線</button>' +
-      '</span></div>';
-  }
-  // mode='tree' 才顯示「省略水晶」（簡易模式只看成品、不展開材料）
-  function craftToolsHtml() {
-    return '<div class="craft-tools">' +
-      '<label class="switch"><input type="checkbox" id="optCrystal"' + (excludeCrystals ? ' checked' : '') + '><span class="track"></span>省略水晶</label>' +
-      '<label class="switch"><input type="checkbox" id="optHq"' + (hqProduct ? ' checked' : '') + '><span class="track"></span>成品用 HQ 價</label>' +
-      // 「成品卡上可逐件覆寫」這種操作說明拿掉——那組 NQ/HQ 鈕就在畫面上，看得到就會按
-      '<span class="note">' + esc(scopeLabel()) + ' · 上限 ' + MAX_CRAFT_ITEMS + ' 件 · 金額含 ' + pctTxt(taxBuy) + ' 買方稅</span>' +
-      // 清單長的時候總計會被推到很下面（100 件在手機上約 4 萬像素），給一條直達的路
-      (craft.length > 10 ? '<button type="button" class="btn" data-act="toSum">↓ 跳到總計與材料</button>' : '') +
-      '</div>';
-  }
-
   // 共用：批次查價建 priceMap。
   // 存整份 listings（不只最低價），成本才算得出來——見 quote() 的說明。
   // 已經查過的 id 直接從 priceStore 取，勾「我有了」這類**只改計算前提**的操作
@@ -1694,7 +1870,8 @@
 
     if (missing.length) {
       var lst = await Universalis.fetchListings(scope, missing, { listings: LISTINGS_CAP });
-      if (lst && lst.items) {
+      priceFail = !(lst && lst.items);
+      if (!priceFail) {
         lastUpload = lst.lastUploadTime || lastUpload;
         missing.forEach(function (id) {
           var d = lst.items[id];
@@ -1710,7 +1887,7 @@
           });
         });
       }
-    }
+    } else priceFail = false;
 
     priceMap = new Map();
     ids.forEach(function (id) { if (store.has(id)) priceMap.set(id, store.get(id)); });
@@ -1733,20 +1910,6 @@
     return trees;
   }
 
-  // 簡易清單用：只查成品＋第一層直接原料的價格（不遞迴）
-  async function prepareSimpleData() {
-    await ensureRecipes();
-    var idset = new Set();
-    craft.forEach(function (c) {
-      idset.add(c.itemId);
-      var r = recipesByItem.get(c.itemId);
-      if (r) r.ingredients.forEach(function (g) {
-        if (!(excludeCrystals && isCrystal(g.itemId))) idset.add(g.itemId);
-      });
-    });
-    await fetchPriceMap(Array.from(idset));
-  }
-
   // ── 一站購足：8 個伺服器各自的採買總額 ──────────────────────────────
   //
   // 全DC 模式報的是「每一項各自的最低價」，但那些最低價散在 8 個服。為了省 2,000 G
@@ -1757,7 +1920,7 @@
   // 屬於泰坦，但泰坦自己可能還有 28 筆沒被取樣到，篩出來的數字會假性偏貴）。
   // 因此是 8 次請求，只在使用者按下按鈕時才跑。
 
-  // 這份計畫的採買總額。缺料只影響那一件，不讓整份預算塌成 0（同 planStats 的理由）。
+  // 這份計畫的採買總額。缺料只影響那一件，不讓整份預算塌成 0。
   function planBuyTotal(trees) {
     var sum = 0, na = 0;
     (function walk(list) {
@@ -1781,7 +1944,6 @@
       var idset = new Set();
       craft.forEach(function (c) { collectIds(c.itemId, idset, 0); });
       var ids = Array.from(idset);
-      var savedMap = priceMap, savedCache = quoteCache;
       var res = [];
       var wids = Object.keys(Universalis.WORLDS);
       for (var i = 0; i < wids.length; i++) {
@@ -1792,12 +1954,13 @@
           var d = lst.items[id];
           m.set(id, { listings: (d && d.listings) || [], upload: (d && d.lastUploadTime) || 0, cap: LISTINGS_CAP });
         });
+        var savedMap = priceMap, savedCache = quoteCache;     // 一算完就還回去：等下一服的時候使用者還在打勾
         priceMap = m; clearQuoteCache();
         var trees = craft.map(function (c) { return optimal(c.itemId, c.qty, new Set(), 0, buildStockPool()); });
         var t = planBuyTotal(trees);
+        priceMap = savedMap; quoteCache = savedCache;
         res.push({ id: Number(w), world: Universalis.WORLDS[w], sum: t.sum, na: t.na });
       }
-      priceMap = savedMap; quoteCache = savedCache;
       res.sort(function (a, b) {
         if (a.na !== b.na) return a.na - b.na;   // 缺料少的優先，其次才比價
         return a.sum - b.sum;
@@ -1831,7 +1994,7 @@
       return head + '<div class="error">查詢失敗，請稍後再試。</div><button class="btn" data-act="worldcmp">重試</button>';
     }
     var rows = worldCompare.rows;
-    var base = planBuyTotal(trees).sum;   // 跨服最低價（目前彙總）的總額，當比較基準
+    var base = planBuyTotal(trees).sum;   // 跨服分買的總額，當比較基準（跟上面各服同一種算法）
     var best = rows[0];
     return head +
       '<div class="note shop-hint">跨服分買共 <b>' + fmt(base) + ' G</b>。' +
@@ -1854,13 +2017,12 @@
   }
 
   // 合併樹的虛擬總根卡（顯示整份清單的智慧最省總成本）
-  function grandRootCardHtml(grandOptimal, buyAll, anyNa, allNa, buyAllOk) {
-    var saving = (buyAllOk && !allNa) ? buyAll - grandOptimal : null;
-    var savingTxt = saving == null ? '' : (saving > 0 ? '　自製省 ' + fmt(saving) + ' G' : (saving < 0 ? '　直購省 ' + fmt(-saving) + ' G' : '　買做持平'));
+  function grandRootCardHtml(T) {
+    var allNa = T.na === craft.length, save = T.buyAllOk && !T.na ? T.buyAll - T.best : 0;
     return '<div class="node-card grand-root">' +
       '<div class="nm">📋 製作清單（' + craft.length + ' 項）</div>' +
-      '<div class="pr">' + (allNa ? '—' : fmt(grandOptimal)) + '</div>' +
-      '<div class="wd">智慧最省總成本' + (anyNa ? '（部分無市價）' : '') + esc(savingTxt) + '</div>' +
+      '<div class="pr">' + (allNa ? '—' : fmt(T.best)) + '</div>' +
+      '<div class="wd">最省總成本' + (T.na && !allNa ? '（有 ' + T.na + ' 件湊不齊價格，沒算進來）' : '') + (save > 0 ? '　比全買成品省 ' + fmt(save) + ' G' : '') + '</div>' +
       '</div>';
   }
 
@@ -1910,8 +2072,8 @@
     entries.forEach(function (x) {
       var n = x.n;
       var e = byId.get(n.id);
-      if (!e) { e = { id: n.id, qty: 0, have: 0, need: 0, active: false, kids: [], modes: new Set(), parents: new Set() }; byId.set(n.id, e); }
-      e.qty += n.qty; e.have += n.have; e.need += n.need;
+      if (!e) { e = { id: n.id, qty: 0, have: 0, need: 0, batches: 0, active: false, kids: [], modes: new Set(), parents: new Set() }; byId.set(n.id, e); }
+      e.qty += n.qty; e.have += n.have; e.need += n.need; e.batches += n.batches || 0;
       e.modes.add(n.mode);
       if (x.active) e.active = true;
       if (x.parentName) e.parents.add(x.parentName);
@@ -1933,7 +2095,7 @@
       var cost = mode === 'have' ? 0 : mode === 'buy' ? buy : mode === 'craft' ? craft : Infinity;
       return {
         id: e.id, qty: e.qty, have: e.have, need: e.need, mode: mode, active: e.active,
-        buy: buy, craft: craft, cost: cost, children: children,
+        buy: buy, craft: craft, cost: cost, children: children, batches: e.batches,
         marketable: !!(it && it.marketable), parents: Array.from(e.parents)
       };
     }).sort(byItemId);   // 每一層都照同一條規則排（見 byItemId）
@@ -2048,53 +2210,386 @@
     return '<span class="plan-badge na">⚠ 取不到</span>';
   }
 
-  // ---- 計畫統計（進度列）----
-  // 項數走整份計畫而不是「畫面上看得到的列」，否則收合一段進度數字就跟著跳動。
-  // 金額用各成品的最省成本合計（含直接買成品的那筆，那也是要花的錢）。
-  function planStats(trees, mergedTop) {
-    var s = { total: 0, done: 0, remainCost: 0, anyNa: false };
-    // 金額直接加總所有「要買」的節點（含直接買的成品本身）。
-    // 不用各成品的 cost 合計——只要樹裡有一件取不到，那個 cost 就是 Infinity，
-    // 整份預算會塌成 0，畫面上就會變成「一項無市價 → 全部都無市價」。
-    trees.forEach(function (t) {                       // 成品層：只有「直接買」的才是花費
-      if (t.mode === 'buy') s.remainCost += t.buy;
-      else if (t.mode === 'na' && !(t.children || []).length) s.anyNa = true;
+  // ===================== 製作清單的畫面 =====================
+  /* 從上到下：還要採買多少 → 要做的東西（數量、品質、刪除都在這裡）→ 四種看法。
+     同一種材料在一個看法裡只出現一次。2026-12-27 之前的「簡易清單」把它列三次（原料籌碼、
+     製作計畫、採買彙總），總價排在最底下，改數量與刪除卻要切到樹狀圖才做得到。 */
+  var CVIEWS = [
+    { k: 'simple', t: '🛒 採買與製作' },
+    { k: 'plan', t: '📋 材料明細' },
+    { k: 'tree', t: '🌲 樹狀圖' },
+    { k: 'route', t: '🧭 自採路線' }
+  ];
+  function isCview(v) { return CVIEWS.some(function (x) { return x.k === v; }); }
+  var MK_SHOW = 10;                  // 「要做的東西」先列幾件，其餘按一下才展開
+  var mkAll = false;
+  var lastPlan = null;               // 最近一次算出的計畫，給「買到了」的勾選與複製用
+  var priceFail = false;             // 上一次查價是整批失敗（連不上），不是「沒人在賣」
+
+  /* ── 計畫：把樹攤成「去買／自己拿／開始做」三份清單 ─────────────────
+     畫面上的總價、每張伺服器卡、材料明細都從這一份來，加起來才會相等。 */
+  var NPC_W = '🧍 NPC 直購', OWN_W = '（自訂價）', NONE_W = '（查無市價）';
+  function tailOf(w) { return w === NPC_W ? 1 : w === OWN_W ? 2 : w === NONE_W ? 3 : 0; }
+
+  // 買 n 個要分別去哪裡買。最便宜那筆常常只有 3 個、剩下的在別服，
+  // 所以要照掛單逐筆拆，不能拿「最便宜的那個伺服器」代表整筆——那會叫人在買不到的地方買整批。
+  function buyParts(id, n) {
+    var v = costViaVendor(id, n);    // 跟「材料明細」同一條規則：NPC 賣得比市場板便宜就走 NPC
+    if (v) return [{ w: NPC_W, qty: n, cost: v.p * n, v: v }];
+    var q = quote(id, n);
+    if (!q) return [{ w: NONE_W, qty: n, cost: null }];
+    var hq = q.hqUsed === true;
+    if (!isDcMode() || !q.lines.length) return [{ w: isDcMode() ? OWN_W : scopeLabel(), qty: n, cost: q.total, hq: hq, q: q }];
+    var per = new Map(), raw = 0;
+    q.lines.forEach(function (l) {
+      var w = l.w || scopeLabel(), g = per.get(w) || { qty: 0, cost: 0 };
+      g.qty += l.q; g.cost += l.q * l.p; per.set(w, g);
+      raw += l.q * l.p;
     });
-    (function walk(list) {                             // 材料層走合併後的計畫，項數才跟畫面一致
-      list.forEach(function (n) {
-        if (!n.active) return;                         // 「買」的節點底下只是參考，不計入
-        s.total++;
-        if (n.mode === 'have') { s.done++; return; }
-        if (n.mode === 'buy') { s.remainCost += n.buy; return; }
-        if (n.mode === 'na' && !n.children.length) { s.anyNa = true; return; }
-        walk(n.children);
-      });
-    })(mergedTop);
-    return s;
-  }
-  function planProgressInnerHtml(s) {
-    var pct = s.total ? Math.round(100 * s.done / s.total) : 0;
-    var allDone = s.total > 0 && s.done === s.total;
-    // 全部都查不到市價時 remainCost 會是 0，直接印「還要花 0 G」會被讀成「不用花錢」
-    var right = allDone ? '✅ 全部備齊'
-      : s.remainCost > 0 ? ('還要採買 ' + fmt(s.remainCost) + ' G' + (s.anyNa ? '（另有項目無市價）' : ''))
-      : s.anyNa ? '剩餘項目皆無市價' : '還要採買 0 G';
-    return '<div class="got-line"><span>📦 已備齊 <b>' + s.done + '</b> / ' + s.total + ' 項</span>' +
-      '<span>' + right + '</span></div>' +
-      '<div class="got-bar"><div class="got-bar-fill' + (allDone ? ' full' : '') + '" style="width:' + pct + '%"></div></div>';
+    per.forEach(function (g) { g.cost *= 1 + taxBuy; });     // 掛單是未稅價，總額是含稅的
+    // 掛單湊不滿而外推的餘量：算在最後（最貴）那筆所在的伺服器
+    var extra = n - q.filled;
+    if (extra > 0) {
+      var g = per.get(q.lines[q.lines.length - 1].w || scopeLabel());
+      g.qty += extra; g.cost += Math.max(0, q.total - raw * (1 + taxBuy));
+    }
+    return Array.from(per, function (e) { return { w: e[0], qty: e[1].qty, cost: e[1].cost, hq: hq, q: q }; });
   }
 
-  function renderCraft() {
-    var body = $('#craftBody');
-    // 前提（已有數量／HQ 覆寫／自訂買價／選項）每次重繪都可能變，報價記憶化必須作廢。
-    // 注意這只清算好的報價，不清 priceStore——所以不會因此多打任何一次 API。
-    clearQuoteCache();
-    var sub = craftSubtabsHtml();
-    if (!craft.length) {
-      body.innerHTML = sub + '<div class="empty-state">製作清單是空的。<br>到「物品查詢」找物品，按「＋ 加入」開始試算。</div>';
-      return Promise.resolve();
+  /* 一種材料要跑兩個伺服器時，買到一邊就能先勾那一邊（bought：id → { n: 需要量, w: [買到的伺服器], had: 勾之前手上有幾個 }）。
+     全部勾完才寫進「已有」；只勾一邊就寫的話，需要量變少、報價重算，又會叫人回同一個伺服器再買一次。
+     需要量變了（改數量、改計畫）就不算數，免得把舊的勾套到新的清單上。 */
+  function buyLine(id, need, done) {
+    var b = bought[id], n = done && b && b.n <= need ? b.n : need;
+    var parts = buyParts(id, n);
+    if (done) parts.forEach(function (p) { p.done = true; });
+    else if (b && b.n === need) {
+      var hit = parts.filter(function (p) { return b.w.indexOf(p.w) >= 0; });
+      if (hit.length < parts.length) hit.forEach(function (p) { p.done = true; });
     }
-    return craftView === 'simple' ? renderCraftSimple(body, sub) : craftView === 'route' ? renderCraftRoute(body, sub) : renderCraftTree(body, sub);
+    return { id: id, name: nameOf(id), qty: n, done: !!done, parts: parts };
+  }
+
+  function buildPlan(trees, top) {
+    var acc = new Map();
+    function put(n, final) {
+      var e = acc.get(n.id);
+      if (!e) { e = { id: n.id, buy: 0, get: 0, make: 0, have: 0, batches: 0, final: false }; acc.set(n.id, e); }
+      if (final) e.final = true;
+      if (n.mode === 'have') e.have += n.qty;
+      else if (n.mode === 'buy') e.buy += n.need;
+      else if ((n.children || []).length) { e.make += n.need; e.batches += n.batches || 0; }
+      else e.get += n.need;
+    }
+    trees.forEach(function (t) { put(t, true); });
+    (function walk(list) {
+      list.forEach(function (n) {
+        if (!n.active) return;                                // 上層改用買的，這裡只是參考
+        put(n, false);
+        if (n.mode === 'craft' || n.mode === 'na') walk(n.children || []);
+      });
+    })(top);
+
+    var P = { buy: [], get: [], make: [], remain: 0, worlds: [] };
+    Array.from(acc.values()).sort(byItemId).forEach(function (e) {
+      if (e.buy) P.buy.push(buyLine(e.id, e.buy, false));
+      if (e.get) P.get.push({ id: e.id, qty: e.get, done: false });
+      if (e.make) P.make.push({ id: e.id, qty: e.make, batches: e.batches, final: e.final, done: false });
+      if (e.have && !e.buy && !e.get && !e.make) {
+        // 已經有的留在原來的地方打勾（勾錯了才找得到、取消得掉）；原本會歸到哪一類，用「手上沒有」重算一次
+        var t = optimal(e.id, e.have, new Set(), 0, new Map());
+        if (t.mode === 'buy') P.buy.push(buyLine(e.id, e.have, true));
+        else if (t.children.length) P.make.push({ id: e.id, qty: e.have, batches: t.batches, final: e.final, done: true });
+        else P.get.push({ id: e.id, qty: e.have, done: true });
+      }
+    });
+
+    // 依伺服器分組。卡片用「含已買到的」金額排，勾一項才不會整排換位置；NPC、自訂價不是伺服器，排後面也不算進要跑幾個
+    var by = new Map();
+    P.buy.forEach(function (r) {
+      r.parts.forEach(function (p) {
+        if (!by.has(p.w)) by.set(p.w, { w: p.w, items: [], sub: 0, full: 0 });
+        var g = by.get(p.w);
+        g.items.push({ id: r.id, name: r.name, part: p });
+        g.full += p.cost || 0;
+        if (!p.done) { g.sub += p.cost || 0; P.remain += p.cost || 0; }
+      });
+    });
+    P.worlds = Array.from(by.values()).sort(function (a, b) { return tailOf(a.w) - tailOf(b.w) || b.full - a.full; });
+    P.nWorld = P.worlds.filter(function (g) { return !tailOf(g.w); }).length;
+
+    // 製作順序：先做別人的材料。用配方關係排，不用「在樹上第幾層」——同一件中間物可能同時出現在好幾層
+    var inMake = new Map(P.make.map(function (m) { return [m.id, m]; }));
+    function level(m, seen) {
+      if (m.lv) return m.lv;
+      if (seen.has(m.id)) return 1;
+      seen.add(m.id);
+      var r = recipesByItem.get(m.id), lv = 1;
+      (r ? r.ingredients : []).forEach(function (g) { var s = inMake.get(g.itemId); if (s) lv = Math.max(lv, 1 + level(s, seen)); });
+      seen.delete(m.id);
+      return (m.lv = lv);
+    }
+    P.make.forEach(function (m) { level(m, new Set()); });
+    P.make.sort(function (a, b) { return a.lv - b.lv || a.id - b.id; });
+
+    P.total = P.buy.length + P.get.length + P.make.length;
+    P.done = [P.buy, P.get, P.make].reduce(function (a, l) { return a + l.filter(function (x) { return x.done; }).length; }, 0);
+    return P;
+  }
+
+  // 勾「買到了」。w＝哪個伺服器的那一份
+  function tickBuy(id, w) {
+    var r = lastPlan && lastPlan.buy.find(function (x) { return x.id === id; });
+    if (!r) return;
+    var all = r.parts.map(function (p) { return p.w; });
+    var on = r.parts.filter(function (p) { return p.done; }).map(function (p) { return p.w; });
+    var i = on.indexOf(w);
+    if (i >= 0) on.splice(i, 1); else on.push(w);
+    var b = bought[id] && bought[id].n === r.qty ? bought[id] : { n: r.qty };
+    if (r.done) gotMap[id] = b.had || 0;                      // 取消：回到勾之前手上有的數量
+    else b.had = gotOf(id);
+    if (on.length === all.length) gotMap[id] = (b.had || 0) + r.qty;
+    b.w = on; bought[id] = b;
+    if (!on.length) delete bought[id];
+    saveGot(); saveBought(); renderCraft();
+  }
+
+  // ── 重畫 ────────────────────────────────────────────────────────────
+  // 改數量、打勾都會整塊重畫；記住焦點在哪顆鈕上，用鍵盤操作的人才不會每按一次就被丟回頁首
+  function focusKey(host) {
+    var el = document.activeElement;
+    if (!el || !host.contains(el)) return null;
+    if (el.id) return '#' + el.id;
+    var s = Array.from(el.attributes).filter(function (a) { return /^data-/.test(a.name) && !/^data-(need|act2)$/.test(a.name); })
+      .map(function (a) { return '[' + a.name + '=' + JSON.stringify(a.value) + ']'; }).join('');
+    return s || null;
+  }
+  function paint(el, html) {
+    var host = $('#craftBody'), k = focusKey(host);
+    el.innerHTML = html;
+    if (!k || host.contains(document.activeElement)) return;
+    try { var t = host.querySelector(k); if (t) t.focus({ preventScroll: true }); } catch (e) {}
+  }
+  var renderTimer = 0;
+  // 數字框是離開時才重算。慢一點點再重畫：馬上重畫的話，使用者正要按下去的那顆鈕會先被換掉、那一下就沒反應
+  function renderSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(renderCraft, 200); }
+
+  async function renderCraft() {
+    clearTimeout(renderTimer);
+    // 前提（已有數量／品質／自訂買價／選項）每次重畫都可能變，算好的報價要作廢。
+    // 只清算好的報價，不清 priceStore，所以不會多打 API。
+    clearQuoteCache();
+    var body = $('#craftBody'), token = ++craftToken;
+    if (!craft.length) {
+      lastPlan = null; route = null; body.removeAttribute('data-view');
+      body.innerHTML = '<div class="empty-state">清單是空的。<br>在上面搜尋要做的東西，按一下就會加進來，材料、去哪買、照什麼順序做會自動算好。</div>';
+      return;
+    }
+    if (!$('#ckMake')) {
+      body.innerHTML = '<div class="ck-bar" id="gotProgress"></div><section id="ckMake"></section><div id="ckTabs"></div><div id="ckView"></div>';
+    }
+    var fresh = body.getAttribute('data-view') !== craftView;
+    body.setAttribute('data-view', craftView);
+    var bar = $('#gotProgress'), view = $('#ckView'), isRoute = craftView === 'route';
+    bar.hidden = isRoute;                                     // 自採路線不看錢，它自己有進度列
+    paint($('#ckTabs'), craftTabsHtml());
+    if (fresh) view.innerHTML = '<div class="loading">' + (isRoute ? '展開配方、排路線中…' : '展開配方、查詢材料價格中…') + '</div>';
+    // 新加的東西先出現在清單上，價格查到再補
+    if (isRoute || !allPriced()) {
+      paint($('#ckMake'), makeHtml(null));
+      if (!isRoute && !bar.innerHTML) bar.innerHTML = '<div class="ck-cost"><span class="ck-k">還要採買</span> 計算中…</div>';
+    }
+    if (isRoute) return renderCraftRoute(view, token);
+    try {
+      var trees = await prepareCraftData();
+      if (craftView === 'simple') await ensureSources().catch(function () {});   // 載不到就只是少一行「哪裡拿」
+      if (token !== craftToken) return;
+      var top = buildMergedTop(trees), P = lastPlan = buildPlan(trees, top);
+      if (craftView === 'simple') await fillSources(P.get);
+      if (token !== craftToken) return;
+      paint($('#ckMake'), makeHtml(trees));
+      bar.innerHTML = barHtml(P, craftTotals(trees));
+      paint(view, craftView === 'plan' ? planTableHtml(top) : craftView === 'tree' ? treeHtml(trees) : stepsHtml(P, trees));
+    } catch (e) {
+      if (token !== craftToken) return;
+      view.innerHTML = '<div class="error">配方資料載入失敗。<button type="button" class="btn" data-act="retry">↻ 重試</button></div>';
+    }
+  }
+  // 清單用的來源表只收配方會用到的東西；不是材料的（例如不能買賣的裝備）另外查一次
+  function fillSources(list) {
+    var ids = list.map(function (x) { return x.id; }).filter(function (id) { return sourcesDb && !sourcesDb[id]; });
+    if (!ids.length || !window.ItemSources) return null;
+    return ItemSources.getMany(ids).then(function (m) { m.forEach(function (rows, id) { if (rows.length) sourcesDb[id] = rows; }); }, function () {});
+  }
+  function allPriced() {
+    var st = priceStore.get(scope);
+    return !!(recipesByItem && st && craft.every(function (c) { return st.has(c.itemId); }));
+  }
+
+  // 勾「已有」會改變計畫（底下的材料整段消失），高度跟著變；重畫後把捲動位置放回去
+  function rerenderKeepScroll() {
+    var y = window.scrollY;
+    return Promise.resolve(renderCraft()).then(function () { window.scrollTo(0, y); });
+  }
+
+  // 成本統計。數字都已扣掉手上已有的
+  function craftTotals(trees) {
+    var T = { best: 0, na: 0, buyAll: 0, buyAllOk: true };
+    trees.forEach(function (t) {
+      if (t.cost === Infinity) T.na++; else T.best += t.cost;
+      if (t.need === 0) return;
+      var c = costOf(t.id, t.need);                           // 全買成品的成本，同樣扣掉已有的，兩邊才是同一個基準
+      if (c !== Infinity) T.buyAll += c; else T.buyAllOk = false;
+    });
+    return T;
+  }
+
+  function barHtml(P, T) {
+    var all = P.total > 0 && P.done === P.total;
+    var getN = P.get.filter(function (x) { return !x.done; }).length;
+    var save = T.buyAllOk && !T.na ? T.buyAll - T.best : null;
+    var tail = [];
+    if (save > 0) tail.push('比直接買成品省 <b class="good">' + fmt(save) + '</b> G');
+    if (getN) tail.push('另有 <b>' + getN + '</b> 樣' + (priceFail ? '沒有價格' : '要自己取得'));
+    return '<div class="ck-cost">' + (all ? '<b class="good">✅ 全部完成</b>'
+        : '<span class="ck-k">還要採買</span> <b>' + fmt(P.remain) + '</b> G <span class="ck-tax">含 ' + pctTxt(taxBuy) + ' 買方稅</span>') + '</div>' +
+      (tail.length && !all ? '<div class="ck-tail">' + tail.join('　·　') + '</div>' : '') +
+      '<div class="ck-prog"><span>完成 <b>' + P.done + '</b> / ' + P.total + ' 項</span>' +
+      '<div class="got-bar"><div class="got-bar-fill' + (all ? ' full' : '') + '" style="width:' + (P.total ? Math.round(100 * P.done / P.total) : 0) + '%"></div></div></div>' +
+      (priceFail ? '<div class="ck-fail" role="alert">⚠ 連不上 Universalis，有些價格沒查到，上面的金額不完整。<button type="button" class="btn" data-act="retry">↻ 重試</button></div>' : '');
+  }
+
+  // ── 要做的東西 ──────────────────────────────────────────────────────
+  // 一句話講清楚這件該做還是該買、差多少
+  function verdictHtml(t) {
+    if (!t) return '<span class="plan-of">計算中…</span>';
+    if (t.mode === 'have') return planBadge(t) + '<span>不用再準備</span>';
+    var made = recipesByItem.has(t.id), h = planBadge(t);
+    if (t.mode === 'craft') {
+      h += '<span>' + (t.buy === Infinity ? '市場板買不到成品，自己做' : '比直接買省 <b class="good">' + fmt(t.buy - t.craft) + '</b> G（成品 ' + fmt(t.buy) + '）') + '</span>';
+    } else if (t.mode === 'buy') {
+      h += '<span>' + (!made ? '沒有配方，算市場價' : t.craft === Infinity ? '有材料市場板買不到，先算買成品'
+        : '比自己做省 <b class="good">' + fmt(t.craft - t.buy) + '</b> G（材料 ' + fmt(t.craft) + '）') + '</span>';
+      var v = costViaVendor(t.id, t.need), q = v ? null : quote(t.id, t.need);
+      if (v) h += '<span class="vendor-tip">🧍 ' + esc(vendorText(v)) + '</span>';
+      if (q) h += flagsHtml(q, t.id, true);
+    } else {
+      h += '<span>' + (!made ? (t.marketable ? '沒有配方，市場板目前也沒人在賣' : '不可交易、沒有配方，要自己取得')
+        : '有材料市場板買不到，金額只算買得到的') + '</span>';
+    }
+    return h;
+  }
+
+  function makeRowHtml(c, t) {
+    var it = itemById.get(c.itemId), nm = nameOf(c.itemId), id = c.itemId;
+    var cost = !t || t.mode === 'have' ? null : t.cost !== Infinity ? t.cost : (planBuyTotal([t]).sum || null);
+    return '<div class="mk-row' + (t && t.mode === 'have' ? ' done' : '') + '">' +
+      '<img class="mk-ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+      '<div class="mk-main"><div class="mk-nm"><span class="plan-node" data-node="' + id + '" role="button" tabindex="0" title="看市價與配方">' + esc(nm) + '</span>' + copyBtn(nm) + '</div>' +
+        '<div class="mk-sub">' + (craftView === 'route' && !t ? esc(craftJobsText(id)) : verdictHtml(t)) + '</div></div>' +
+      '<span class="stepper mk-qty"><button type="button" data-act="dec" data-id="' + id + '" aria-label="' + esc(nm) + ' 少一個"' + (c.qty <= 1 ? ' disabled' : '') + '>−</button>' +
+        '<input type="number" inputmode="numeric" min="1" max="9999" value="' + c.qty + '" data-act="qty" data-id="' + id + '" aria-label="' + esc(nm) + ' 的數量">' +
+        '<button type="button" data-act="inc" data-id="' + id + '" aria-label="' + esc(nm) + ' 多一個">＋</button></span>' +
+      '<div class="mk-hq">' + (it && it.marketable && craftView !== 'route' ? hqSegHtml(id) : '') + '</div>' +
+      '<div class="mk-cost">' + (cost != null ? '<b>' + fmt(cost) + '</b> G' : '') + '</div>' +
+      '<button type="button" class="mk-del" data-act="del" data-id="' + id + '" aria-label="把 ' + esc(nm) + ' 從清單移除" title="從清單移除">✕</button></div>';
+  }
+
+  // 剛加的排最前面：就在搜尋框下面，看得到真的加進去了
+  function makeHtml(trees) {
+    var byId = new Map((trees || []).map(function (t) { return [t.id, t]; }));
+    var list = craft.slice().reverse(), cut = !mkAll && list.length > MK_SHOW + 2;
+    return '<div class="ck-head"><h2>要做的東西 <span>' + craft.length + ' 件</span></h2>' +
+      '<div class="ck-acts"><button type="button" class="btn" data-act="saveAs">💾 另存成清單</button>' +
+      '<button type="button" class="btn danger" data-act="clear">清空</button></div></div>' +
+      '<div class="mk-list">' + (cut ? list.slice(0, MK_SHOW) : list).map(function (c) { return makeRowHtml(c, byId.get(c.itemId)); }).join('') + '</div>' +
+      (list.length > MK_SHOW + 2 ? '<button type="button" class="btn mk-more" data-act="mkAll" aria-expanded="' + !cut + '">' +
+        (cut ? '▾ 還有 ' + (list.length - MK_SHOW) + ' 件' : '▴ 只看前 ' + MK_SHOW + ' 件') + '</button>' : '');
+  }
+
+  // 看法切換＋這個看法用得到的選項
+  function craftTabsHtml() {
+    var sw = function (id, on, t, tip) {
+      return '<label class="switch" title="' + tip + '"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span class="track"></span>' + t + '</label>';
+    };
+    return '<div class="ck-tabs"><span class="seg" role="group" aria-label="清單的看法">' + CVIEWS.map(function (v) {
+        return '<button type="button" data-cview="' + v.k + '" class="' + (craftView === v.k ? 'active' : '') + '" aria-pressed="' + (craftView === v.k) + '">' + v.t + '</button>';
+      }).join('') + '</span><span class="ck-opts">' +
+      (craftView === 'route' ? sw('optNpc', routeNpc, 'NPC 有賣的就用買的', '關掉的話，採得到的都排進路線') : '') +
+      sw('optCrystal', excludeCrystals, '省略水晶', '碎晶、水晶、晶簇不列進材料，也不算錢') +
+      (craftView === 'route' ? '' : sw('optHq', hqProduct, '成品看 HQ 價', '做得出來的東西用 HQ 市價比；每一件可以再各自改')) +
+      '</span></div>';
+  }
+
+  // ── 看法一：採買與製作 ──────────────────────────────────────────────
+  function tickHtml(done, attrs, label) {
+    return '<button type="button" class="got-all tick" ' + attrs + ' aria-pressed="' + done + '" aria-label="' + esc(label) + '" title="' + (done ? '取消' : '打勾') + '">✓</button>';
+  }
+  function nodeLink(id) {
+    return '<span class="plan-node" data-node="' + id + '" role="button" tabindex="0" title="看市價、取得方式與配方">' + esc(nameOf(id)) + '</span>';
+  }
+
+  function stepsHtml(P, trees) {
+    var no = 0;
+    var head = function (t, sub, acts) {
+      return '<div class="st-head"><h3><span class="st-no">' + (++no) + '</span>' + t + '</h3><span class="st-sub">' + sub + '</span>' + (acts || '') + '</div>';
+    };
+    var html = '';
+    if (P.buy.length) {
+      html += '<section class="st">' + head('去買', '共 ' + P.nWorld + ' 個伺服器　·　還要 ' + fmt(P.remain) + ' G',
+        '<span class="st-acts"><button type="button" class="btn" data-copyplan="all">⧉ 複製全部</button>' +
+        '<button type="button" class="btn" data-copyplan="world">⧉ 依伺服器複製</button></span>') +
+        '<div class="route-grid">' + P.worlds.map(function (g) {
+          return '<div class="route-card"><div class="route-head"><span class="tag world">' + esc(g.w) + '</span><span class="route-sub">' + fmt(g.sub) + ' G</span></div>' +
+            g.items.map(function (r) {
+              var p = r.part;
+              return '<div class="route-line' + (p.done ? ' done' : '') + '">' +
+                tickHtml(!!p.done, 'data-tick="' + r.id + '" data-w="' + esc(g.w) + '"', (p.done ? '取消「已買到」：' : '買到了：') + r.name + ' ×' + p.qty + (tailOf(g.w) ? '' : '（' + g.w + '）')) +
+                '<span class="rl-nm">' + nodeLink(r.id) + ' ×' + p.qty + (p.hq ? ' <span class="hqb">HQ</span>' : '') + '</span>' + copyBtn(r.name) +
+                '<span class="rl-sub">' + (p.cost != null ? fmt(p.cost) : '—') + '</span>' +
+                (p.v ? '<span class="rl-src">' + esc(vendorText(p.v).replace('NPC 直購 ', '')) + '</span>' : '') +
+                (p.q && !p.done ? riskHtml(p.q, r.id) : '') + '</div>';
+            }).join('') + '</div>';
+        }).join('') + '</div>' + worldCompareHtml(trees) + '</section>';
+    }
+    if (P.get.length) {
+      html += '<section class="st">' + head(priceFail ? '還沒有價格' : '自己拿', P.get.length + ' 樣' + (priceFail ? '沒查到價格，或市場板買不到' : '市場板買不到'),
+        '<span class="st-acts"><button type="button" class="btn" data-cview="route">🧭 看自採路線</button></span>') +
+        '<ul class="st-list">' + P.get.map(function (r) {
+          return '<li class="st-item' + (r.done ? ' done' : '') + '">' +
+            tickHtml(r.done, 'data-gotall="' + r.id + '" data-need="' + (r.done ? 0 : r.qty) + '"', (r.done ? '取消「已有」：' : '拿到了：') + nameOf(r.id) + ' ×' + r.qty) +
+            '<img class="mk-ic" src="' + iconUrl(itemById.get(r.id)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+            '<div class="mk-main"><div class="mk-nm">' + nodeLink(r.id) + ' <b class="st-q">×' + r.qty + '</b>' + copyBtn(nameOf(r.id)) + '</div>' +
+            '<div class="mk-sub">' + sourceText(r.id, true) + '</div></div></li>';
+        }).join('') + '</ul></section>';
+    }
+    if (P.make.length) {
+      html += '<section class="st">' + head('開始做', P.make.length + ' 樣，照這個順序做就不會缺中間物') +
+        '<ol class="st-list">' + P.make.map(function (m) { return makeStepHtml(m); }).join('') + '</ol></section>';
+    }
+    return html || '<div class="note">沒有要準備的東西。</div>';
+  }
+  // 採買卡上只掛「這個數字可能不成立」的旗標；跨幾個伺服器、最低價那筆有幾個，看卡片本身就知道
+  function riskHtml(q, id) {
+    var f = quoteFlags(q, id).filter(function (x) { return x.lv === 'danger' || /^改用|^行情|估算/.test(x.short); });
+    return f.length ? '<span class="rl-flag flag-run">' + f.map(function (x) {
+      return '<span class="flag ' + x.lv + '" title="' + esc(x.text) + '">' + (x.lv === 'danger' ? '⚠ ' : '△ ') + esc(x.short) + '</span>';
+    }).join('') + '</span>' : '';
+  }
+
+  function makeStepHtml(m) {
+    var r = recipesByItem.get(m.id), nm = nameOf(m.id), y = r.yield || 1, over = m.batches * y - m.qty, u = simUrl(m.id);
+    var mats = r.ingredients.filter(function (g) { return !(excludeCrystals && isCrystal(g.itemId)); })
+      .slice().sort(function (a, b) { return a.itemId - b.itemId; })
+      .map(function (g) { return '<span>' + nodeLink(g.itemId) + ' ×' + g.qty * m.batches + '</span>'; }).join('');
+    return '<li class="st-item' + (m.done ? ' done' : '') + '">' +
+      tickHtml(m.done, 'data-gotall="' + m.id + '" data-need="' + (m.done ? 0 : m.qty) + '"', (m.done ? '取消「做好了」：' : '做好了：') + nm + ' ×' + m.qty) +
+      '<img class="mk-ic" src="' + iconUrl(itemById.get(m.id)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+      '<div class="mk-main"><div class="mk-nm">' + nodeLink(m.id) + ' <b class="st-q">×' + m.qty + '</b>' + copyBtn(nm) +
+        (m.final ? '<span class="plan-badge final">成品</span>' : '') +
+        '<span class="st-job">' + esc((r.job || '') + (r.level ? ' Lv.' + r.level : '')) + (r.stars ? Array(r.stars + 1).join('★') : '') + '</span></div>' +
+        '<div class="mk-sub st-mats">' + (over > 0 ? '<span class="plan-of">做 ' + m.batches + ' 次，會多 ' + over + ' 個</span>' : '') + mats + '</div></div>' +
+      (u ? '<a class="btn st-sim" href="' + u + '" target="_blank" rel="noopener" aria-label="用製作模擬器試做 ' + esc(nm) + '，另開分頁">🔨 試做 ↗</a>' : '') + '</li>';
   }
 
   // ── 自採路線 ────────────────────────────────────────────────────────
@@ -2107,20 +2602,18 @@
   function loadRouteMod() { return window.MarketRoute ? Promise.resolve(window.MarketRoute) : import('./route.js'); }
 
   // 沒有固定地點的材料：講第一個有對象或價錢的管道，其餘只列類型
-  function sourceText(id) {
+  function sourceText(id, html) {
     var list = (sourcesDb && sourcesDb[id]) || [];
-    var first = list.find(function (s) { return SRC_ACTIONABLE[s.t]; });
+    var first = list.find(function (s) { return SRC_ACTIONABLE[s.t]; }) || list.find(function (s) { return s.qu || s.du; });
     var types = [];
     list.forEach(function (s) { if (s !== first && types.indexOf(s.t) < 0 && !(first && s.t === first.t)) types.push(s.t); });
     var it = itemById.get(id);
     if (!first && !types.length) return it && it.marketable ? '站內查不到取得管道，可在市場板買賣' : '站內查不到取得管道';
-    return (first ? first.t + '：' + first.d + (first.w ? '（' + first.w + '）' : '') : '') + (types.length ? (first ? '　另可由' : '') + types.join('、') : '');
+    var d = first && (html ? ItemSources.desc(first) : first.d), w = first && first.w && (html ? esc(first.w) : first.w);
+    return (first ? first.t + '：' + d + (w ? '（' + w + '）' : '') : '') + (types.length ? (first ? '　另可由' : '') + types.join('、') : '');
   }
 
-  async function renderCraftRoute(body, sub) {
-    var token = ++craftToken;
-    // 只有第一次才先換成「載入中」；勾一項就整塊閃掉的話，手機上會跳回頂端
-    if (!route) body.innerHTML = sub + '<div class="loading">展開配方、排路線中…</div>';
+  async function renderCraftRoute(view, token) {
     try {
       var got = await Promise.all([loadRouteMod(), loadNodes(), loadMaps(), ensureRecipes(), ensureSources(), vendorReady]);
       var mod = got[0], maps = new Map(got[2].data.map(function (m) { return [m.id, m]; }));
@@ -2146,16 +2639,14 @@
         tracked: mod.trackedSet(window)
       };
       route = { mod: mod, r: r, ctx: ctx, maps: got[2].data };
-      var midOpen = !!body.querySelector('.rt-mid[open]');
-      body.innerHTML = sub + '<div class="craft-tools">' +
-        '<label class="switch"><input type="checkbox" id="optNpc"' + (routeNpc ? ' checked' : '') + '><span class="track"></span>NPC 有賣的就用買的</label>' +
-        '<label class="switch"><input type="checkbox" id="optCrystal"' + (excludeCrystals ? ' checked' : '') + '><span class="track"></span>省略水晶</label></div>' +
-        mod.routeHtml(r, ex.mid, ctx) + craftActionsHtml();
-      if (midOpen) body.querySelector('.rt-mid').open = true;
-      mod.tick(body, r);
+      var midOpen = !!view.querySelector('.rt-mid[open]');
+      paint($('#ckMake'), makeHtml(null));                    // 配方到位了，補上職業與等級
+      paint(view, mod.routeHtml(r, ex.mid, ctx));
+      if (midOpen) view.querySelector('.rt-mid').open = true;
+      mod.tick(view, r);
     } catch (e) {
       if (token !== craftToken) return;
-      body.innerHTML = sub + '<div class="error">路線資料載入失敗，重新整理再試一次。</div>';
+      view.innerHTML = '<div class="error">路線資料載入失敗。<button type="button" class="btn" data-act="retry">↻ 重試</button></div>';
     }
   }
   setInterval(function () { if (route && craftView === 'route' && craft.length && !document.hidden) route.mod.tick($('#craftBody'), route.r); }, 10000);
@@ -2165,40 +2656,8 @@
     if (!routeMapReady) routeMapReady = import('../../assets/js/map-modal.js').then(function (m) { m.initMapModal({ mapsData: route.maps, base: '../..' }); return m; });
     routeMapReady.then(function (m) { m.openMapModal(opts); }).catch(function () { routeMapReady = null; notify('地圖載入失敗', 'err'); });
   }
-  // 勾「已有」會改變計畫（子樹整段消失），必須整區重算重繪；
-  // 依 UX 準則 back-behavior：互動後要保留捲動位置，否則畫面會跳掉。
-  function rerenderKeepScroll() {
-    var y = window.scrollY;
-    Promise.resolve(renderCraft()).then(function () { window.scrollTo(0, y); });
-  }
-
-  // 兩個檢視共用：成本統計（智慧最省／全買成品／可省）。數字都已扣掉「手上已有」。
-  function craftTotals(trees) {
-    var grandOptimal = trees.reduce(function (a, t) { return a + (t.cost === Infinity ? 0 : t.cost); }, 0);
-    var anyNa = trees.some(function (t) { return t.cost === Infinity; });
-    var allNa = trees.every(function (t) { return t.cost === Infinity; });
-    // 全買成品的成本（供比較）——同樣扣掉已有的成品，兩邊才是同一個基準
-    var buyAll = 0, buyAllOk = true;
-    trees.forEach(function (t) {
-      if (t.need === 0) return;
-      var c = costOf(t.id, t.need);
-      if (c !== Infinity) buyAll += c; else buyAllOk = false;
-    });
-    var hasStock = trees.some(function (t) { return t.have > 0; }) ||
-      Array.from(planIndex.values()).some(function (e) { return e.qty > e.need; });
-    return { grandOptimal: grandOptimal, anyNa: anyNa, allNa: allNa, buyAll: buyAll, buyAllOk: buyAllOk, hasStock: hasStock };
-  }
-
-  function craftActionsHtml() {
-    return '<div class="craft-actions">' +
-      '<button class="btn primary" data-act="saveAs">💾 另存為清單</button>' +
-      '<button class="btn danger" data-act="clear">清空清單</button>' +
-      '</div>';
-  }
-
-  // 兩個檢視共用：成本統計卡＋製作計畫（縮排樹狀、可勾已有）＋採買彙總（依伺服器）
-  function craftSummaryHtml(trees, T) {
-    var mergedTop = buildMergedTop(trees);
+  // ── 看法二：材料明細（縮排可折疊的樹狀表格，或四種攤平）─────────────
+  function planTableHtml(mergedTop) {
     var isTree = planView === 'tree';
     var rows = isTree ? buildPlanRows(mergedTop) : buildFlatRows(mergedTop, planView);
     var dc = isDcMode();
@@ -2211,7 +2670,7 @@
       var total = n.active ? planIndex.get(n.id) : null;
       var open = r.open;
       var toggle = r.hasKids
-        ? '<button class="plan-toggle" data-plan-toggle="' + esc(r.path) + '" aria-expanded="' + open + '" aria-label="' + (open ? '收合' : '展開') + esc(nm) + '的材料">' + (open ? '▾' : '▸') + '</button>'
+        ? '<button type="button" class="plan-toggle" data-plan-toggle="' + esc(r.path) + '" aria-expanded="' + open + '" aria-label="' + (open ? '收合' : '展開') + esc(nm) + '的材料">' + (open ? '▾' : '▸') + '</button>'
         : '<span class="plan-spacer" aria-hidden="true"></span>';
       var guides = '';
       for (var i = 0; i < r.depth; i++) guides += '<span class="plan-guide" aria-hidden="true"></span>';
@@ -2259,25 +2718,23 @@
       // 一個中間素材也可能因為市價便宜而被建議「買」。
       return '<tr class="plan-row' + (n.mode === 'have' ? ' plan-have' : '') +
         (recipesByItem.has(n.id) ? ' plan-mid' : '') + '" data-depth="' + r.depth + '">' +
-        '<td><div class="plan-cell">' + guides + toggle +
+        '<td class="plan-c"><div class="plan-cell">' + guides + toggle +
           '<img class="plan-ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-          '<div class="plan-main"><div class="plan-nm"><span class="plan-node" data-node="' + n.id + '" role="button" tabindex="0" title="查看即時價格與上下游配方">' + esc(nm) + '</span>' + copyBtn(nm) + planBadge(n) + '</div>' +
-          '<div class="shop-use">' + sub + '</div></div></div></td>' +
-        '<td class="num">' + qtyCell + '</td>' +
-        '<td class="num got-cell"><input type="number" class="got-input" data-got="' + n.id + '" min="0" max="' + (total ? total.qty : n.qty) + '" value="' + stock + '" aria-label="' + esc(nm) + ' 手上已有的數量">' +
-          '<button class="got-all" data-gotall="' + n.id + '" data-need="' + fillNeed + '" title="我已經有了／再按一次歸零">✓</button></td>' +
-        (dc ? '<td>' + (world ? '<span class="tag world">' + esc(world) + '</span>' +
+          '<div class="plan-main"><div class="plan-nm">' + nodeLink(n.id) + copyBtn(nm) + planBadge(n) +
+          '<div class="shop-use">' + sub + '</div></div></div></div></td>' +
+        '<td class="num" data-l="還需要">' + qtyCell + '</td>' +
+        '<td class="num got-cell" data-l="已有"><input type="number" inputmode="numeric" class="got-input" data-got="' + n.id + '" min="0" max="' + (total ? total.qty : n.qty) + '" value="' + stock + '" aria-label="' + esc(nm) + ' 手上已有的數量">' +
+          '<button type="button" class="got-all" data-gotall="' + n.id + '" data-need="' + fillNeed + '" aria-pressed="' + (n.mode === 'have') + '" aria-label="' + esc(nm) + (n.mode === 'have' ? ' 取消「已有」' : ' 我已經有了') + '" title="我已經有了／再按一次歸零">✓</button></td>' +
+        (dc ? '<td data-l="去哪買">' + (vend ? '<span class="vendor-tip">NPC</span>' : world ? '<span class="tag world">' + esc(world) + '</span>' +
           (bq.worlds.length > 1 ? ' <span class="plan-of">+' + (bq.worlds.length - 1) + '</span>' : '') : '—') +
-          (bq && bq.hqUsed === true ? ' <span class="hqb">HQ</span>' : '') + '</td>' : '') +
-        '<td class="num">' + priceCell + '</td>' +
-        '<td class="num">' + subCell + '</td></tr>';
+          (!vend && bq && bq.hqUsed === true ? ' <span class="hqb">HQ</span>' : '') + '</td>' : '') +
+        '<td class="num" data-l="單價">' + priceCell + '</td>' +
+        '<td class="num" data-l="小計">' + subCell + '</td></tr>';
     }
 
-    var S = planStats(trees, mergedTop);
-
     // 檢視切換：階層看關係，其餘三種攤平看總數
-    var viewSeg = '<span class="seg plan-seg">' + PLAN_VIEWS.map(function (v) {
-      return '<button data-pview="' + v.k + '"' + (planView === v.k ? ' class="active"' : '') + '>' + v.t + '</button>';
+    var viewSeg = '<span class="seg plan-seg" role="group" aria-label="材料怎麼列">' + PLAN_VIEWS.map(function (v) {
+      return '<button type="button" data-pview="' + v.k + '"' + (planView === v.k ? ' class="active"' : '') + ' aria-pressed="' + (planView === v.k) + '">' + v.t + '</button>';
     }).join('') + '</span>';
 
     // 攤平檢視的合計：只在「列與列之間不會互相包含」時才給。
@@ -2295,216 +2752,29 @@
         '<td class="num">' + fmt(vs) + (vna ? ' <span class="plan-of">+無市價</span>' : '') + '</td></tr></tfoot>';
     }
 
-    var planHtml = rows.length ? (
-      '<div class="got-progress" id="gotProgress">' + planProgressInnerHtml(S) + '</div>' +
-      '<div class="plan-bar">' + viewSeg +
-      (isTree ? '<span class="plan-bulk"><button class="btn" data-plan-all="open">全部展開</button>' +
-        '<button class="btn" data-plan-all="close">全部收合</button></span>' : '') +
+    return '<div class="plan-bar">' + viewSeg +
+      (isTree ? '<span class="plan-bulk"><button type="button" class="btn" data-plan-all="open">全部展開</button>' +
+        '<button type="button" class="btn" data-plan-all="close">全部收合</button></span>' : '') +
       '<span class="plan-legend"><span class="lg-mid"></span>中間素材<span class="lg-base"></span>基礎素材</span></div>' +
-      // 縮排＋導引線本來就看得出上下層；只留「✓ 是什麼意思」這個非自明的部分
-      (isTree ? '<div class="note shop-hint">按 <b>✓</b> ＝我已經有了，它底下的材料會整段從計畫消失。</div>' : '') +
-      '<div class="shop-scroll"><table class="listings"><thead><tr>' +
-      // 單價維持未稅（對得上遊戲裡市場板顯示的數字），小計含買方稅（那才是實付）
-      // 表頭不做可點排序：順序是固定的（見 byItemId）。但要讓人看得出「這是有排過的」，
-      // 否則會以為是隨機順序，於是 title 說明依據。
-      '<th title="依遊戲內物品編號固定排序，不隨價格變動">材料</th>' +
-      '<th class="num">還需要</th><th class="num">已有</th>' +
-      (dc ? '<th>最便宜伺服器</th>' : '') +
-      '<th class="num">單價<span class="th-sub">未稅</span></th>' +
-      '<th class="num">小計<span class="th-sub">含 ' + pctTxt(taxBuy) + ' 稅</span></th>' +
-      '</tr></thead><tbody>' + rows.map(planRowHtml).join('') + '</tbody>' + viewTotal + '</table></div>'
-    ) : '<div class="note">不需要備料：直接買比自製便宜（或已標記為手上有），見下方採買彙總。</div>';
-
-    // 採買彙總：把計畫裡所有「要買」的節點依物品合併（同一料被多處用到只跑一趟），
-    // 全DC 模式再依最便宜的伺服器分組成路線。這是計畫檢視給不了的「一次買齊」視角。
-    var buyAcc = new Map();
-    trees.forEach(function (t) { if (t.mode === 'buy') buyAcc.set(t.id, (buyAcc.get(t.id) || 0) + t.need); });
-    (function walk(list) {
-      list.forEach(function (n) {
-        if (!n.active || n.mode === 'have') return;
-        if (n.mode === 'buy') { buyAcc.set(n.id, (buyAcc.get(n.id) || 0) + n.need); return; }
-        walk(n.children || []);
-      });
-    })(mergedTop);
-    var buyList = Array.from(buyAcc.entries()).map(function (e) {
-      var it = itemById.get(e[0]);
-      var name = it ? it.name : '#' + e[0];
-      // 跟製作計畫同一條規則：NPC 賣得比市場板便宜就走 NPC，不然兩張表的總額對不起來
-      var v = costViaVendor(e[0], e[1]);
-      if (v) return { id: e[0], name: name, qty: e[1], q: null, v: v, unit: v.p, sub: v.p * e[1], hq: false };
-      var q = quote(e[0], e[1]);
-      return { id: e[0], name: name, qty: e[1], q: q,
-        unit: q ? q.unit : null, sub: q ? q.total : null, hq: q && q.hqUsed === true };
-    }).sort(byItemId);   // 同上：依 ID 固定排，重新查價不會整份洗牌
-
-    // 採買彙總依伺服器分組。⚠ 一筆需求可能橫跨多個伺服器（最便宜那筆只有 3 個、
-    // 剩下的要去別服買），所以分組要走 quote 的 lines 逐筆掛單拆，不能拿「最便宜
-    // 的那個伺服器」代表整筆——那會叫人在買不到的地方買整批。
-    var routeHtml = '';
-    if (buyList.length) {
-      var byWorld = new Map();
-      var NPC = '🧍 NPC 直購', NONE = '（查無市價）', OWN = '（自訂價）';
-      var addLine = function (w, name, qty, cost, hq, v) {
-        if (!byWorld.has(w)) byWorld.set(w, { items: [], sub: 0 });
-        var g = byWorld.get(w);
-        g.items.push({ name: name, qty: qty, sub: cost, hq: hq, v: v });
-        if (cost != null) g.sub += cost;
-      };
-      buyList.forEach(function (r) {
-        if (r.v) { addLine(NPC, r.name, r.qty, r.sub, false, r.v); return; }
-        if (!r.q) { addLine(NONE, r.name, r.qty, null, false); return; }
-        if (!dc || !r.q.lines.length) { addLine(dc ? OWN : scopeLabel(), r.name, r.qty, r.sub, r.hq); return; }
-        var per = new Map(), raw = 0;
-        r.q.lines.forEach(function (l) {
-          var w = l.w || scopeLabel();
-          var g = per.get(w) || { qty: 0, cost: 0 };
-          g.qty += l.q; g.cost += l.q * l.p; per.set(w, g);
-          raw += l.q * l.p;
-        });
-        // 掛單是未稅價，製作計畫與總額都含買方稅——這裡一起含稅，兩張表才加得起來
-        per.forEach(function (g) { g.cost *= 1 + taxBuy; });
-        // 掛單湊不滿而外推的餘量：掛在最後（最貴）那筆所在的伺服器，並在數量上補回
-        var extra = r.qty - r.q.filled;
-        if (extra > 0 && r.q.lines.length) {
-          var lw = r.q.lines[r.q.lines.length - 1].w || scopeLabel();
-          var lg = per.get(lw); lg.qty += extra; lg.cost += Math.max(0, r.sub - raw * (1 + taxBuy));
-        }
-        per.forEach(function (g, w) { addLine(w, r.name, g.qty, g.cost, r.hq); });
-      });
-      // 伺服器照金額排，NPC、自訂價、查無市價排在後面；這幾張不是伺服器，不算進「要跑幾個」
-      var tail = function (w) { return w === NPC ? 1 : w === OWN ? 2 : w === NONE ? 3 : 0; };
-      var worlds = Array.from(byWorld.entries()).sort(function (a, b) { return tail(a[0]) - tail(b[0]) || b[1].sub - a[1].sub; });
-      var nWorld = worlds.filter(function (e) { return !tail(e[0]); }).length;
-      routeHtml = '<div class="section-title toggle-row">採買彙總' +
-        (dc ? '（依伺服器 · 共 ' + nWorld + ' 個伺服器）' : '（' + esc(scopeLabel()) + '）') +
-        '<span class="plan-bulk" style="margin-left:auto">' +
-        '<button class="btn" data-copyplan="all">⧉ 複製全部</button>' +
-        (dc ? '<button class="btn" data-copyplan="world">⧉ 依伺服器複製</button>' : '') +
-        '</span></div>' +
-        (dc && nWorld > 1 ? '<div class="note shop-hint">這份採買要跑 <b>' + nWorld +
-          '</b> 個伺服器。只想跑一趟的話，看下面的「一站購足」比較。</div>' : '') +
-        '<div class="route-grid">' + worlds.map(function (e) {
-          return '<div class="route-card"><div class="route-head"><span class="tag world">' + esc(e[0]) + '</span><span class="route-sub">' + fmt(e[1].sub) + ' G</span></div>' +
-            e[1].items.map(function (r) {
-              return '<div class="route-line"><span class="rl-nm">' + esc(r.name) + ' ×' + r.qty + (r.hq ? ' <span class="hqb">HQ</span>' : '') +
-                '</span>' + copyBtn(r.name) + '<span class="rl-sub">' + (r.sub != null ? fmt(r.sub) : '—') + '</span>' +
-                (r.v ? '<span class="rl-src">' + esc(vendorText(r.v).replace('NPC 直購 ', '')) + '</span>' : '') + '</div>';
-            }).join('') + '</div>';
-        }).join('') + '</div>' +
-        worldCompareHtml(trees);
-      lastBuyList = buyList; lastRouteGroups = worlds;
-    } else { lastBuyList = []; lastRouteGroups = []; }
-
-    // 有材料取不到時，各成品的 cost 是 Infinity；此時改用「可購得部分」的合計，
-    // 至少讓使用者知道已知的錢要花多少，而不是整格變成「—」。
-    var costOk = !T.anyNa && !T.allNa;
-    var saving = (T.buyAllOk && costOk && T.grandOptimal > 0) ? T.buyAll - T.grandOptimal : null;
-    var stockNote = T.hasStock ? '（已扣除手上已有）' : '';
-
-    return '<div class="summary-card" id="craftSum" tabindex="-1">' +
-      '<div class="summary-totals">' +
-      stat('智慧製作總成本',
-        costOk ? (fmt(T.grandOptimal) + ' <small>G</small>')
-          : S.remainCost > 0 ? ('<span style="color:var(--amber)">' + fmt(S.remainCost) + ' <small>G</small></span>') : '—',
-        (costOk ? '買／做自動取最省 · 含 ' + pctTxt(taxBuy) + ' 買方稅' : (S.remainCost > 0 ? '僅計可購得部分（有材料取不到）' : '查無市場資料')) + stockNote) +
-      stat('全部直接買成品', T.buyAllOk ? fmt(T.buyAll) + ' <small>G</small>' : '—', (T.buyAllOk ? '不自製 · 含稅' : '部分成品查無市價') + stockNote) +
-      '<div class="stat"><div class="label">自製可省</div><div class="value ' + (saving != null && saving > 0 ? 'save' : (saving != null && saving < 0 ? 'bad' : '')) + '">' +
-      (saving == null ? '—' : (saving > 0 ? fmt(saving) + ' G' : (saving < 0 ? '反而貴 ' + fmt(-saving) + ' G' : '持平'))) + '</div></div>' +
-      '</div>' +
-      '<div class="section-title">製作計畫</div>' + planHtml + routeHtml +
-      '</div>';
+      (rows.length ? (isTree ? '<div class="note shop-hint">按 <b>✓</b> ＝我已經有了，它底下的材料會整段從計畫消失。</div>' : '') +
+        '<div class="shop-scroll"><table class="listings plan-table"><thead><tr>' +
+        // 單價維持未稅（對得上遊戲裡市場板顯示的數字），小計含買方稅（那才是實付）
+        // 表頭不做可點排序：順序是固定的（見 byItemId）。但要讓人看得出「這是有排過的」，
+        // 否則會以為是隨機順序，於是 title 說明依據。
+        '<th title="依遊戲內物品編號固定排序，不隨價格變動">材料</th>' +
+        '<th class="num">還需要</th><th class="num">已有</th>' +
+        (dc ? '<th>去哪買</th>' : '') +
+        '<th class="num">單價<span class="th-sub">未稅</span></th>' +
+        '<th class="num">小計<span class="th-sub">含 ' + pctTxt(taxBuy) + ' 稅</span></th>' +
+        '</tr></thead><tbody>' + rows.map(planRowHtml).join('') + '</tbody>' + viewTotal + '</table></div>'
+      : '<div class="note">' + (planView === 'mid' ? '這份清單沒有要先做的中間物。' : '清單裡的東西都沒有配方，或已經標記為手上有。') + '</div>');
   }
 
-  // 樹狀分析：統整所有需求物品 → 買/做最省樹狀圖 + 共用彙總區（總採買清單）
-  async function renderCraftTree(body, sub) {
-    var token = ++craftToken;
-    var tools = sub + craftToolsHtml();
-    body.innerHTML = tools + '<div class="loading">展開配方並查詢材料價格中…</div>';
-
-    var trees = await prepareCraftData();
-    if (token !== craftToken) return;          // 期間已切換檢視／重新渲染，放棄本次
-    var T = craftTotals(trees);
-
-    // 合併成單一樹：虛擬總根「製作清單」→ 各需求物品（可調數量）→ 材料
-    var childrenLis = trees.map(function (t) { return treeLi(t, true); }).join('');
-    var html = '<div class="craft-item"><div class="tree-scroll"><div class="tree"><ul><li>' +
-      grandRootCardHtml(T.grandOptimal, T.buyAll, T.anyNa, T.allNa, T.buyAllOk) +
-      '<ul class="children">' + childrenLis + '</ul></li></ul></div></div>' + legendHtml() + '</div>';
-
-    body.innerHTML = tools + html + craftSummaryHtml(trees, T) + craftActionsHtml();
-  }
-
-  // 簡易清單：橫向一層式——每列「成品 ▶ 直接原料」；下方接與樹狀分析共用的彙總區（總採買清單）
-  async function renderCraftSimple(body, sub) {
-    var token = ++craftToken;
-    var tools = sub + craftToolsHtml();
-    body.innerHTML = tools + '<div class="loading">查詢成品與原料價格中…</div>';
-
-    await prepareSimpleData();
-    if (token !== craftToken) return;
-    var dc = isDcMode();
-
-    // 「不可交易」與「這個範圍剛好沒人在架」給玩家的行動完全相反（知識庫 §3.13），
-    // 分開講；價格一律走 quote（買 mult 個的真實總價，不是最低價 × mult）。
-    function priceSub(id, mult) {
-      var it = itemById.get(id);
-      if (!it || !it.marketable) return '<span class="tag untradable">不可交易 · 需自行取得</span>';
-      // 原料合計是照 NPC 封頂算的，籌碼也要講同一個價錢
-      var v = costViaVendor(id, mult);
-      if (v) return '<span class="sr-price">' + fmt(v.p * mult) + ' G</span> <span class="vendor-tip" title="' + esc(vendorText(v)) + '">🧍 NPC' + (v.n ? '（' + esc(v.n) + '）' : '') + '</span>';
-      var q = quote(id, mult);
-      if (!q) return '<span class="sr-na">' + esc(scopeLabel()) + '查無在架</span>';
-      var w = q.worlds.length ? q.worlds[0] : null;
-      return '<span class="sr-price">' + (q.hqUsed === true ? '<span class="hqb">HQ</span> ' : '') + fmt(q.total) + ' G</span>' +
-        (dc && w ? ' @ ' + esc(w) + (q.worlds.length > 1 ? ' +' + (q.worlds.length - 1) : '') : '') +
-        flagsHtml(q, id, true);
-    }
-    function chip(cls, id, name, qty, sub2) {
-      var it = itemById.get(id);
-      return '<div class="' + cls + '" data-simple="' + id + '" title="點擊查看即時價格與配方">' +
-        '<img class="sr-ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-        '<div><div class="sr-nm">' + esc(name) + ' <span class="sr-sub">×' + qty + '</span></div>' +
-        '<div class="sr-sub">' + sub2 + '</div></div>' + copyBtn(name) + '</div>';
-    }
-
-    var rows = craft.map(function (c) {
-      var it = itemById.get(c.itemId);
-      var nm = it ? it.name : '#' + c.itemId;
-      var prod = chip('sr-prod', c.itemId, nm, c.qty, priceSub(c.itemId, c.qty)) +
-        (it && it.marketable ? hqSegHtml(c.itemId) : '');
-      var r = recipesByItem.get(c.itemId);
-      var mats;
-      if (r) {
-        var batches = Math.ceil(c.qty / (r.yield || 1));
-        // 配方原本的材料順序沒有意義（上游資料的排列），照 byItemId 排成
-        // 跟下方「製作計畫」一致的順序，兩塊對照著看才不會每塊各排各的。
-        var ings = r.ingredients.filter(function (g) { return !(excludeCrystals && isCrystal(g.itemId)); })
-          .map(function (g) {
-            var need = batches * g.qty;
-            return { id: g.itemId, need: need, cost: costOf(g.itemId, need) };
-          }).sort(byItemId);
-        var matSum = 0, matNa = false;
-        mats = ings.map(function (g) {
-          if (g.cost !== Infinity) matSum += g.cost; else matNa = true;
-          return chip('sr-mat', g.id, nameOf(g.id), g.need, priceSub(g.id, g.need));
-        }).join('');
-        mats += '<span class="sr-total">原料合計 ' + fmt(matSum) + ' G' + (matNa ? '（部分無市價）' : '') + '</span>';
-      } else {
-        mats = '<span class="sr-total">無製作配方（採集／商店／掉落取得）</span>';
-      }
-      return '<div class="simple-row">' + prod + '<span class="sr-arrow">▶</span><div class="sr-mats">' + mats + '</div></div>';
-    }).join('');
-
-    body.innerHTML = tools + rows +
-      '<div class="note">上面只列第一層原料，完整逐層計畫見下方「製作計畫」。</div>' +
-      '<div id="simpleSummary"><div class="loading">完整展開配方、統整製作計畫中…</div></div>' +
-      craftActionsHtml();
-
-    // 第二段：完整展開配方，接上與樹狀分析同一份總採買清單（含已收集進度）
-    var trees = await prepareCraftData();
-    if (token !== craftToken) return;
-    var elSum = $('#simpleSummary');
-    if (elSum) elSum.innerHTML = craftSummaryHtml(trees, craftTotals(trees));
+  // ── 看法三：樹狀圖 ──────────────────────────────────────────────────
+  // 合併成單一樹：虛擬總根「製作清單」→ 各需求物品 → 材料
+  function treeHtml(trees) {
+    return '<div class="craft-item"><div class="tree-scroll"><div class="tree"><ul><li>' + grandRootCardHtml(craftTotals(trees)) +
+      '<ul class="children">' + trees.map(function (t) { return treeLi(t, true); }).join('') + '</ul></li></ul></div></div>' + legendHtml() + '</div>';
   }
 
   // ===================== 節點詳情 / 上下游配方 =====================
@@ -2528,7 +2798,7 @@
       '<div id="nmUses"></div>' + xlHtml(it) +
       '<div class="qty-add"><span class="note">加入製作清單：</span><input type="number" id="nmQty" min="1" value="1"><button class="btn primary" data-nm="add" data-id="' + id + '">＋ 加入</button></div>';
     bindFolds(body);
-    renderUses($('#nmUses'), id, 'modal');   // 不等行情：用途與 Universalis 無關，查價失敗也要看得到
+    renderUses($('#nmUses'), id);   // 不等行情：用途與 Universalis 無關，查價失敗也要看得到
 
     if (it.marketable) {
       var M = await fetchItemMarket(id);
@@ -2557,7 +2827,7 @@
   }
   // 上下游配方。「用於製作」動輒數十項，攤開來會直接淹掉整個視窗——
   // 折疊起來，摘要行講清楚各有幾項；展開後的上游也從 50 項收到 24 項。
-  function nmRecipeSection(id) {
+  function nmRecipeSection(id, open) {
     // 水晶是基礎素材又被上千配方使用，列出上下游無意義——整區不出現即可，
     // 不必印一行字解釋為什麼不出現
     if (isCrystal(id)) return '';
@@ -2592,11 +2862,11 @@
     // 這一區只講配方關係，摘要不可以說成整件物品的結論（「無已知用途」）
     var sum = (ings.length ? '材料 ' + ings.length + ' 種' : '基礎素材') +
       ' · ' + (arr.length ? '用於 ' + arr.length + ' 項' : '不是配方材料');
-    return foldHtml('recipe', '🔗 上下游配方', sum, body);
+    return foldHtml('recipe', '🔗 上下游配方', sum, body, open);
   }
   function navChipHtml(id, label) {
     var it = itemById.get(id);
-    return '<span class="nav-chip" data-nm="nav" data-id="' + id + '"><img src="' + iconUrl(it) + '" alt="" onerror="this.style.display=\'none\'">' + esc(label) + '</span>';
+    return '<button type="button" class="nav-chip" data-nm="nav" data-id="' + id + '"><img src="' + iconUrl(it) + '" alt="" onerror="this.style.display=\'none\'">' + esc(label) + '</button>';
   }
 
   // ===================== 會用掉它的地方（2026-11-23）=====================
@@ -2643,8 +2913,7 @@
   }
   // 這件物品在站上其他頁（同外觀、數值比較、傢俱圖鑑、料理…），內容由 assets/js/cross-links.js 補
   function xlHtml(it) { return '<nav class="xl" data-xl="item" data-id="' + it.id + '" data-name="' + esc(it.name) + '"></nav>'; }
-  // ctx：'modal'（節點視窗，上面就有上下游配方區）或 'detail'（單品詳情，沒有配方區，要給一顆鈕開過去）
-  async function renderUses(el, id, ctx) {
+  async function renderUses(el, id) {
     if (!el || id === 1) return;
     try { await ensureRecipes(); } catch (e) { /* 配方載不到時其餘用途照樣顯示 */ }
     var u = await loadUses(id);
@@ -2664,8 +2933,7 @@
     if (recN) {
       parts.push('配方 ' + recN.toLocaleString() + ' 項');
       groups.push(useGroup('製作材料', [useRow('用於 <b>' + recN.toLocaleString() + '</b> 項配方',
-        ctx === 'modal' ? '見上方「🔗 上下游配方」'
-          : '<button type="button" class="use-btn" data-nm="nav" data-id="' + id + '">看是哪些配方 →</button>')]));
+        '見上方「🔗 上下游配方」')]));
     }
     if (u.cur) {
       parts.push('貨幣');
@@ -3468,13 +3736,28 @@
     if (name === 'collect') renderCollectTab();
   }
 
+  var listY = 0;                     // 打開物品頁之前，結果列捲到哪裡
+  function closeDetail() {
+    $('#itemDetail').innerHTML = ''; currentDetailId = null; detailDraw = null;
+    $('#tab-search').classList.remove('has-detail');
+    if (!$('#searchInput').value.trim() && !searchOut.length) renderRecent();
+  }
+  // 從結果列點進來的用上一頁回去（不多留一筆歷史）；從別的頁面直接連進來的，上一頁會離開本站，改成關掉物品頁
+  function backToList() {
+    if (history.state && history.state.fromList) history.back();
+    else navTo({ detail: null, node: null });
+  }
+
   // 套用某個歷史狀態到畫面（不再寫入歷史）
   function applyNav(s) {
     s = s || { tab: 'search', detail: null, node: null };
     if (s.tab !== applied.tab) setTab(s.tab);
     if (s.tab === 'search' && s.detail !== applied.detail) {
       if (s.detail != null) showDetail(s.detail);
-      else { $('#itemDetail').innerHTML = ''; currentDetailId = null; }
+      else closeDetail();
+      if (s.detail != null && applied.detail == null) { listY = window.scrollY; if (listY) window.scrollTo(0, 0); }
+      else if (s.detail != null) window.scrollTo(0, 0);
+      else window.scrollTo(0, listY);                       // 回到剛才看到的那一列
     }
     if (s.node !== applied.node) {
       if (s.node != null) openNodeDetail(s.node);
@@ -3499,6 +3782,7 @@
     // 節點視窗內的上下游導覽（node→node、同分頁）以 replaceState 取代，
     // 讓整個視窗瀏覽只佔一筆歷史；如此關閉／點空白處／上一頁一次即可回到原頁面，
     // 不必依瀏覽層數重複點擊。
+    s.fromList = s.tab === 'search' && s.detail != null && applied.tab === 'search' && applied.detail == null;
     var inModalNav = (applied.node != null && s.node != null && s.tab === applied.tab);
     try {
       if (inModalNav) history.replaceState(s, '', urlFor(s));
@@ -3550,9 +3834,9 @@
     //  ② 必須**等 items-market.json 載完才套用**——showDetail／openNodeDetail
     //     第一件事就是 itemById.get(id)，物品庫還沒到位時它們會靜默 return，
     //     畫面停在空白，看起來就像連結是壞的。所以這裡只記下來，稍後才套用。
-    // `?view=simple|tree|route`：製作分頁直接開在哪個檢視（製作模擬器的「材料去哪採」走這條），不寫回偏好
+    // `?view=simple|plan|tree|route`：製作分頁直接開在哪個檢視（製作模擬器的「材料去哪採」走這條），不寫回偏好
     var qView = new URLSearchParams(location.search).get('view');
-    if (['simple', 'tree', 'route'].indexOf(qView) >= 0) craftView = qView;
+    if (isCview(qView)) craftView = qView;
     var pendingHash = (function () {
       var h = location.hash || '';
       var mItem = h.match(/^#item=(\d+)/);
@@ -3662,44 +3946,65 @@
       navTo({ node: Number(nd.getAttribute('data-node')) });
     });
 
-    // 搜尋：全延遲觸發——輸入/條件變更只標記 dirty，按搜尋鈕或 Enter 才執行
+    // 搜尋：打字、改條件都馬上重算
     var input = $('#searchInput');
-    $('#searchBtn').addEventListener('click', executeSearch);
     input.addEventListener('keydown', function (e) {
-      // 中文輸入法組字中的 Enter（isComposing / keyCode 229）不觸發搜尋
-      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) executeSearch();
+      // 注音選字時的 Enter（isComposing / keyCode 229）不是要搜尋
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault(); executeSearch();
     });
-    input.addEventListener('input', markDirty);
-
-    // 條件群（chips／等級範圍／裝備職業／排序）：變更僅 staged，不即時查詢
+    input.addEventListener('input', function (e) { if (!e.isComposing) searchSoon(); });
+    input.addEventListener('compositionend', searchSoon);
     $('#craftRow').addEventListener('click', function (e) {
       var chip = e.target.closest('.job-chip');
       if (!chip) return;
       var j = chip.getAttribute('data-job');
       if (jobFilter.has(j)) jobFilter.delete(j); else jobFilter.add(j);
-      chip.classList.toggle('active', jobFilter.has(j));
-      markDirty();
+      markChip(chip, jobFilter.has(j));
+      executeSearch();
     });
-    ['craftMin', 'craftMax', 'equipMin', 'equipMax'].forEach(function (id) {
-      $('#' + id).addEventListener('input', markDirty);
+    document.querySelectorAll('#craftRow .job-chip').forEach(function (c) { markChip(c, false); });
+    ['craftMin', 'craftMax', 'equipMin', 'equipMax'].forEach(function (id) { $('#' + id).addEventListener('input', searchSoon); });
+    ['equipJob', 'sortSel', 'catSel', 'srcSel', 'onlyMarket'].forEach(function (id) { $('#' + id).addEventListener('change', executeSearch); });
+    $('#condBar').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-cond]');
+      if (c) { clearCond(c.getAttribute('data-cond')); input.focus({ preventScroll: true }); }
     });
-    $('#equipJob').addEventListener('change', markDirty);
-    $('#sortSel').addEventListener('change', markDirty);
-    $('#catSel').addEventListener('change', markDirty);
-    if ($('#srcSel')) $('#srcSel').addEventListener('change', markDirty);
-    $('#onlyMarket').addEventListener('change', markDirty);
     $('#searchResults').addEventListener('click', function (e) {
-      var pb = e.target.closest('.page-btn[data-page]');
-      if (pb) { if (!pb.disabled) { searchPage = Number(pb.getAttribute('data-page')); renderResultsPage(true); } return; }
-      var card = e.target.closest('.result-card[data-id]');
-      if (!card) return;
-      // 與「製作清單」的節點卡片同效果：開啟節點詳情視窗（市價 + 上下游配方 + 加入清單）
-      navTo({ node: Number(card.getAttribute('data-id')) });
+      if (e.defaultPrevented) return;
+      var t = e.target.closest('.page-btn, [data-radd], [data-retry], [data-recentclear], a[data-open], .rr');
+      if (!t) return;
+      if (t.matches('.page-btn')) { searchPage = Number(t.getAttribute('data-page')); renderResultsPage(true); }
+      else if (t.hasAttribute('data-retry')) executeSearch();
+      else if (t.hasAttribute('data-recentclear')) { recent = []; try { localStorage.removeItem(LS_RECENT); } catch (x) {} renderRecent(); }
+      else if (t.hasAttribute('data-radd')) {
+        if (!addToCraft(Number(t.getAttribute('data-radd')), 1)) return;
+        t.textContent = '✓ 已加入'; setTimeout(function () { t.textContent = '＋ 清單'; }, 1200);
+      } else {
+        // 整列都能點；Ctrl／Shift 點名稱照瀏覽器的規矩開新分頁
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (String(window.getSelection && window.getSelection())) return;      // 正在反白名稱
+        e.preventDefault();
+        navTo({ detail: Number(t.getAttribute('data-open') || t.getAttribute('data-id')), node: null });
+      }
     });
+    $('#priceFail').addEventListener('click', function (e) { if (e.target.closest('button')) { listFail = false; this.hidden = true; pricesSoon(shownItems()); } });
+    wireAddBox();
+    renderRecent();
+
+    // 製作清單在別處被改了（同一頁的物品小卡、另一個分頁）：重讀，不然下一次存檔會把那邊加的蓋掉
+    var reloadDraft = function () {
+      try { var d = JSON.parse(localStorage.getItem(LS_DRAFT) || '[]'); if (Array.isArray(d)) craft = d; } catch (x) { return; }
+      updateCraftCount();
+      if ($('#tab-craft').classList.contains('active')) renderCraft();
+    };
+    window.addEventListener('sgt-draft', reloadDraft);
+    window.addEventListener('storage', function (e) { if (e.key === LS_DRAFT) reloadDraft(); });
 
     // 重新整理
     $('#refreshBtn').addEventListener('click', function () {
-      Universalis.clearCache(); priceMap = new Map();
+      Universalis.clearCache(); priceMap = new Map(); priceStore.clear(); listPrice.clear();   // priceStore 不清的話，製作清單會一直用舊價
+      if (applied.detail == null && $('#tab-search').classList.contains('active')) { if (searchOut.length) renderResultsPage(false); else renderRecent(); }
       if (currentDetailId && $('#tab-search').classList.contains('active')) showDetail(currentDetailId);
       if ($('#tab-craft').classList.contains('active')) renderCraft();
       if ($('#nodeModal').classList.contains('open') && nmCurrentId) openNodeDetail(nmCurrentId);
@@ -3749,9 +4054,12 @@
         var fill = Number(gall.getAttribute('data-need'));
         if (!isFinite(fill)) { var tt = planIndex.get(gid); fill = tt ? tt.need : 0; }
         gotMap[gid] = fill > 0 ? gotOf(gid) + fill : 0;
+        delete bought[gid]; saveBought();
         saveGot(); rerenderKeepScroll();
         return;
       }
+      var tk = e.target.closest('[data-tick]');
+      if (tk) { tickBuy(Number(tk.getAttribute('data-tick')), tk.getAttribute('data-w')); return; }
       var cp = e.target.closest('[data-copyplan]');
       if (cp) {
         var ot = cp.getAttribute('data-copyplan') === 'world' ? '⧉ 依伺服器複製' : '⧉ 複製全部';
@@ -3791,18 +4099,17 @@
         else if (a === 'dec') setQty(id, getQty(id) - 1);
         else if (a === 'del') removeFromCraft(id);
         else if (a === 'worldcmp') computeWorldCompare();
-        else if (a === 'toSum') { var sum = $('#craftSum') || $('#simpleSummary'); if (sum) { sum.scrollIntoView({ block: 'start' }); sum.focus({ preventScroll: true }); } }
+        else if (a === 'mkAll') { mkAll = !mkAll; renderCraft(); }
+        else if (a === 'retry') renderCraft();
         else if (a === 'saveAs') saveAsList();
         else if (a === 'clear') {
           askConfirm('確定清空目前的製作清單？（已儲存的清單不受影響，「已有」的標記將一併重設）', true).then(function (ok) {
             if (!ok) return;
-            craft = []; gotMap = {}; planOpen = new Map(); saveGot(); saveDraft(); updateCraftCount(); renderCraft();
+            craft = []; gotMap = {}; bought = {}; planOpen = new Map(); mkAll = false; saveGot(); saveBought(); saveDraft(); updateCraftCount(); renderCraft();
           });
         }
         return;
       }
-      var srow = e.target.closest('[data-simple]');
-      if (srow) { navTo({ node: Number(srow.getAttribute('data-simple')) }); return; }
       var card = e.target.closest('[data-node]');
       if (card) navTo({ node: Number(card.getAttribute('data-node')) });
     });
@@ -3815,8 +4122,8 @@
       navTo({ node: Number(nd.getAttribute('data-node')) });
     });
     cb.addEventListener('change', function (e) {
-      if (e.target.matches('input[data-act="qty"]')) { setQty(Number(e.target.getAttribute('data-id')), parseInt(e.target.value, 10) || 1); }
-      else if (e.target.matches('input[data-got]')) { rerenderKeepScroll(); }   // 打完數字才重算，不要邊打邊重繪
+      if (e.target.matches('input[data-act="qty"]')) { setQty(Number(e.target.getAttribute('data-id')), parseInt(e.target.value, 10) || 1, true); }
+      else if (e.target.matches('input[data-got]')) { renderSoon(); }   // 打完數字才重算，不要邊打邊重繪
       else if (e.target.id === 'optCrystal') { excludeCrystals = e.target.checked; saveOpts(); renderCraft(); }
       else if (e.target.id === 'optNpc') { routeNpc = e.target.checked; saveOpts(); renderCraft(); }
       else if (e.target.id === 'optHq') { hqProduct = e.target.checked; saveOpts(); renderCraft(); }
@@ -3833,10 +4140,14 @@
       saveGot();
     });
 
-    // 單品詳情：「會用掉它的地方」裡的物品晶片與「看是哪些配方」鈕 → 開節點視窗（同搜尋結果卡片）
+    // 物品頁裡點到別的物品 → 換成那一件的物品頁（上一頁回得來）
     $('#itemDetail').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-nm="nav"]');
-      if (t) navTo({ node: Number(t.getAttribute('data-id')) });
+      var t = e.target.closest('[data-nm="nav"], [data-back], [data-again], [data-listall]');
+      if (!t) return;
+      if (t.hasAttribute('data-back')) backToList();
+      else if (t.hasAttribute('data-again')) showDetail(currentDetailId);
+      else if (t.hasAttribute('data-listall')) { listAll = !listAll; if (detailDraw) detailDraw(); }
+      else navTo({ detail: Number(t.getAttribute('data-id')), node: null });
     });
 
     // 節點詳情 modal：委派（關閉 / 上下游導覽 / 加入清單）
@@ -3892,11 +4203,12 @@
         }
         navTo({ tab: pendingHash.tab, detail: pendingHash.detail, node: pendingHash.node });
         pendingHash = null;
-        if (pq) { $("#searchInput").value = pq; executeSearch(); }
+        if (pq) $('#searchInput').value = pq;
       }
+      executeSearch();                   // 物品庫到位：把剛才打的字查出來，沒打字就列最近看過的
       // 背景預載：配方（卡片職業列／製作清單零等待）＋裝備限制（填職業下拉）
       ensureRecipes().then(function () {
-        if (searchOut.length) renderResultsPage(false);   // 補上卡片的製作職業列
+        if (searchOut.length) renderResultsPage(false); else if (applied.detail == null) renderRecent();   // 補上製作職業
       }).catch(function () {});
       ensureEquip().then(function () {
         var html = '<option value="">全部</option>' +
