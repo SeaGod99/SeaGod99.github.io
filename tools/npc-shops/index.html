@@ -24,6 +24,9 @@
 
     .status { max-width: var(--w-content); margin: 0 auto; padding: 0 1.5rem 0.4rem; font-size: 0.75rem; color: var(--text-muted); }
 
+    /* 頁面互連那一排（cross-links.js）放在容器外面，要自己對齊內容寬度 */
+    #xl { max-width: var(--w-content); margin: 0 auto; padding: 0.2rem 1.5rem 0.6rem; }
+
     .body-wrap { max-width: var(--w-content); margin: 0 auto; padding: 0 1.5rem 2rem; }
 
     .npc-card {
@@ -93,7 +96,7 @@
     .loading { text-align: center; padding: 3rem 0; color: var(--text-dim); font-size: 0.9rem; }
     .loading.err { color: var(--red); }
     .info-note { max-width: var(--w-content); margin: 0 auto; padding: 0 1.5rem 2rem; font-size: 0.72rem; color: var(--text-muted); line-height: 1.8; }
-    .site-footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; }
+    .site-footer { border-top: 1px solid var(--border); padding: 24px 16px; text-align: center; }
     .site-footer p { font-size: 12px; color: var(--text-muted); }
     .site-footer a { color: var(--text-dim); }
     @media (pointer: coarse) {

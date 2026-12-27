@@ -15,6 +15,8 @@
 // 會 fail 的只有客觀、可重現、與美感無關的東西：
 //   · console error（含未捕捉的例外與資源 404）
 //   · 水平溢出（documentElement.scrollWidth > clientWidth）
+//   · 字貼到螢幕左右邊（不到 6px）：內容放在容器外面、忘了自己對齊時的樣子。不會溢出，所以上一條抓不到
+//     （2026-12-27 NPC 商店目錄的「這張地圖」那一排，站主發現的）
 //   · 重複的 id
 //   · <img> 沒有 alt 屬性
 //   · 互動元素的點擊目標在觸控寬度下小於 44×44
@@ -29,6 +31,7 @@
 //   node scripts/validate-pages.mjs --page market   # 只驗路徑含 market 的頁
 //   node scripts/validate-pages.mjs --width 390     # 只驗某個寬度
 //   node scripts/validate-pages.mjs --width 360 --slot 1 &   # 三種寬度同時跑：各給一個 --slot
+//   node scripts/validate-pages.mjs --width 360 --part 1/2 --slot 1 &   # 再切成幾段一起跑
 //   node scripts/validate-pages.mjs --shot out/     # 順便存截圖（除錯用）
 //   node scripts/validate-pages.mjs --serve _site   # 改從別的目錄供檔（驗 build-pages-artifact.mjs 組出來的發佈檔）
 
@@ -88,6 +91,8 @@ function pages() {
     list.push({ name: "NPC 服裝（一個 NPC）", path: "/tools/npc-outfits/?n=" + encodeURIComponent("塔塔露") }, { name: "小地名（貼了座標）", path: "/tools/places/?m=4&p=17,27.5" });
     list.push({ name: "裝備查詢（比較三件）", path: "/tools/gear-finder/?c=46553,46630,31811&view=cmp" }, { name: "神典石計畫（詩學）", path: "/tools/tome-plan/?t=1&j=PLD" }, { name: "改版內容（2.0）", path: "/tools/patch-contents/?v=2.0" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
+    const [k, of] = (argOf("--part") || "1/1").split("/").map(Number);
+    list = list.filter((_, i) => i % of === k - 1);
     void nav;
     return list;
   });
@@ -144,6 +149,21 @@ const PROBE = `(() => {
     .map(el => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
       (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '')) +
       ' → ' + Math.round(el.getBoundingClientRect().right));
+
+  // 字貼到左右邊。只看真的看得到、不在可橫向捲動或被裁切的框裡的文字
+  const edge = [], seenEl = new Set(), tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = tw.nextNode());) {
+    const el = n.parentElement;
+    if (!n.data.trim() || !el || seenEl.has(el) || ['SCRIPT', 'STYLE', 'OPTION', 'NOSCRIPT'].includes(el.tagName)) continue;
+    seenEl.add(el);
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    const r = g.getBoundingClientRect();
+    if (!r.width || r.right <= 0 || r.left >= de.clientWidth || r.bottom + scrollY <= 0 || (r.left >= 6 && r.right <= de.clientWidth - 6)) continue;
+    let clip = false;
+    for (let p = el; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1) clip = true;
+    if (!clip) edge.push(n.data.trim().slice(0, 14) + '（左 ' + Math.round(r.left) + '、右 ' + Math.round(de.clientWidth - r.right) + '）');
+  }
 
   const ids = {}, dupIds = [];
   for (const el of document.querySelectorAll('[id]')) {
@@ -220,7 +240,7 @@ const PROBE = `(() => {
 
   return {
     scrollW: de.scrollWidth, clientW: de.clientWidth,
-    over, dupIds, noAlt, small, tiny, covered,
+    over, edge, dupIds, noAlt, small, tiny, covered,
     coarse: window.matchMedia('(pointer: coarse)').matches,
     title: document.title,
     bodyLen: (document.body.textContent || '').trim().length,
@@ -293,6 +313,7 @@ async function main() {
       }
 
       if (v.scrollW > v.clientW + 1) rowIssues.push(`${w}px 水平溢出 ${v.scrollW}>${v.clientW}：${v.over.join(" | ")}`);
+      if (v.edge.length) rowIssues.push(`${w}px 字貼到螢幕邊 ${v.edge.length} 處：${v.edge.slice(0, 3).join("、")}`);
       if (v.dupIds.length) rowIssues.push(`${w}px 重複 id：${v.dupIds.slice(0, 4).join("、")}`);
       if (v.noAlt.length) rowIssues.push(`${w}px 圖片缺 alt ${v.noAlt.length} 個：${v.noAlt.slice(0, 2).join("、")}`);
       if (w === 360) {
