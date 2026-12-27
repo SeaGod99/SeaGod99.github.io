@@ -1168,7 +1168,7 @@ function renderMissions() {
     const rowCls = !r ? '' : ratePool>=100 ? 'can-100' : ratePool>0 ? 'can-partial' : 'impossible';
 
     const rewardTxt = m.rewardItem
-      ? `${esc(m.rewardItem.name || ('道具#' + m.rewardItem.itemId))}${m.rewardItem.quantity > 1 ? ' ×' + m.rewardItem.quantity : ''}`
+      ? `${SGT_item(m.rewardItem.itemId, m.rewardItem.name || ('道具#' + m.rewardItem.itemId))}${m.rewardItem.quantity > 1 ? ' ×' + m.rewardItem.quantity : ''}`
       : '';
 
     return `<tr class="${rowCls}">
@@ -1296,7 +1296,7 @@ function buildVariantFinderOptions() {
 function buildReferencePanels() {
   document.getElementById('bookGrid').innerHTML = DB.books.map(b => `
     <div class="tactic-card">
-      <div class="tactic-name">${esc(b.name)}</div>
+      <div class="tactic-name">${SGT_item(b.itemId, b.name)}</div>
       <div class="tactic-desc">${esc(b.nameEn)}<br>${b.sealsCost.toLocaleString()} 軍票 · ${esc(b.requiredRank)}</div>
       <div class="tactic-nums">${b.jobs.map(j=>`<span class="stat-badge">${JOB_NAME[j]}</span>`).join('')}</div>
     </div>`).join('');

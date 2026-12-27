@@ -616,7 +616,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   function seedRef(p, role) {
     var name = p.p ? p.p.seedName : ('#' + p.seedId);
     var ic = p.p ? p.p.seedIcon : null;
-    return '<span class="seed-ref ' + (role || '') + '">' + icon(ic, 'sm') + esc(name) + '</span>';
+    return '<span class="seed-ref ' + (role || '') + '">' + icon(ic, 'sm') + (p.p ? window.SGT_item(p.p.seedId, name) : esc(name)) + '</span>';
   }
 
   function sourceChips(node) {
@@ -648,7 +648,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (p.usedIn) {
       rows.push('<div class="use-row"><span class="use-tag">製作素材</span><span>' +
         '<b class="num">' + p.usedIn.count + '</b> 個配方會用到，例如 ' +
-        p.usedIn.top.map(function (x) { return esc(x.name); }).join('、') + '…</span></div>');
+        p.usedIn.top.map(function (x) { return window.SGT_item(x.id, x.name); }).join('、') + '…</span></div>');
     }
     if (p.parentOf) {
       var names = p.parentOf.map(function (id) { return BY_PRODUCT.get(id); }).filter(Boolean);
@@ -843,7 +843,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       html += '<h2>先去備齊這些種子</h2><div class="plant-grid">' +
         leaves.map(function (n) {
           return '<div class="plant-card">' + icon(n.p.seedIcon) + '<div style="flex:1;min-width:0">' +
-            '<div class="plant-name">' + esc(n.p.seedName) + '</div>' +
+            '<div class="plant-name">' + window.SGT_item(n.p.seedId, n.p.seedName) + '</div>' +
             '<div class="plant-meta">' + (sourceChips(n) || '<span class="chip">市場板</span>') + '</div>' +
             '</div></div>';
         }).join('') + '</div>';
@@ -1135,13 +1135,13 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var html = '<h2>' + esc(f.species) + ' — 9 色配方</h2>' +
       '<div class="card" style="margin-bottom:0.7rem">' +
         '<div class="step-line">原色是 <b>' + esc(f.defaultColor) + '</b>（什麼都不施就是這個顏色）' +
-        '　種子：' + esc(p.seedName) + '　培育 <b class="num">' + p.duration + '</b> 小時</div>' +
+        '　種子：' + window.SGT_item(p.seedId, p.seedName) + '　培育 <b class="num">' + p.duration + '</b> 小時</div>' +
         '<div class="step-meta">' + seedSrc +
           '<button type="button" class="copy-btn" data-copy="' + esc(p.name) + '">複製名稱</button>' +
         '</div>' +
         '<div class="step-meta" style="margin-top:0.35rem">' +
           DB.rules.pomace.map(function (pm) {
-            return '<span class="chip">' + esc(pm.name) + (pm.buy ? '：' + esc(pm.buy) : '') + '</span>';
+            return '<span class="chip">' + window.SGT_item(pm.id, pm.name) + (pm.buy ? '：' + esc(pm.buy) : '') + '</span>';
           }).join('') +
         '</div>' +
       '</div>' +
@@ -1237,8 +1237,8 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
         ? '<span class="chip ok">' + esc(p.seed.sources[0].text) + '</span>'
         : (need ? '<span class="chip warn">需配種</span>' : '<span class="chip">市場板</span>');
       return '<div class="plant-card">' + icon(p.icon) + '<div style="flex:1;min-width:0">' +
-        '<div class="plant-name">' + esc(p.name) + '</div>' +
-        '<div class="note" style="font-size:0.74rem">🌱 ' + esc(p.seedName) + '</div>' +
+        '<div class="plant-name">' + window.SGT_item(p.productId, p.name) + '</div>' +
+        '<div class="note" style="font-size:0.74rem">🌱 ' + window.SGT_item(p.seedId, p.seedName) + '</div>' +
         '<div class="plant-meta">' +
           '<span class="chip">培育 <span class="num">' + p.duration + '</span>h</span>' + src +
           (p.flower ? '<span class="chip gold">9 色</span>' : '') +
@@ -1371,10 +1371,10 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var soilRows = r.soils.map(function (s) {
       return '<tr><th scope="row">' + esc(s.family) + '</th><td>' + esc(s.effect) + '</td><td>' +
              s.grades.map(function (g) {
-               return esc(g.grade + ' 級') + (g.buy ? '　<span class="note">' + esc(g.buy) + '</span>' : '');
+               return window.SGT_item(g.id, g.grade + ' 級') + (g.buy ? '　<span class="note">' + esc(g.buy) + '</span>' : '');
              }).join('<br>') + '</td></tr>';
     }).join('') +
-    '<tr><th scope="row">' + esc(r.plainSoil.name) + '</th><td>' + esc(r.plainSoil.effect) + '</td><td>' +
+    '<tr><th scope="row">' + window.SGT_item(r.plainSoil.id, r.plainSoil.name) + '</th><td>' + esc(r.plainSoil.effect) + '</td><td>' +
       (r.plainSoil.buy ? '<span class="note">' + esc(r.plainSoil.buy) + '</span>' : '—') + '</td></tr>';
 
     var demoBed = 2; // 預設挑上中那格：它的「下」剛好是中央空洞，最能說明「不是每格都有四個鄰居」
@@ -1435,7 +1435,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       '<div class="tbl-wrap"><table><caption>每現實小時只能施一次，只對未成熟的花有效，與施放順序無關。</caption>' +
       '<thead><tr><th scope="col">目標色</th><th scope="col">要施的油粕</th></tr></thead><tbody>' +
       '<tr><th scope="row">油粕哪裡買</th><td>' + r.pomace.map(function (p) {
-        return esc(p.name) + '：' + esc(p.buy || '市場板');
+        return window.SGT_item(p.id, p.name) + '：' + esc(p.buy || '市場板');
       }).join('｜') + '</td></tr>' +
       '<tr><th scope="row">原色</th><td>不施（原色因花種而異，多數是紅色）</td></tr>' +
       '<tr><th scope="row">紅 / 藍 / 黃</th><td>' + r.pomace.map(function (p) { return pomChip(p.key); }).join(' 或 ') + '（各 1 次）</td></tr>' +

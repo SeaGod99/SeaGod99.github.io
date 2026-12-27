@@ -392,6 +392,8 @@ import { mountEtBar } from '../../assets/js/et-bar.js';
 import { nextWindows as wcNextWindows, fmtEtHour } from '../../assets/js/window-calc.js';
 
 const esc = function (s) { return window.SGT_esc(s); };
+// 釣餌名 → 小卡（去哪買、市價）。兩種餌都行的（「星塵／震撼板鉤」）各給一個連結
+const baitLink = b => (b.alts || [b]).map(x => SGT_item(x.itemId, x.name || x.nameEn)).join('／');
 const LS_KEY     = 'ffxiv_fishing_owned';
 const TARGET_KEY = 'ffxiv_fishing_targets';
 const EORZEA_MULT = 3600 / 175;
@@ -786,7 +788,7 @@ function fishCardHTML(f) {
     const baitCell = spear
       ? `<span title="用魚叉瞄準的魚影大小">魚影 ${GIG_TC[f.gig] || '不明'}</span>`
       : (f.bait?.length
-        ? f.bait.map(b => b.name || b.nameEn).join(' <span class="chain-arrow">→</span> ')
+        ? f.bait.map(baitLink).join(' <span class="chain-arrow">→</span> ')
         : `<span class="fi-none">—</span>`);
     const tugChip  = (!spear && f.tug) ? `<span class="tug-chip ${f.tug}" title="魚上鉤時的杆型">${TUG_SHORT[f.tug]} ${TUG_NAME[f.tug]}</span>` : '';
     const hookChip = (!spear && f.hookset) ? `<span class="tug-chip" title="建議提鉤技能">${HOOKSET_TC[f.hookset] || f.hookset}</span>` : '';
@@ -898,12 +900,12 @@ function openFishDetail(id, keepSpot) {
   const wxLink = (wxLinkKeys.length && wxLinkMap != null)
     ? `<a class="wx-when" href="../weather/?zone=${wxLinkMap}&w=${wxLinkKeys.join(',')}">🔭 下次什麼時候 →</a>`
     : '';
-  const baitChain = f.bait?.length ? f.bait.map(b => b.name || b.nameEn).join(' → ') : '—';
+  const baitChain = f.bait?.length ? f.bait.map(baitLink).join(' → ') : '—';
   const preds = (f.predators || []).map(pd => {
     const pid = Array.isArray(pd.itemId) ? pd.itemId[0] : pd.itemId;
     const cnt = Array.isArray(pd.itemId) ? pd.itemId[1] : null;
     const pf = allFish.find(x => x.itemId === pid);
-    return `${pf ? (pf.name || pf.nameEn) : `#${pid}`}${cnt ? ` ×${cnt}` : ''}`;
+    return `${SGT_item(pid, pf ? (pf.name || pf.nameEn) : `#${pid}`)}${cnt ? ` ×${cnt}` : ''}`;
   });
 
   // 釣場列：多釣場 → 可切換 chips（切換後窗口/天氣依該釣場地圖重算）
@@ -942,7 +944,7 @@ function openFishDetail(id, keepSpot) {
   if (f.snagging) rows.push(['釣組', '需要鉤足（Snagging）']);
   // 傳承錄：原本只寫「需購買該地區釣魚傳承錄」，現在直接講是哪一本
   //（folklore 是 GatheringSubCategory row id，folkloreBook 由 build-fishing 對到實體書）
-  if (f.folkloreBook) rows.push(['傳承錄', `需要《${esc(f.folkloreBook.name)}》`]);
+  if (f.folkloreBook) rows.push(['傳承錄', `需要《${SGT_item(f.folkloreBook.itemId, f.folkloreBook.name)}》`]);
   else if (f.folklore) rows.push(['傳承錄', '需購買該地區釣魚傳承錄']);
   if (f.aquarium) {
     rows.push(['水族箱', `${f.aquarium.water === 'Saltwater' ? '海水' : '淡水'}${f.aquarium.size ? ` · 需 ${f.aquarium.size} 級以上水族箱` : ''}`]);
@@ -1163,6 +1165,7 @@ function openFishMap(id, spotIdOv) {
    魚卡的點擊分流見下方 onCardClick：🎯目標、📍地圖，其餘點擊開詳情。
    「已釣」一律點卡片右上角的 ✓ 鈕（引擎掛的 .ct-check，全站統一）。 */
 function onFishCardClick(f, ev) {
+  if (ev.target.closest('a[href]')) return true;   // 釣餌的連結：nav.js 會開小卡，不要同時開魚的詳情
   const tgt = ev.target.closest('[data-target]');
   if (tgt) { toggleTarget(Number(tgt.dataset.target)); return true; }
   const loc = ev.target.closest('[data-map]');

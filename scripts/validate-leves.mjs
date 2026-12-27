@@ -150,7 +150,7 @@ const CR = JSON.parse(readFileSync(join(ROOT, 'data/craft-recipes.json'), 'utf8'
   await set('bonusIn', 0);
   const r0 = trs()[0], l0 = DB.data.find((l) => l.job === '木工師' && l.name === r0.querySelector('.lv-name').textContent);
   push('  「到下一級」那欄＝剩下的經驗 ÷ 一張交滿的經驗', nums(r0.cells[7].textContent)[0] === Math.ceil(DB.expToNext[60] / full(l0)), r0.cells[7].textContent);
-  const seg = read('木工師')[0], href = seg.row.querySelector('a').getAttribute('href');
+  const seg = read('木工師')[0], href = seg.row.querySelector('.acts a').getAttribute('href');
   push('  帶去市場頁的數量＝張數 × 可交次數 × 每次幾個', href === '../market/#craft=' + seg.l.turnIn[0].itemId + ':' + seg.n * (seg.l.repeats + 1) * seg.l.turnIn[0].count, href);
   push('  也能看材料去哪採、在哪接', !!seg.row.querySelector('a[href^="../market/?view=route#craft="]') && seg.row.querySelector('.at').textContent.includes(DB.npcs[seg.l.at][0]), seg.row.querySelector('.at').textContent);
   push('  狀態寫進網址', /to=62/.test(window.location.search) && /lv=60/.test(window.location.search), window.location.search);

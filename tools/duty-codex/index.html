@@ -232,7 +232,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     if (uq) {
       unlock = '<div class="unlock">解鎖任務 ' + (uq[0] ? '<a href="../quest-finder/?id=' + uq[0] + '"><b>' + esc(uq[1]) + '</b></a>' : '<b>' + esc(uq[1]) + '</b>') + (uq[2] ? '（Lv' + uq[2] + '）' : '') + '</div>';
     } else if (d.unlock && d.unlock.questName) {
-      unlock = '<div class="unlock">解鎖任務 <b>' + esc(d.unlock.questName) + '</b>' +
+      unlock = '<div class="unlock">解鎖任務 <b>' + window.SGT_quest(d.unlock.questId, d.unlock.questName) + '</b>' +
         (d.unlock.questLevel ? '（Lv' + d.unlock.questLevel + '）' : '') + '</div>';
     }
 

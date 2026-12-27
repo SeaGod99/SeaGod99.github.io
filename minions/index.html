@@ -202,7 +202,7 @@
     var srcWrap = $('ttSources');
     if (m.sources && m.sources.length > 0) {
       srcWrap.innerHTML = m.sources.map(function (s) {
-        return '<span class="tt-source">' + esc(s.type) + (s.detail ? '：' + esc(s.detail) : '') + '</span>' +
+        return '<span class="tt-source">' + esc(s.type) + (s.detail ? '：' + CollectionTracker.sourceText(s) : '') + '</span>' +
           CollectionTracker.sourceCondition(s) + CollectionTracker.sourceWhere(s);
       }).join('');
     } else {

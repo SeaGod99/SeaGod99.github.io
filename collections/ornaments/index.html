@@ -128,7 +128,7 @@ CollectionTracker.init({
       : '<div class="col-icon placeholder">' + (o.kind === 'facewear' ? '&#x1F453;' : '&#x1F302;') + '</div>';
     var detailLines = srcs.length
       ? srcs.map(function (s) {
-          return '<div class="detail-line"><b>' + esc(s.type) + '：</b>' + esc(s.detail || '') +
+          return '<div class="detail-line"><b>' + esc(s.type) + '：</b>' + CollectionTracker.sourceText(s) +
             CollectionTracker.sourceCondition(s) + CollectionTracker.sourceWhere(s) + '</div>';
         }).join('')
       : '<div class="detail-line">取得方式：待補充</div>';

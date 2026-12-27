@@ -284,6 +284,9 @@ const whereBtn = v => !v ? ''
     ? `<button class="where" data-map="${v.mapId}" data-x="${v.x}" data-y="${v.y}" data-t="${esc(v.name)}" data-s="${esc(v.map)}">🗺 ${esc(v.name)}＠${esc(v.map)}</button>`
     : `<span class="chip">${esc(v.name)}</span>`);
 
+// 名稱點了是複製，所以「怎麼拿、多少錢」另外給一顆（nav.js 會原地開小卡）
+const infoChip = (x, text = '詳情') => x.id ? `<a class="chip${x.marketable ? ' mk' : ''}" href="../market/?item=${x.id}" aria-label="${esc(x.name)}：${text}">${text}</a>` : '';
+
 const gateChip = g => g ? `<span class="chip gate" title="${esc(g.note ?? '')}">⚠ ${esc(g.label)}</span>` : '';
 
 /* 「取得方式未收錄」＝ 本站離線資料查不到這件怎麼拿，**不是免費**。腳本會給它一個
@@ -301,13 +304,13 @@ function gearCell(row) {
       <img class="ico" src="${ICON(g.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <span class="nm fl-name" data-copy="${esc(g.name)}" title="點擊複製名稱">${esc(g.name)}</span>
       ${howChip(g, g.srcType === 'npc-gil' ? 'gil' : g.srcType === 'craft' ? 'craft' : g.marketable ? 'mk' : '', esc(g.how))}
-      ${whereBtn(g.vendor)}`;
+      ${whereBtn(g.vendor)}${infoChip(g)}`;
   }
   if (g.kind === 'own') {
     const f = g.filler;
     return `<span class="r-none">穿你現有的可染裝備</span>` +
       (f ? `<span class="filler-hint">・沒有的話：<span class="fl-name" data-copy="${esc(f.name)}">${esc(f.name)}</span>
-             <span class="chip gil">${gil(f.price)} 金幣</span>${whereBtn(f.vendor)}</span>` : '');
+             <span class="chip gil">${gil(f.price)} 金幣</span>${whereBtn(f.vendor)}${infoChip(f)}</span>` : '');
   }
   return `<span class="r-none">穿什麼都行，不影響分數</span>`;
 }
@@ -322,7 +325,7 @@ function dyeCell(dye, pending, slot) {
   }
   return `
     <span class="swatch" style="background:${esc(dye.color)}"></span>
-    <span class="nm">${esc(dye.name)}</span>
+    <span class="nm">${SGT_item(dye.id, dye.name)}</span>
     ${howChip(dye, dye.gil != null && !dye.gate ? 'gil' : '', dye.gil != null ? gil(dye.gil) + ' 金幣' : esc(dye.how))}
     ${whereBtn(dye.vendor)}`;
 }
@@ -403,7 +406,7 @@ function dyeSection(d) {
         <span class="swatch" style="width:20px;height:20px;background:${esc(v.color)}"></span>
         <div>
           <div class="dye-slot">${esc(v.slotName)}</div>
-          <div class="dye-name">${esc(v.name)}</div>
+          <div class="dye-name">${SGT_item(v.id, v.name)}</div>
         </div>
       </div>
       <div class="dye-how">
@@ -453,7 +456,7 @@ function itemRow(i) {
         <span class="chip">Lv${i.equipLevel ?? '?'}・裝等 ${i.ilvl ?? '?'}</span>
         <span class="chip">${esc(i.jobLabel ?? '全職業')}</span>
         <span class="chip ${i.dyeCount ? '' : 'gate'}">${i.dyeCount ? '可染色' : '不可染色'}</span>
-        ${i.marketable ? `<a class="chip mk" href="../market/#item=${i.id}">市場板查價</a>` : ''}
+        ${infoChip(i, i.marketable ? '市場板查價' : '詳情')}
         ${i.access === 'none' ? '' : gateChip(i.gate)}
         ${whereBtn(i.vendor)}
         <span class="chip">${esc(i.patch ?? '')}</span>

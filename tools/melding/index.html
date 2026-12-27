@@ -284,7 +284,7 @@
     lastPlan = { itemId: pick.g.itemId, qty: Math.ceil(totalExpected), name: pick.g.name };
     $('sum').style.display = '';
     $('sum').innerHTML =
-      '<div><b>' + esc(pick.g.name) + '</b>　鑲到第 ' + upTo + ' 孔 × ' + pieces + ' 件</div>' +
+      '<div><b>' + window.SGT_item(pick.g.itemId, pick.g.name) + '</b>　鑲到第 ' + upTo + ' 孔 × ' + pieces + ' 件</div>' +
       '<div>期望備料 <b>' + totalExpected.toFixed(1) + ' 顆</b>' +
         (unit != null ? '　魔晶石 <span class="gil">' + fmt(sumMateria) + ' G</span>' : '') +
         '　鑲嵌費 <span class="gil">' + fmt(sumFee) + ' G</span></div>' +

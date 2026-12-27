@@ -249,7 +249,7 @@
 
   // ── 畫 ──
   function turnText(l, n) {
-    return l.turnIn.map(function (t) { return esc(t.name) + ' ×' + fmt(t.count * n); }).join('、');
+    return l.turnIn.map(function (t) { return window.SGT_item(t.itemId, t.name) + ' ×' + fmt(t.count * n); }).join('、');
   }
   function atHtml(l, full) {
     var n = DB.npcs[l.at], xy = 'X ' + n[3].toFixed(1) + ' Y ' + n[4].toFixed(1);

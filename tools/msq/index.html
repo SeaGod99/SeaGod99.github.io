@@ -156,7 +156,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var pos = inCh.findIndex(function (x) { return x.id === t.id; }) + 1;
     box.style.display = '';
     box.innerHTML =
-      '要找的「<b>' + esc(t.name) + '</b>」（Lv' + t.lv + '）是 <b>' + esc(chName(t.genre)) + '</b> 的第 ' +
+      '要找的「<b>' + window.SGT_quest(t.id, t.name) + '</b>」（Lv' + t.lv + '）是 <b>' + esc(chName(t.genre)) + '</b> 的第 ' +
       pos + ' / ' + inCh.length + ' 個主線任務<br>' +
       (idx < 0 ? '在上面的搜尋框找到你目前做到的任務，就算得出還差幾個。'
         : idx >= ti ? '✓ 你已經做過這個任務了。'
@@ -178,7 +178,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       var leftCh = inCh.length - (posInCh + 1);
       $('cur').style.display = '';
       $('cur').innerHTML =
-        '目前在 <b>' + esc(chName(cur.genre)) + '</b> 的「<b>' + esc(cur.name) + '</b>」（Lv' + cur.lv + '）<br>' +
+        '目前在 <b>' + esc(chName(cur.genre)) + '</b> 的「<b>' + window.SGT_quest(cur.id, cur.name) + '</b>」（Lv' + cur.lv + '）<br>' +
         '本章還剩 <b>' + leftCh + '</b> 個　·　到最新主線還剩 <span class="big">' + left + '</span> 個' +
         (left === 0 ? '　🎉 已經追完了' : '');
     } else {

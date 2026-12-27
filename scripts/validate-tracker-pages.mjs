@@ -255,6 +255,32 @@ if (skipped.length) console.log(`  ⓘ 跳過（整頁走 ES module，此 harnes
   push('  連結＝市場頁 #item=道具 id、模擬器 #r=配方 id，aria-label 帶職業與等級', badHref.length === 0, badHref.slice(0, 2).join(' | ') || '全部正確');
 }
 
+// 取得方式寫到的道具（代價、箱子）與任務（2026-12-27）：sources[].item 由 patch-collection-source-items.mjs 補，
+// 畫面由 CollectionTracker.sourceText() 把那幾個字變成連結。重建收藏資料後漏跑補丁，連結會安靜消失。
+{
+  const { itemNames, itemOf } = await import('./lib/source-items.mjs');
+  const rj = (f) => JSON.parse(readFileSync(join(ROOT, 'data', f + '.json'), 'utf8'));
+  const names = itemNames(rj('items').data), quests = new Map(rj('quests/_index').data.map((q) => [q[0], q[1]]));
+  const PAGES = { mounts: 'collections/mounts/index.html', minions: 'minions/index.html', orchestrion: 'collections/orchestrion/index.html', barding: 'collections/barding/index.html', emotes: 'collections/emotes/index.html', ornaments: 'collections/ornaments/index.html', facewear: 'collections/ornaments/index.html' };
+  const diff = [], badQ = [], pick = {}; let n = 0;
+  for (const f of Object.keys(PAGES)) for (const e of rj(f).data) for (const s of e.sources || []) {
+    if (JSON.stringify(itemOf(e, s, names)) !== JSON.stringify(s.item || null)) diff.push(`${f}｜${e.name}：${s.detail}`);
+    if (s.item) { n++; if (e.name && e.name !== e.nameEn && !(pick[f] && pick[f][0].patch <= '6')) pick[f] = [e, s]; }
+    if (s.questId && !String(s.detail || '').includes(quests.get(s.questId))) badQ.push(`${f}｜${e.name}：${s.detail}（官方是 ${quests.get(s.questId)}）`);
+  }
+  push('取得方式寫到的道具都接上了（重算逐筆相同）', n > 550 && !diff.length, n + ' 筆' + (diff.length ? '，不符 ' + diff.slice(0, 3).join(' | ') : ''));
+  push('  接上任務的來源，寫的就是那個任務的官方名', !badQ.length, badQ.slice(0, 3).join(' | '));
+  const miss = [];
+  for (const [f, page] of Object.entries(PAGES)) {
+    const [e, s] = pick[f] || []; if (!e) { miss.push(f + '（沒有例子）'); continue; }
+    const { doc, window } = await boot(page, [], null, '?q=' + encodeURIComponent(e.name));
+    if (f === 'minions') [...doc.querySelectorAll('.minion-name')].find((x) => x.textContent === e.name)?.closest('.ct-card, .col-card')?.dispatchEvent(new window.MouseEvent('mouseenter', { bubbles: false }));
+    const a = [...doc.querySelectorAll('a.sgt-ref')].find((x) => x.getAttribute('href').endsWith('tools/market/?item=' + s.item[0]) && x.textContent === s.item[1]);
+    if (!a || !a.parentElement.textContent.includes(s.detail)) miss.push(`${f}｜${e.name}`);
+  }
+  push('  七種收藏都把那幾個字畫成連結，其餘的字一個不少', !miss.length, miss.join('、'));
+}
+
 // 關鍵行為：按「清除進度」→ 出現確認框 → 按取消，進度必須原封不動
 {
   // 進度必須在引擎載入**之前**就寫好，否則 owned.size 是 0，按清除只會說「目前沒有記錄」

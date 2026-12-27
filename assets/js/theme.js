@@ -52,6 +52,15 @@ window.SGT_icon = function (n) {
   return 'https://xivapi.com/i/' + s.slice(0, 3) + '000/' + s + '.png';
 };
 
+/* 物品名、任務名 → 連結（2026-12-27）。點了原地開小卡：怎麼拿、能做什麼、市價（nav.js 攔，頁面不用載任何東西）。
+   沒有 id 就只回名稱。名稱在這裡跳脫，**不要先 esc 再傳進來**；<label>、<button> 裡面不要放連結。 */
+window.SGT_item = function (id, name) { return window.SGT_ref('tools/market/?item=', id, name); };
+window.SGT_quest = function (id, name) { return window.SGT_ref('tools/quest-finder/?id=', id, name); };
+window.SGT_ref = function (path, id, name) {
+  var n = window.SGT_esc(name);
+  return id ? '<a class="sgt-ref" href="' + (window.__SGT_ROOT__ || '../../') + path + window.SGT_esc(id) + '">' + n + '</a>' : n;
+};
+
 /* 把篩選條件寫進網址（不留瀏覽紀錄）。空字串、null、false 的不寫，true 寫成 1；hash 原樣留著。 */
 window.SGT_query = function (o) {
   var p = o instanceof URLSearchParams ? o : new URLSearchParams();

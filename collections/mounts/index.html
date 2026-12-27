@@ -107,7 +107,7 @@ CollectionTracker.init({
       ? sources.map(function (s) { return '<span class="src-tag type-' + esc(s.type) + '">' + esc(s.type) + '</span>'; }).join('')
       : '<span class="src-tag placeholder">待補充</span>';
     var detailText = sources.length
-      ? esc(sources.map(function (s) { return s.detail; }).filter(Boolean).join('、'))
+      ? CollectionTracker.sourceTexts(sources)
       : '取得方式待補充';
     var sub = (m.patch ? 'ver ' + esc(m.patch) : '') + (seatsLabel ? ' · ' + seatsLabel : '');
     return '' +

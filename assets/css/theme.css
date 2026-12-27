@@ -129,6 +129,16 @@
   outline-offset: 1px;
 }
 
+/* 物品名、任務名的連結（theme.js 的 SGT_item／SGT_quest）。上下 padding 只放大點擊範圍，不撐高那一行 */
+.sgt-ref {
+  color: inherit;
+  padding: 5px 0;
+  text-decoration: underline;
+  text-decoration-color: var(--border-hover);
+  text-underline-offset: 3px;
+}
+.sgt-ref:hover { color: var(--gold); text-decoration-color: currentColor; }
+
 @media print { #theme-toggle { display: none; } }
 @media (max-width: 480px) {
   #theme-toggle { right: 10px; bottom: 10px; }

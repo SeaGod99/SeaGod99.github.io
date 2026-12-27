@@ -248,7 +248,7 @@
       $('result').innerHTML = '目標階級要比目前高。目前是 <b>' + esc(curName) + '</b>。';
     } else {
       $('result').innerHTML =
-        '<b>' + esc(t.name) + '</b>（' + esc(t.expansion || '') + '・Lv' + (t.level || '?') + ' 起・' + esc(t.currency.name) + '）<br>' +
+        '<b>' + esc(t.name) + '</b>（' + esc(t.expansion || '') + '・Lv' + (t.level || '?') + ' 起・' + window.SGT_item(t.currency.id, t.currency.name) + '）<br>' +
         '從 <b>' + esc(curName) + '</b> 到 <b>' + esc(tgtName) + '</b>：還要 <b>' + fmt(totalQ) +
         '</b> 個任務，一天 ' + perDay + ' 個的話 <span class="big">' + fmt(totalD) + '</span> 天' +
         (anyEst ? '<br><span class="warn">⚠ 有階級沒有任務資料，表上標 ≈ 的是用最接近的階級數值推的。</span>' : '');

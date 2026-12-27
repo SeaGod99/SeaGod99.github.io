@@ -42,7 +42,7 @@
   function brief(id) {
     return json('item-brief/' + (id >> 10) + '.json', { c: [], d: {} }).then(function (j) {
       var x = j.d[id];
-      return x ? { id: id, name: id === 1 ? '金幣' : x[0], icon: x[1], cat: j.c[x[2]] || '', sell: !!x[3], isl: !!x[4] } : null;
+      return x ? { id: id, name: id === 1 ? '金幣' : x[0], icon: x[1], cat: j.c[x[2]] || '', sell: !!x[3], isl: !!x[4], desc: x[5] } : null;
     });
   }
   function names(ids) {                                       // → {id: 名稱}；查不到的不在裡面
@@ -70,13 +70,14 @@
       '.pk-top{display:flex;align-items:center;gap:12px;padding:14px 16px 12px;border-bottom:1px solid var(--border)}',
       '.pk-ic{width:44px;height:44px;border-radius:8px;flex:none;background:var(--bg-surface)}',
       '.pk-ti{flex:1;min-width:0}.pk-ti h2{margin:0;font-size:1.1rem;line-height:1.35;font-weight:700;overflow-wrap:anywhere;color:var(--text-primary)}.pk-sub{font-size:.8rem;color:var(--text-secondary)}',
+      '.pk h2,.pk h3{display:block;letter-spacing:normal;border:0;padding:0}.pk :is(h2,h3)::before,.pk :is(h2,h3)::after{content:none}',   // 頁面自己的標題樣式（裝飾線、底線）不要漏進來
       '.pk button,.pk .pk-go{font:inherit;color:inherit;cursor:pointer}',
       '.pk-x,.pk-back{flex:none;min-width:44px;min-height:44px;border:0;border-radius:10px;background:none;color:var(--text-secondary)!important}.pk-x{font-size:1.05rem!important}.pk-back{font-size:.82rem!important;padding:0 10px;white-space:nowrap}',
       '.pk-x:hover,.pk-back:hover{background:var(--bg-hover);color:var(--text-primary)!important}',
       '.pk-body{overflow:auto;padding:4px 16px 8px;overscroll-behavior:contain}',
       '.pk-sec{padding:12px 0;border-bottom:1px solid var(--border)}.pk-sec:last-child{border-bottom:0}.pk-sec h3{margin:0 0 6px;font-size:.82rem;font-weight:600;color:var(--text-secondary)}.pk-sec p{margin:0}',
       '.pk ul{list-style:none;margin:0;padding:0}.pk li{padding:3px 0;overflow-wrap:anywhere}.pk li>.pk-k{display:inline-block;min-width:5.2em;margin-right:6px;color:var(--text-secondary);font-size:.84rem}',
-      '.pk-dim{color:var(--text-secondary);font-size:.86rem}',
+      '.pk-dim{color:var(--text-secondary);font-size:.86rem}.pk-sec .pk-desc{margin-bottom:4px;white-space:pre-line}',
       '.pk a:not(.pk-go){color:var(--gold);text-decoration:underline;text-decoration-color:var(--border-hover);text-underline-offset:3px}.pk a:hover{text-decoration-color:currentColor}',
       '.pk-pr{display:flex;flex-wrap:wrap;gap:6px 28px}.pk-pr b{font-size:1.15rem;font-variant-numeric:tabular-nums}.pk-pr span{font-size:.82rem;color:var(--text-secondary)}',
       '.pk details{border:0;margin:0;padding:0}.pk details summary{cursor:pointer;color:var(--gold);font-size:.86rem;min-height:32px;display:flex;align-items:center}',
@@ -203,7 +204,7 @@
     return out ? '<div class="pk-pr">' + out + '</div>' : '<p class="pk-dim">全 DC（陸行鳥）現在沒有人在賣。</p>';
   }
   function sources(l, b) {
-    if (!l || !l.length) return '<p class="pk-dim">本站資料沒有收錄取得方式。</p>';
+    if (!l || !l.length) return (b.desc ? '<p class="pk-desc">' + esc(b.desc) + '</p>' : '') + '<p class="pk-dim">' + (b.desc ? '以上是遊戲內說明，' : '') + '本站資料沒有收錄取得方式。</p>';
     return more(l.map(function (r) {
       return '<li><span class="pk-k">' + esc(r.t) + '</span>' + (window.ItemSources.desc(r) || '') + (r.w ? ' <span class="pk-dim">' + esc(r.w) + '</span>' : '') + '</li>';
     }), 4, '種管道');

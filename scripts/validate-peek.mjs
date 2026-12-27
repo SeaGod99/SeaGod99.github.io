@@ -160,10 +160,24 @@ const A = (href, t = 'x', extra = '') => `<a href="${href}" ${extra}>${t}</a>`;
 
   // 連得到物品／任務的頁面（少一頁就是哪次改版把連結弄丟了）
   const pages = (list) => list.trim().split(/\s+/), src = (dir) => readdirSync(join(ROOT, dir)).filter((x) => /\.(html|js)$/.test(x)).map((x) => read(dir + '/' + x)).join('\n'), miss = [];
-  for (const d of pages('collections/achievements collections/triple-triad tools/chocobo-dye tools/containers tools/crafting-log tools/duty-codex tools/fashion-report tools/fates tools/fc-workshop tools/fishing tools/food tools/furniture tools/gardening tools/gathering tools/gathering-bonus tools/gathering-log tools/gc-exchange tools/gear-calc tools/gear-finder tools/gold-saucer tools/leveling-gear tools/look-alikes tools/npc-shops tools/patch-contents tools/quest-finder tools/seasonal-shop tools/submarine tools/tome-plan tools/treasure-maps tools/unlock-index tools/ventures')) if (!/market\/(\?item=|#item=)/.test(src(d))) miss.push(d + ' → 物品');
-  for (const d of pages('collections/triple-triad tools/aether-currents tools/blue-quests tools/crafting-log tools/duty-codex tools/job-quests tools/market tools/solo-duties tools/tome-plan tools/unlock-index tools/zone')) if (!/quest-finder\/\?id=/.test(src(d))) miss.push(d + ' → 任務');
+  for (const d of pages('collections/achievements collections/triple-triad tools/beast-tribes tools/chocobo-dye tools/containers tools/crafting-log tools/crafting-sim tools/duty-codex tools/fashion-report tools/fates tools/fc-workshop tools/fishing tools/food tools/furniture tools/gardening tools/gathering tools/gathering-bonus tools/gathering-log tools/gc-exchange tools/gear-calc tools/gear-finder tools/gold-saucer tools/leveling-gear tools/leves tools/look-alikes tools/melding tools/npc-shops tools/patch-contents tools/quest-finder tools/seasonal-shop tools/squadron tools/submarine tools/tome-plan tools/treasure-maps tools/unlock-index tools/ventures')) if (!/market\/\?item=|market\/#item=' \+|market\/#item=\$|SGT_item\(/.test(src(d))) miss.push(d + ' → 物品');
+  for (const d of pages('collections/triple-triad tools/aether-currents tools/blue-quests tools/crafting-log tools/duty-codex tools/job-quests tools/market tools/msq tools/solo-duties tools/tome-plan tools/unlock-index tools/zone')) if (!/quest-finder\/\?id=|SGT_quest\(/.test(src(d))) miss.push(d + ' → 任務');
   for (const d of pages('collections/mounts collections/barding collections/orchestrion collections/ornaments collections/emotes minions')) if (!/CollectionTracker\.itemLink\(/.test(src(d)) || !/sourceWhere/.test(src(d))) miss.push(d + ' → 道具或來源');
+  if (!/CollectionTracker\.itemLink\(/.test(src('collections/hairstyles'))) miss.push('collections/hairstyles → 道具');
   push('  列出物品或任務的頁面都連得過去', !miss.length, miss.join('、'));
+
+  // 共用的「名稱 → 連結」（theme.js）：跳脫、沒有 id 就只有字、按了開得了卡
+  const p = await boot(''), m = p.$('main'), id = byName('雪松長弓');
+  m.innerHTML = p.w.SGT_item(id, '雪松長弓') + p.w.SGT_quest(65973, '<b>') + '<i>' + p.w.SGT_item(null, 'A&B') + '</i>';
+  const [a1, a2] = p.$$('main a');
+  push('  SGT_item／SGT_quest：連到對的地方、名稱有跳脫、沒有 id 就只有字', p.$$('main a').length === 2 && a1.getAttribute('href') === '../../tools/market/?item=' + id && a2.getAttribute('href') === '../../tools/quest-finder/?id=65973' && a2.textContent === '<b>' && p.$('main i').innerHTML === 'A&amp;B', m.innerHTML.slice(0, 120));
+  push('  按了原地開卡', p.click(a1) && (await p.settled()) && p.title() === '雪松長弓', p.title());
+
+  // 查不到取得管道的，至少印遊戲內說明；查得到的不印（看取得管道就夠了）
+  const g = await boot(A('../../tools/market/?item=29')); g.click(g.$('main a')); await g.settled();
+  push('  查不到取得管道（金碟幣）：印遊戲內說明，並講清楚站上沒有收錄', /金碟遊樂園中專用的代幣/.test(g.$('#pk-src').textContent) && /沒有收錄取得方式/.test(g.$('#pk-src').textContent), g.$('#pk-src').textContent.slice(0, 80));
+  let dn = 0; const both = []; for (const f of readdirSync(join(ROOT, 'data/item-brief')).filter((f) => /^\d+\.json$/.test(f))) { const s = rj('data/item-sources/' + f).data; for (const [k, x] of Object.entries(rj('data/item-brief/' + f).d)) if (x[5]) { dn++; if ((s[k] || []).length) both.push(x[0]); } }
+  push('  說明只給查不到取得管道的（多出來＝取得管道重建後沒跑 build-items-market）', dn > 3000 && !both.length, dn + ' 件' + (both.length ? '，多了 ' + both.slice(0, 4).join('、') : ''));
 }
 {
   // ⑥ 無人島

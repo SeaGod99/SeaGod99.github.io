@@ -909,6 +909,16 @@
    * 回傳空字串代表「這筆沒有條件」——呼叫端直接串接就好，不必判斷。
    */
   CollectionTracker.prototype.constructor = CollectionTracker;
+  /* 取得方式那串字。寫到的代價、箱子（s.item，patch-collection-source-items.mjs）變成連結，點了開小卡看它怎麼拿 */
+  function sourceText(s) {
+    var d = String((s && s.detail) || ''), it = s && s.item, i = it ? d.indexOf(it[1]) : -1;
+    return i < 0 ? esc(d) : esc(d.slice(0, i)) + window.SGT_item(it[0], it[1]) + esc(d.slice(i + it[1].length));
+  }
+  /** 好幾筆接成一行 */
+  function sourceTexts(sources) {
+    return (sources || []).filter(function (s) { return s.detail; }).map(sourceText).join('、');
+  }
+
   function sourceCondition(s) {
     return s && s.condition ? '<div class="ct-cond">' + esc(s.condition) + '</div>' : '';
   }
@@ -1017,6 +1027,8 @@
     sourceWhere: sourceWhere,
     sourceQuest: sourceQuest,
     itemLink: itemLink,
+    sourceText: sourceText,
+    sourceTexts: sourceTexts,
     sourceDuty: sourceDuty,
     sourceAchievement: sourceAchievement,
     sourceShop: sourceShop,

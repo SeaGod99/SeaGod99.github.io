@@ -140,8 +140,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
             (i.icon ? '<img src="' + esc(icon(i.icon)) + '" alt="" loading="lazy">' : '') +
             '<div class="cell-body">' +
               '<div class="cell-name" title="' + esc(i.name) + '">' +
-                // 可交易的連市場頁（mk 由 build-seasonal-shop.mjs 依 items.json 的 marketable 標）
-                (i.mk ? '<a class="mkt" href="../market/?item=' + i.id + '">' + esc(i.name) + '</a>' : esc(i.name)) + '</div>' +
+                '<a class="mkt" href="../market/?item=' + i.id + '">' + esc(i.name) + '</a></div>' +
               '<div class="cell-sub">' + esc(i.category || '') + '</div>' +
             '</div>' +
             '<div class="cell-cost">' + cost + '</div>' +

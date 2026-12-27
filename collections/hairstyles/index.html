@@ -214,7 +214,7 @@
       var sourceTags = (h.sources || []).map(function (s) { return '<span class="hs-tag ' + sourceClass(s) + '">' + esc(s) + '</span>'; }).join('');
       return '' +
         '<div class="hs-icon-wrap"><span class="hs-icon-placeholder">💇</span></div>' +
-        '<div class="hs-info">' + nameHtml + '<div class="hs-tags">' + patchTag + sourceTags + '</div></div>';
+        '<div class="hs-info">' + nameHtml + '<div class="hs-tags">' + patchTag + sourceTags + '</div>' + CollectionTracker.itemLink(h.id) + '</div>';
     }
   });
 })();

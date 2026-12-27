@@ -101,7 +101,7 @@
     var ids = Array.from(need.keys()).sort(function (a, b) { return (a < 20) - (b < 20) || a - b; });
     return '<details class="mt"' + (st.mt ? ' open' : '') + '><summary>沒做過的 ' + list.length + ' 個各做一次，要 ' + ids.length + ' 種素材</summary><ul class="ms">' + ids.map(function (id) {
       var it = d.item[id];
-      return '<li><img src="' + icon(it[1]) + '" alt="" width="28" height="28" loading="lazy"><span>' + esc(it[0]) + (make.has(id) ? ' <small>這裡也有它的配方</small>' : '') + '</span><b>' + need.get(id).toLocaleString() + '</b></li>';
+      return '<li><img src="' + icon(it[1]) + '" alt="" width="28" height="28" loading="lazy"><span>' + window.SGT_item(id, it[0]) + (make.has(id) ? ' <small>這裡也有它的配方</small>' : '') + '</span><b>' + need.get(id).toLocaleString() + '</b></li>';
     }).join('') + '</ul></details>';
   }
 

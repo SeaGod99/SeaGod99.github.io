@@ -25,6 +25,7 @@ import { dirname, join } from "node:path";
 import { loadTcSheet } from "./lib/tc-datamining.mjs";
 import { cleanName, usable } from "./lib/client-names.mjs";
 import { createShopSources } from "./lib/client-shop-sources.mjs";
+import { itemNames, itemOf } from "./lib/source-items.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "data", "facewear.json");
@@ -81,6 +82,8 @@ async function main() {
     });
   }
   data.sort((a, b) => a.id - b.id);
+  const names = itemNames(items);
+  for (const d of data) for (const s of d.sources) { const it = itemOf(d, s, names); if (it) s.item = it; }
   const withSrc = data.filter((d) => d.sources.length).length;
   console.log(`臉部配件 ${data.length} 款（有取得方式 ${withSrc}；色版別名 ${data.reduce((n, d) => n + (d.aliases || []).length, 0)} 個）`);
   for (const d of data.slice(0, 6)) console.log(`  ${d.id} ${d.name}｜${d.patch}｜${d.sources.map((s) => `${s.type}：${s.detail}`).slice(0, 2).join("／") || "（無）"}`);

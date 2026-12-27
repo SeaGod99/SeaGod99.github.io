@@ -614,7 +614,7 @@
     }
 
     el.innerHTML =
-      '<div class="recipe-head"><span class="recipe-name">' + esc(r.name) + "</span>" + tags.join("") + "</div>" +
+      '<div class="recipe-head"><span class="recipe-name">' + window.SGT_item(r.itemId, r.name) + "</span>" + tags.join("") + "</div>" +
       '<div class="recipe-stats">' +
         cell("作業難度", r.progress) + cell("最高品質", r.quality) + cell("耐久", r.durability) +
         cell("配方等級", "rlvl " + r.rlvl) +
@@ -631,7 +631,7 @@
     el.hidden = false;
     var rows = r.hqIngredients.map(function (g) {
       var name = DB.names.get(g[0]) || ("道具 " + g[0]);
-      return '<div class="hq-row"><span class="grow">' + esc(name) + '</span>' +
+      return '<div class="hq-row"><span class="grow">' + window.SGT_item(g[0], name) + '</span>' +
         '<input type="number" min="0" max="' + g[1] + '" step="1" value="0" inputmode="numeric" ' +
         'data-item="' + g[0] + '" aria-label="' + esc(name) + ' 的 HQ 數量（最多 ' + g[1] + '）"> ' +
         '<span class="muted-sm num">/ ' + g[1] + "</span></div>";
@@ -1137,7 +1137,7 @@
     var r = S.recipe, s = S.eff, boosted = s.craftsmanship !== S.stats.craftsmanship ||
       s.control !== S.stats.control || s.cp !== S.stats.cp;
     el.innerHTML =
-      '<span class="cb-name">' + esc(r.name) + "</span>" +
+      '<span class="cb-name">' + window.SGT_item(r.itemId, r.name) + "</span>" +
       '<span class="cb-meta">' + esc(r.jobName) + " Lv" + r.lvl + (r.stars ? " " + "★".repeat(r.stars) : "") + "</span>" +
       '<span class="cb-meta">作業 ' + r.progress + " ／ 品質 " + r.quality + " ／ 耐久 " + r.durability + "</span>" +
       '<span class="cb-meta">你的' + esc(JOBS[S.statsJob]) + "：" + s.level + " 級 · 作業 " + s.craftsmanship +
