@@ -88,7 +88,7 @@ for (const u of [...CL.MAP.map((x) => x[3](4)), ...CL.ITEM.map((x) => x[3](1, "�
 push("④ 每一種連結的參數，目的頁都真的讀", !bad.length, bad.join("；"));
 
 // ── ⑤ 頁面有接上 ─────────────────────────────────────
-const USE = { zone: "map", places: "map", hunts: "map", fates: "map", "npc-shops": "map", weather: "map", "aether-currents": "map", market: "item", "look-alikes": "item", furniture: "item", "gear-finder": "item", "leveling-gear": "item", "tome-plan": "item", "gear-calc": "item", "npc-outfits": "item", "quest-finder": "quest" };
+const USE = { zone: "map", places: "map", hunts: "map", fates: "map", "npc-shops": "map", weather: "map", "aether-currents": "map", market: "item", "look-alikes": "item", furniture: "item", "gear-finder": "item", "leveling-gear": "item", "tome-plan": "item", "gear-calc": "item", "npc-outfits": "item", "weapon-gallery": "item", "quest-finder": "quest" };
 const off = Object.entries(USE).filter(([p, k]) => { const s = srcOf(`tools/${p}/`); return !s.includes(`data-xl="${k}"`) || !s.includes("../../assets/js/cross-links.js"); }).map((x) => x[0]);
 push(`⑤ ${Object.keys(USE).length} 頁都放了連結區，也載了元件`, !off.length, off.join("、"));
 

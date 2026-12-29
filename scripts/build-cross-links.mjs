@@ -23,7 +23,7 @@ const meta = J("_meta.json"), today = new Date().toISOString().slice(0, 10);
 
 /* 位元順序＝畫面上的順序，與 assets/js/cross-links.js 的 MAP／ITEM 一致（validate-cross-links.mjs 會比） */
 export const MAP_BITS = ["zone", "places", "hunts", "fates", "shops", "weather"];
-export const ITEM_BITS = ["look", "gear", "worn", "furn", "box", "from", "food", "med", "tome1", "tome2", "tome3", "bonus", "calc", "glam"];
+export const ITEM_BITS = ["look", "gear", "worn", "furn", "box", "from", "food", "med", "tome1", "tome2", "tome3", "bonus", "calc", "glam", "photo"];
 
 const pnum = (v) => { const m = /^(\d+)\.(\d+)/.exec(String(v ?? "")); return m ? +(m[1] + "." + (m[2] + "0").slice(0, 2)) : null; };
 const released = (p) => { const v = pnum(p), g = pnum(meta.gamePatch); return v == null || g == null || v <= g; };
@@ -73,6 +73,7 @@ for (const o of glam("curated_outfits.js", "_CURATED_RAW")) for (const p of o.pi
 for (const o of glam("mirapri_outfits.js", "_MIRAPRI_RAW").o) for (const p of o.q || []) if (Array.isArray(p)) worn.add(+p[0]);
 if (worn.size < 5000) die(`幻化圖鑑只讀到 ${worn.size} 種裝備，資料格式可能變了`);
 for (const id of worn) if (known.has(id)) addItem(id, "glam");     // 投稿裡有台服還沒開放的，站上其他頁都查不到
+{ let pid = 0; for (const d of J("weapon-photos.json").id) for (const x of byId[(pid += d)].look) addItem(x.id, "photo"); }     // 一種外觀一張照片，同外觀的每一件都連得到
 
 // ── 任務 ────────────────────────────────────────────
 const quests = {}; const q = (id) => (quests[id] ??= {});
@@ -93,7 +94,7 @@ const { maps, items, quests } = buildLinks();
 const head = (source) => ({ schema: 1, updated: today, source });
 const out = {
   "links-map.json": { ...head("各地圖頁自己讀的資料（地圖待辦、小地名、狩獵目標、FATE、NPC 商店目錄、天氣）"), bits: MAP_BITS, count: maps.size, d: enc(maps) },
-  "links-item.json": { ...head("各物品頁自己讀的資料（同外觀、裝備查詢、NPC 服裝、傢俱、箱子、料理、神典石、採集點加成、配裝計算、幻化圖鑑）"), bits: ITEM_BITS, count: items.size, d: enc(items) },
+  "links-item.json": { ...head("各物品頁自己讀的資料（同外觀、裝備查詢、NPC 服裝、傢俱、箱子、料理、神典石、採集點加成、配裝計算、幻化圖鑑、武器圖鑑）"), bits: ITEM_BITS, count: items.size, d: enc(items) },
   "links-quest.json": { ...head("blue-quests、job-quests、system-unlocks"), count: Object.keys(quests).length, data: quests },
 };
 const tally = (bits, m) => bits.map((b, i) => `${b} ${[...m.values()].filter((v) => v & (1 << i)).length}`).join("、");

@@ -1475,6 +1475,14 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - `general[]`：`[id, 名稱, 圖示]`，巨集裡用「共通技能」。
 - 不收：等級 0 的（宇宙探索、特殊場地）、PvP、說明寫「無法設置到快速鍵」的。
 
+### 2.55 weapon-photos（武器圖鑑）
+
+`node scripts/build-weapon-photos.mjs --apply`（照片來自 consolegameswiki 的武器圖集；**look-alikes 重建後要重跑**）。前端：`/tools/weapon-gallery/`，另外要讀 `look-alikes.json`。
+
+- `id`：差分陣列，還原後是物品 id，照片在 `assets/weapons/<id>.avif`（600×600）。一種外觀只存一張，同外觀的其他件用 `look-alikes.json` 的 `look` 展開。
+- `series[]`：`{ n: 系列名, id: 差分陣列 }`，裡面的 id 都是照片的 id。武器強化系列的名稱取自台服客戶端 `AchievementCategory`，極、絕取自副本圖鑑頁。
+- `pages{武器種類}`：照片出處的 wiki 頁名。它的鍵同時決定這一頁收哪些種類、以什麼順序排。
+
 ## 3. 前端載入慣例
 
 ```js

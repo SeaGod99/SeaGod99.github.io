@@ -37,7 +37,7 @@ const HEAD = /^\.(updated|generated|patch|source|note)$/;
 const box = mkdtempSync(join(tmpdir(), "sgt-rebuild-"));
 try {
   for (const d of ["data", "scripts", "out_data", "assets", "tools", "collections", "minions", "index.html", "package.json", "sw.js"]) {
-    cpSync(join(ROOT, d), join(box, d), { recursive: true, filter: (s) => !/[\\/]tools[\\/]glamour|[\\/]assets[\\/](dungeons|img|emotes|barding|blue-magic)([\\/]|$)/.test(s) });
+    cpSync(join(ROOT, d), join(box, d), { recursive: true, filter: (s) => !/[\\/]tools[\\/]glamour|[\\/]assets[\\/](dungeons|img|emotes|barding|blue-magic|weapons)([\\/]|$)/.test(s) });
   }
   for (const f of ["curated_outfits.js", "mirapri_outfits.js"]) cpSync(join(ROOT, "tools/glamour", f), join(box, "tools/glamour", f));   // build-cross-links 讀這兩份
   symlinkSync(join(ROOT, "node_modules"), join(box, "node_modules"), "junction");

@@ -54,6 +54,7 @@
     { e: '🛡️', n: '配裝規劃器（外部）', u: 'https://gearing.ffsusu.com/', c: 'gear', k: 'gearing 配裝 規劃', ext: true },
     // 幻化・房屋（c:'glam'）
     { e: '👘', n: '幻化配裝圖鑑', p: 'tools/glamour/', c: 'glam', k: 'glamour 幻化 配裝 mirapri 套裝' },
+    { e: '🗡️', n: '武器圖鑑', p: 'tools/weapon-gallery/', c: 'glam', k: 'weapon gallery photo 武器 照片 圖片 外觀 長相 光武 幻影武器 曼德維爾武器 義軍武器 聖靈武器 黃道武器 上古武器 禁地兵裝 絕武 極神武器 盾 工具 職業 幻化 投影' },
     { e: '👯', n: '同外觀查詢', p: 'tools/look-alikes/', c: 'glam', k: 'look alike shared model 同模型 同外觀 同款 替身 一模一樣 幻化 投影 武器 防具 裝備 染色 配色' },
     { e: '🧥', n: 'NPC 服裝查詢', p: 'tools/npc-outfits/', c: 'glam', k: 'npc outfit clothes 服裝 衣服 穿什麼 同款 塔塔露 桑克瑞德 幻化 裝備 角色' },
     { e: '📸', n: '穿搭卡產生器', p: 'tools/outfit-card/', c: 'glam', k: 'outfit card glamour screenshot 穿搭 幻化 截圖 圖卡 分享 裝備清單 染色 巴哈 discord 拍照' },

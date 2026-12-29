@@ -2,7 +2,7 @@
   "project": "水神的工具箱 統一資料庫",
   "schemaDoc": "/data/SCHEMA.md",
   "gamePatch": "7.3",
-  "updated": "2026-12-27",
+  "updated": "2026-12-29",
   "idConventions": {
     "mapId": "遊戲 Map sheet row id（XIVAPI v2 /sheet/Map 的 row_id），全站統一；2026-06-11 起 maps.json 主鍵即此 id",
     "territoryId": "TerritoryType row id，僅輔助欄位（fishing-spots、gathering.coords.zoneId），顯示/連結一律用 mapId"
@@ -713,6 +713,14 @@
       "source": "台服客戶端 Item（Model{Main}／Model{Sub}）＋items.json"
     },
     {
+      "name": "weapon-photos",
+      "file": "weapon-photos.json",
+      "count": 5524,
+      "updated": "2026-12-29",
+      "desc": "武器圖鑑：哪些武器外觀有照片（assets/weapons/）、屬於哪個系列、照片出處",
+      "source": "Final Fantasy XIV Online Wiki 的武器圖集＋look-alikes.json；系列名稱取自台服客戶端 AchievementCategory"
+    },
+    {
       "name": "roulettes",
       "file": "roulettes.json",
       "count": 10,
@@ -845,7 +853,7 @@
       "file": "links-map.json",
       "family": "links-",
       "count": 184,
-      "updated": "2026-12-27",
+      "updated": "2026-12-29",
       "desc": "「這張地圖／這件物品／這個任務」在站上還有哪些頁：links-map（184 張圖）、links-item、links-quest 三份；以地圖那份代表新鮮度",
       "source": "scripts/build-cross-links.mjs（讀各頁自己的資料，不連網）"
     },
