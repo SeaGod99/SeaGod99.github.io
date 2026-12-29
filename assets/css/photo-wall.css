@@ -1,0 +1,54 @@
+/* photo-wall.css — 照片牆與大圖的共用樣式（武器圖鑑、房屋實景圖鑑）。大圖的行為在 assets/js/photo-viewer.js。
+   排在 common.css 之後、頁面自己的 <style> 之前。 */
+.wp { background: #6d6d6d; }                     /* 照片本身的底色：還沒載到時不會閃一塊黑。不要叫 .ph，頂列搜尋框用掉了 */
+.wp img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tg { font-size: 0.76rem; color: var(--text-muted); line-height: 1.6; }
+
+/* ── 選一類（封面） ── */
+.grp { margin-bottom: 1.3rem; }
+.grp h2 { font-size: 0.86rem; font-weight: 600; color: var(--text-dim); margin-bottom: 0.45rem; }
+.covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.7rem; list-style: none; }
+.covers a, .cards a { display: block; height: 100%; overflow: hidden; color: var(--text); text-decoration: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.covers a:hover, .cards a:hover { border-color: var(--gold); }
+.covers .wp { aspect-ratio: 4 / 3; }
+.jb { display: flex; align-items: center; gap: 0.55rem; padding: 0.5rem 0.65rem; font-size: 0.92rem; font-weight: 600; }
+.jb img { flex: none; }
+.jb small { margin-left: auto; font-size: 0.74rem; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* ── 照片牆 ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.8rem; list-style: none; }
+.cards .wp { aspect-ratio: 1; overflow: hidden; }
+.cards .wp img { transition: transform var(--transition); }
+.cards a:hover .wp img { transform: scale(1.04); }
+.cb { padding: 0.5rem 0.65rem 0.6rem; }
+.cb b { display: block; font-size: 0.88rem; font-weight: 600; line-height: 1.45; }
+.more { display: flex; margin: 1.2rem auto 0; }
+
+/* ── 大圖 ── */
+#vw { width: min(68rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100vh - 2rem); margin: auto; padding: 0; color: var(--text); background: var(--bg-card); border: 1px solid var(--border-hover); border-radius: var(--radius-md); overflow: hidden; }
+#vw::backdrop { background: rgba(0, 0, 0, 0.72); }
+.vw { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); max-height: calc(100vh - 2rem); }
+#vP { position: relative; aspect-ratio: 1; max-height: calc(100vh - 2rem); width: 100%; touch-action: pan-y; }
+#vP img { object-fit: contain; }
+.nv { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 72px; font: inherit; font-size: 1.6rem; line-height: 1; color: #fff; background: rgba(0, 0, 0, 0.42); border: 0; border-radius: 8px; cursor: pointer; }
+.nv:hover { background: rgba(0, 0, 0, 0.66); }
+.nv[aria-disabled="true"] { opacity: 0.3; cursor: default; }
+#vL { left: 8px; } #vR { right: 8px; }
+#vN { position: absolute; left: 10px; bottom: 10px; padding: 0.15rem 0.5rem; font-size: 0.78rem; font-variant-numeric: tabular-nums; color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 6px; }
+#vI { overflow: auto; overscroll-behavior: contain; padding: 0.9rem 1.1rem 1.2rem; }
+.vh { display: grid; grid-template-columns: 1fr 44px; gap: 0.5rem; }
+.vh h2 { font-size: 1.2rem; line-height: 1.4; padding-top: 0.4rem; color: var(--gold-light); overflow-wrap: anywhere; }
+.x { width: 44px; height: 44px; font: inherit; color: var(--text-dim); background: none; border: 0; cursor: pointer; }
+.x:hover { color: var(--text); }
+#vw h3 { font-size: 0.82rem; font-weight: 600; color: var(--text-dim); margin: 1rem 0 0.35rem; }
+.sib { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 0.4rem; }
+.sib button { display: block; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.sib button:hover { border-color: var(--gold); }
+
+@media (max-width: 760px) {
+  .covers { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.55rem; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.55rem; }
+  .vw { display: block; overflow: auto; overscroll-behavior: contain; }
+  #vP { max-height: none; } #vI { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .cards .wp img { transition: none; } .cards a:hover .wp img { transform: none; } }

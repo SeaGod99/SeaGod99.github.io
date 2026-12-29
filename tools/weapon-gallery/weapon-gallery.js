@@ -4,11 +4,11 @@
 // 一張照片＝一種外觀；同外觀的其他件在大圖右邊列出來。照片是 assets/weapons/<物品 id>.avif。
 //
 // 網址：job=職業縮寫、k=武器種類、s=系列、lv=等級段的上限、q、dye=1、mk=1、one=1（同造型合併成一張）、id=物品 id（打開大圖，同外觀的任何一件都可以）。
-// 選職業、打開大圖會多一筆瀏覽紀錄：手機按上一頁是關掉大圖，不是離開這一頁。
+// 選職業、打開大圖會多一筆瀏覽紀錄：手機按上一頁是關掉大圖，不是離開這一頁。大圖本身在 assets/js/photo-viewer.js（房屋實景圖鑑共用）。
 (function () {
   'use strict';
 
-  var OT = window.OfficialTerms, PAGE = 60, ITEMS = 6, SRC = 3, WIKI = 'https://ffxiv.consolegameswiki.com/wiki/';
+  var OT = window.OfficialTerms, PAGE = 60, ITEMS = 6, WIKI = 'https://ffxiv.consolegameswiki.com/wiki/';
   var DB = null, LOOKS = [], byId = {}, byJob = {};         // byId：物品 id → 外觀；byJob：職業 → 外觀（已排序）
   var S = { job: '', k: '', s: '', lv: '', q: '', dye: false, mk: false, one: false, id: 0 }, n = PAGE;
   var shown = [], drawn = null;                             // 目前篩出來的；上次畫的是哪一組條件
@@ -65,7 +65,7 @@
     S.q = p.get('q') || ''; S.dye = p.get('dye') === '1'; S.mk = p.get('mk') === '1'; S.one = p.get('one') === '1';
     S.id = l && S.job ? id : 0;
   }
-  function url(push) {                                      // push：{} 換頁、{wg:1} 打開大圖
+  function url(push) {                                      // push：{} 換頁、{pv:1} 打開大圖
     if (push) try { history.pushState(push, '', location.href); } catch (e) { /* file:// 或沙盒：沒有上一頁而已 */ }
     window.SGT_query(S.job ? { job: S.job, k: S.k, s: S.s, lv: S.lv, q: S.q.trim(), dye: S.dye, mk: S.mk, one: S.one, id: S.id || '' } : {});
   }
@@ -73,7 +73,7 @@
   // ── 選職業 ─────────────────────────────────────────
   function pickHtml() {
     return OT.jobGroups.map(function (g) {
-      return '<section class="grp"><h2>' + g[0] + '</h2><ul class="jobs">' + g[1].filter(function (j) { return byJob[j]; }).map(function (j) {
+      return '<section class="grp"><h2>' + g[0] + '</h2><ul class="covers">' + g[1].filter(function (j) { return byJob[j]; }).map(function (j) {
         var main = kindsOf(j)[0], cover = byJob[j].filter(function (l) { return l.cat === main; })[0];
         return '<li><a href="?job=' + j + '" data-job="' + j + '"><div class="wp">' + pic(cover.id) + '</div><div class="jb">' + jobIcon(j) + OT.jobName(j) + '<small>' + byJob[j].length + ' 種</small></div></a></li>';
       }).join('') + '</ul></section>';
@@ -123,29 +123,26 @@
   function itemHtml(x) {
     return '<li>' + window.SGT_item(x.id, x.name) + '<span class="tg">　' + [sub(x), x.dye ? '可染 ' + x.dye + ' 色' : '', x.mk ? '市場板買得到' : ''].filter(Boolean).join('・') + '</span><div class="src" data-src="' + x.id + '"><span class="tg">載入中…</span></div></li>';
   }
-  function view() {
-    var l = byId[S.id], a = around(l), end = function (b, off) { b.setAttribute('aria-disabled', !a.list[a.i + off]); }, id = S.id, more = l.items.slice(ITEMS);
-    $('vP').hidden = false; $('vImg').hidden = !l.id; $('vImg').src = l.id ? img(l.id) : ''; $('vImg').alt = l.id ? l.x.name + '的照片' : '';
-    $('vT').textContent = l.x.name; $('vN').textContent = a.i < 0 ? '這把還沒有照片' : (a.i + 1) + ' / ' + a.list.length;
-    end($('vL'), -1); end($('vR'), 1);
-    var sibs = l.sibs.filter(function (s) { return s !== l && s.jobs[S.job]; });
-    $('vB').innerHTML = '<p class="tg">' + esc(l.cat) + (l.ser.length ? '・' + esc(l.ser.join('・')) : '') + '</p>' +
-      '<h3>' + (l.items.length > 1 ? '長得一模一樣的 ' + l.items.length + ' 件' : '怎麼拿') + '</h3><ul class="same">' + l.items.slice(0, ITEMS).map(itemHtml).join('') + '</ul>' +
-      (more.length ? '<details><summary>還有 ' + more.length + ' 件</summary><ul class="same">' + more.map(itemHtml).join('') + '</ul></details>' : '') +
-      (sibs.length ? '<h3>同造型，配色或光效不同</h3><div class="sib">' + sibs.map(function (s) { return '<button type="button" class="wp" data-to="' + s.id + '" title="' + esc(s.x.name) + '" aria-label="' + esc(s.x.name) + '">' + pic(s.id) + '</button>'; }).join('') + '</div>' : '') +
-      '<nav class="xl" data-xl="item" data-id="' + l.x.id + '" data-here="photo" data-name="' + esc(l.x.name) + '"></nav>';
-    $('vI').scrollTop = 0; $('vw').firstElementChild.scrollTop = 0;
-    [-1, 1].forEach(function (d) { var y = a.i >= 0 && a.list[a.i + d]; if (y) new Image().src = img(y.id); });     // 先載隔壁兩張，翻的時候不用等
-    window.ItemSources.getMany(l.items.map(function (x) { return x.id; })).then(function (m) {
-      if (S.id !== id) return;
-      l.items.forEach(function (x) {
-        var r = m.get(x.id) || [], el = $('vB').querySelector('[data-src="' + x.id + '"]');
-        if (el) el.innerHTML = r.length ? window.ItemSources.render(r.slice(0, SRC)) + (r.length > SRC ? '<span class="tg">還有 ' + (r.length - SRC) + ' 種，點名稱看全部</span>' : '') : '<span class="tg">本站資料沒有收怎麼拿</span>';
-      });
-    });
-  }
-  function open(id, push) { S.id = id; view(); if (!$('vw').open) $('vw').showModal(); url(push); }
-  function go(d) { var a = around(byId[S.id]), y = a.i >= 0 && a.list[a.i + d]; if (y) open(y.id); }
+  var V = window.PhotoViewer({
+    unit: '把', none: '這把還沒有照片', around: around,
+    get: function (id) { return byId[id]; },
+    img: function (l) { return l.id ? img(l.id) : ''; },
+    title: function (l) { return l.x.name; },
+    html: function (l) {
+      var more = l.items.slice(ITEMS), sibs = l.sibs.filter(function (s) { return s !== l && s.jobs[S.job]; });
+      return '<p class="tg">' + esc(l.cat) + (l.ser.length ? '・' + esc(l.ser.join('・')) : '') + '</p>' +
+        '<h3>' + (l.items.length > 1 ? '長得一模一樣的 ' + l.items.length + ' 件' : '怎麼拿') + '</h3><ul class="same">' + l.items.slice(0, ITEMS).map(itemHtml).join('') + '</ul>' +
+        (more.length ? '<details><summary>還有 ' + more.length + ' 件</summary><ul class="same">' + more.map(itemHtml).join('') + '</ul></details>' : '') +
+        (sibs.length ? '<h3>同造型，配色或光效不同</h3><div class="sib">' + sibs.map(function (s) { return '<button type="button" class="wp" data-to="' + s.id + '" title="' + esc(s.x.name) + '" aria-label="' + esc(s.x.name) + '">' + pic(s.id) + '</button>'; }).join('') + '</div>' : '') +
+        '<nav class="xl" data-xl="item" data-id="' + l.x.id + '" data-here="photo" data-name="' + esc(l.x.name) + '"></nav>';
+    },
+    after: function (l, still) { window.PhotoViewer.sources(V.body(), l.items.map(function (x) { return x.id; }), still); },
+    change: function (id, push, quiet) { S.id = id; if (!quiet) url(push); },
+    closed: function (l) {
+      var i = shown.indexOf(l); if (i >= n) { n = Math.ceil((i + 1) / PAGE) * PAGE; render(); }
+      var b = $('out').querySelector('[data-id="' + l.id + '"]'); if (b) b.focus();
+    }
+  });
 
   $('pick').addEventListener('click', function (e) {
     var a = e.target.closest('[data-job]');
@@ -165,30 +162,14 @@
   ['dye', 'mk', 'one'].forEach(function (k) { $(k).addEventListener('change', function () { S[k] = this.checked; change(); }); });
   $('out').addEventListener('click', function (e) {
     var a = e.target.closest('[data-id]');
-    if (a) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); open(+a.dataset.id, { wg: 1 }); return; }
+    if (a) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); V.open(+a.dataset.id, true); return; }
     if (e.target.id === 'more') { var at = n; n += PAGE; render(); $('out').querySelectorAll('[data-id]')[at].focus({ preventScroll: true }); }
   });
-  $('vL').addEventListener('click', function () { go(-1); });
-  $('vR').addEventListener('click', function () { go(1); });
-  $('vX').addEventListener('click', function () { $('vw').close(); });
-  $('vw').addEventListener('click', function (e) { if (e.target === this) { this.close(); return; } var b = e.target.closest('[data-to]'); if (b) { open(+b.dataset.to); $('vX').focus(); } });
-  $('vw').addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(e.key === 'ArrowLeft' ? -1 : 1); } });
-  $('vw').addEventListener('close', function () {
-    var l = byId[S.id]; if (!l) return;                     // 上一頁關掉的，popstate 已經處理過
-    S.id = 0;
-    var i = shown.indexOf(l); if (i >= n) { n = Math.ceil((i + 1) / PAGE) * PAGE; render(); }
-    var b = $('out').querySelector('[data-id="' + l.id + '"]'); if (b) b.focus();
-    if (history.state && history.state.wg) history.back(); else url();
-  });
-  // 手機左右滑
-  var x0 = null, y0 = 0;
-  $('vP').addEventListener('pointerdown', function (e) { x0 = e.pointerType === 'mouse' ? null : e.clientX; y0 = e.clientY; });
-  $('vP').addEventListener('pointerup', function (e) { if (x0 == null) return; var dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(e.clientY - y0) * 1.5) go(dx < 0 ? 1 : -1); });
   window.addEventListener('popstate', function () {
     if (!DB) return;
     read();
     if (JSON.stringify([S.job, S.k, S.s, S.lv, S.q.trim(), S.dye, S.mk, S.one]) !== drawn) { n = PAGE; render(); }     // 只是關掉大圖就不重畫，捲動位置才留得住
-    if (S.id) { view(); if (!$('vw').open) $('vw').showModal(); } else if ($('vw').open) $('vw').close();
+    V.sync(S.id);
   });
 
   Promise.all(['weapon-photos', 'look-alikes'].map(function (f) {
@@ -197,6 +178,6 @@
     DB = r[0]; build(r[0], r[1]);
     $('job').innerHTML = OT.jobOptions('');
     read(); render(); url(); $('load').hidden = true;
-    if (S.id) open(S.id);
+    if (S.id) V.open(S.id);
   }).catch(function (e) { $('load').hidden = false; $('load').textContent = '載入失敗：' + e.message + '。重新整理再試一次。'; });
 })();

@@ -318,7 +318,7 @@
       "source": "xivapi MonsterNote/MonsterNoteTarget + monsters(baseId) + tw-mobs + twPlaces + equip.names",
       "status": "used",
       "count": 12,
-      "updated": "2026-12-26"
+      "updated": "2026-12-29"
     },
     {
       "schema": "item-categories",
@@ -371,7 +371,7 @@
       "name": "取得管道精簡表（市場頁）",
       "source": "obtainable-methods/gathering/gc-shop/maps（scripts/build-market-sources.mjs 精簡）",
       "status": "used",
-      "updated": "2026-12-27",
+      "updated": "2026-12-29",
       "count": 7640
     },
     {
@@ -396,7 +396,7 @@
       "name": "怪物",
       "source": "datamining-cn+teamcraft+xivapi",
       "status": "used",
-      "updated": "2026-12-26",
+      "updated": "2026-12-29",
       "count": 14794
     },
     {
@@ -471,7 +471,7 @@
       "name": "文書跑圖",
       "file": "relic-note.json",
       "count": 9,
-      "updated": "2026-12-26",
+      "updated": "2026-12-29",
       "desc": "九本文書各 19 個討伐目標（10 一般怪／3 首領／3 FATE／3 理符）的台服名、出沒地與座標。**只涵蓋文書這一段**——遺產武器的階段鏈不在遊戲資料表裡",
       "source": "xivapi RelicNote/MonsterNoteTarget/Leve/Fate + teamcraft fates.json + monsters(baseId) + tw-locales + twPlaces"
     },
@@ -479,7 +479,7 @@
       "name": "狩獵目標",
       "file": "hunts.json",
       "count": 47,
-      "updated": "2026-12-26",
+      "updated": "2026-12-29",
       "desc": "47 張野外地圖的 S／A／B 級精英（201 隻）與出現點，22 種怪物通緝令共 316 張的目標組合、地點與座標",
       "source": "xivapi NotoriousMonster/MobHuntOrder + 台服客戶端名稱 + HuntHelper（出現點，MIT）+ monsters + teamcraft fates.json"
     },
@@ -719,6 +719,22 @@
       "updated": "2026-12-29",
       "desc": "武器圖鑑：哪些武器外觀有照片（assets/weapons/）、屬於哪個系列、照片出處",
       "source": "Final Fantasy XIV Online Wiki 的武器圖集＋look-alikes.json；系列名稱取自台服客戶端 AchievementCategory"
+    },
+    {
+      "name": "house-photos",
+      "file": "house-photos.json",
+      "count": 1328,
+      "updated": "2026-12-29",
+      "desc": "房屋實景圖鑑：哪些傢俱、庭具、內外裝有照片（assets/housing/）、哪些擺出來一模一樣、屬於哪個樣式",
+      "source": "Final Fantasy XIV Online Wiki 的房屋圖集與道具頁＋furniture.json；一模一樣的依台服客戶端 HousingFurniture／HousingYardObject 的模型編號"
+    },
+    {
+      "name": "bestiary",
+      "file": "bestiary/_index.json",
+      "count": 2288,
+      "updated": "2026-12-29",
+      "desc": "怪物查詢：一種怪在哪幾張圖、幾級、掉什麼、誰要找牠；每張圖的座標在同目錄的 <mapId>.json",
+      "source": "monsters.json＋hunting-log／relic-note／hunts／blue-magic／places（建置腳本整理，不連網）"
     },
     {
       "name": "roulettes",

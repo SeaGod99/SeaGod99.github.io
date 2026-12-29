@@ -575,7 +575,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - `huntRank`＝狩獵階級 `"SS"｜"S"｜"A"｜"B"` 或 null，來自遊戲的 `NotoriousMonster.Rank`（**不是**從通緝令推的，知識庫 §4.112）。
 - `baseId`＝**BNpcName 的 row id**（歷史命名，不是 BNpcBase；知識庫 §4.110），每筆都有，查名字用它。
 - `id`＝同一個值，但只有「有座標或掉落資料」的怪才有，其餘 null。
-- `positions[]`：`{mapId, mapName, level, x, y, z}`，另可能帶 `hp`；只在 FATE 裡出現的點帶 `fate`。
+- `positions[]`：`{mapId, mapName, level, x, y, z}`，另可能帶 `hp`；只在 FATE 裡出現的點帶 `fate`；`src: "garland"`＝Teamcraft 沒有的三張圖，每隻只有一個點，可能帶 `levelMax`。等級 0 的假座標與玩家召喚物在建置時就拿掉了（知識庫 §4.157）。
 
 `hunting-log.json` 的 `zones[]`：每個官方出沒地一筆，有座標時帶 `mapId`、`x`、`y`，沒有座標只有 `mapId`。
 座標一定在那張圖上（`validate-links` 有驗）。`at` 是代表座標，給只想顯示一處的頁面用。
@@ -1482,6 +1482,23 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - `id`：差分陣列，還原後是物品 id，照片在 `assets/weapons/<id>.avif`（600×600）。一種外觀只存一張，同外觀的其他件用 `look-alikes.json` 的 `look` 展開。
 - `series[]`：`{ n: 系列名, id: 差分陣列 }`，裡面的 id 都是照片的 id。武器強化系列的名稱取自台服客戶端 `AchievementCategory`，極、絕取自副本圖鑑頁。
 - `pages{武器種類}`：照片出處的 wiki 頁名。它的鍵同時決定這一頁收哪些種類、以什麼順序排。
+
+### 2.56 house-photos（房屋實景圖鑑）
+
+`node scripts/build-house-photos.mjs --apply`（**furniture 重建後要重跑**；換台服版本後加 `--refresh`）。前端：`/tools/house-gallery/`，名稱、分類、官方說明另外讀 `furniture.json`。
+
+- `id`：差分陣列，還原後是物品 id，照片在 `assets/housing/<id>.avif`（長邊最多 640）。
+- `twins[]`：擺出來一模一樣的一組物品 id，第一個是有照片的那件（依客戶端模型編號分組）。
+- `themes[]`：`{ n: 樣式名, id: 差分陣列 }`，由名稱決定，一件可以屬於好幾種。
+
+### 2.57 bestiary/（怪物查詢）
+
+`node scripts/build-bestiary.mjs --apply`（不連網；**monsters／hunting-log／relic-note／hunts／blue-magic／places／items 重建後要重跑**）。分片目錄，不進 `minify-data.mjs`。
+
+- `_index.json`：`maps[]`＝`[mapId, 名稱, 比例, 底圖, 版本, [[傳送點, x, y]…]]`；`items{id}`＝`[名稱, 圖示編號]`；`data[]`＝`[名稱, 狩獵階級, 地圖[], 掉落物 id[], 用途[], 掉落只限哪幾張圖?]`，一個名稱一筆。
+- 地圖一格＝`[mapId, 等級下限, 等級上限, 旗標, x, y, 官方地點?]`；旗標 1＝只在 FATE、2＝沒有怪物座標（x、y 是官方地點的）、4＝只被看到過一次。
+- 用途一條＝`['log', 筆記, 階, 隻數, baseId]`｜`['note', 文書]`｜`['bill']`｜`['blue', 青魔法 id, 名稱]`，最後多一個陣列時＝只有那幾張圖的才算。
+- `<mapId>.json`：`{ 名稱: [平常的點, FATE 的點] }`，每個點兩格 x、y，×10 取整數。
 
 ## 3. 前端載入慣例
 

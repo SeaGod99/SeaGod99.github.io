@@ -24,6 +24,7 @@
     { e: '🦊', n: '幻巧拼圖助手', p: 'tools/faux-hollows/', c: 'today', k: 'faux hollows 幻巧戰 幻巧葉 狐狸 宗長 雙劍' },
     { e: '👗', n: '時尚品鑑推薦', p: 'tools/fashion-report/', c: 'today', k: 'fashion report 時尚 品鑑 染色' },
     { e: '⛅', n: '艾歐澤亞天氣預報', p: 'tools/weather/', c: 'today', k: 'weather tianqi 天氣 預報 天氣鏈' },
+    { e: '📷', n: '截圖時間與天氣', p: 'tools/photo-time/', c: 'today', k: 'screenshot photo time weather 截圖 截圖時間 拍照 照片 集體動作 幾點拍的 光線 黃昏 日出 夜景 同樣的天氣 下次什麼時候' },
     { e: '🧭', n: '地圖待辦', p: 'tools/zone/', c: 'today', k: 'zone map todo 地圖 區域 待辦 還缺 跑圖 風脈泉 探索筆記 討伐筆記 幻卡對戰 採集 釣魚 清單 checklist' },
     { e: '🪟', n: '浮動小窗', p: 'tools/overlay/', c: 'today', k: 'overlay pip widget 小窗 懸浮 置頂 最上層 艾歐澤亞時間 時鐘 ET 倒數 天氣 鬧鐘 重置' },
     { e: '🗓️', n: '上線行程表', p: 'tools/session-plan/', c: 'today', k: 'session plan schedule calendar 今晚 上線 行程 排程 計畫 幾點 開窗 釣魚 魚王 魚皇 限時 採集 天氣 行事曆 日曆 提醒 ics' },
@@ -40,6 +41,7 @@
     { e: '⚔️', n: '副本圖鑑', p: 'tools/duty-codex/', c: 'battle', k: 'duty dungeon raid trial 副本 迷宮挑戰 討伐殲滅戰 大型任務 零式 極 絕 深層迷宮 時限 同步 解鎖' },
     { e: '🧍', n: '一個人能打的副本', p: 'tools/solo-duties/', c: 'battle', k: 'solo duty support trust 單人 自己打 一個人 NPC 劇情輔助器 親信戰友 冒險者分隊 主線 副本 迷宮 討伐戰 找真人' },
     { e: '🎯', n: '狩獵目標', p: 'tools/hunts/', c: 'battle', k: 'hunt 狩獵 怪物狩獵 精英 S級 A級 B級 SS 出現點 刷新點 怪物通緝令 通緝令 危險標的 mob hunt mark bill 座標' },
+    { e: '🐺', n: '怪物查詢', p: 'tools/bestiary/', c: 'battle', k: 'monster mob bestiary drop 怪物 怪 魔物 打怪 座標 在哪裡 等級 掉落 掉什麼 材料 粗皮 討伐筆記 練級' },
     { e: '☄️', n: 'FATE 查詢', p: 'tools/fates/', c: 'battle', k: 'fate 危命任務 F.A.T.E. 練級 魂晶 優雷卡 博茲雅 新月島 惡名 頭目 座標' },
     { e: '📘', n: '技能辭典', p: 'tools/action-codex/', c: 'battle', k: 'action codex 技能 辭典 特性 狀態 說明 威力 buff debuff' },
     { e: '⌨️', n: '快速鍵規劃', p: 'tools/hotbar/', c: 'battle', k: 'hotbar crossbar xhb 快速鍵 十字快速鍵 熱鍵 快捷列 技能 排列 手把 巨集 macro 換職業' },
@@ -59,6 +61,7 @@
     { e: '🧥', n: 'NPC 服裝查詢', p: 'tools/npc-outfits/', c: 'glam', k: 'npc outfit clothes 服裝 衣服 穿什麼 同款 塔塔露 桑克瑞德 幻化 裝備 角色' },
     { e: '📸', n: '穿搭卡產生器', p: 'tools/outfit-card/', c: 'glam', k: 'outfit card glamour screenshot 穿搭 幻化 截圖 圖卡 分享 裝備清單 染色 巴哈 discord 拍照' },
     { e: '🪑', n: '傢俱圖鑑', p: 'tools/furniture/', c: 'glam', k: 'furniture housing 家具 傢俱 庭具 房屋 裝潢 壁紙 地板 外牆 屋頂 水族箱 觀賞魚 染色' },
+    { e: '🏡', n: '房屋實景圖鑑', p: 'tools/house-gallery/', c: 'glam', k: 'housing gallery photo 房屋 房子 照片 實景 外牆 房頂 內牆 地板 照明 地毯 庭具 傢俱 家具 裝潢 小屋 公館 洋房 東洋 樣式 擺出來' },
     { e: '🐥', n: '陸行鳥染色計算', p: 'tools/chocobo-dye/', c: 'glam', k: 'chocobo dye color 陸行鳥 染色 羽毛 果實 沙果 漿果 油梨 青梅 醋栗 鳳梨 檸檬 顏色' },
     // 收藏進度（c:'collect'）
     { e: '🐎', n: '坐騎收藏追蹤', p: 'collections/mounts/', c: 'collect', k: 'mount 坐騎 收藏' },

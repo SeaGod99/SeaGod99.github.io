@@ -35,7 +35,7 @@ push("  畫面上沒有要連的東西就不載對照表", !fetched.length);
 
 host.innerHTML = '<nav class="xl" data-xl="map" data-id="4" data-here="zone shops"></nav>'; await tick();
 const nav = host.querySelector("nav"), texts = () => [...host.querySelectorAll("nav.xl a")].map((a) => a.textContent.replace(/^\S+\s/, ""));
-push("  補上這張地圖的其他頁，不連回自己", same(texts(), ["小地名與傳送點", "狩獵目標", "FATE", "天氣"]), texts().join("、"));
+push("  補上這張地圖的其他頁，不連回自己", same(texts(), ["小地名與傳送點", "狩獵目標", "FATE", "天氣", "怪物"]), texts().join("、"));
 push("  只載了用到的那一份", same(fetched, ["links-map.json"]), fetched.join());
 push("  連結從網站根目錄算（哪一層的頁都對）", [...nav.querySelectorAll("a")].every((a) => a.getAttribute("href").startsWith("https://seagod99.github.io/tools/")));
 nav.setAttribute("data-id", "2"); await tick();
@@ -88,7 +88,7 @@ for (const u of [...CL.MAP.map((x) => x[3](4)), ...CL.ITEM.map((x) => x[3](1, "�
 push("④ 每一種連結的參數，目的頁都真的讀", !bad.length, bad.join("；"));
 
 // ── ⑤ 頁面有接上 ─────────────────────────────────────
-const USE = { zone: "map", places: "map", hunts: "map", fates: "map", "npc-shops": "map", weather: "map", "aether-currents": "map", market: "item", "look-alikes": "item", furniture: "item", "gear-finder": "item", "leveling-gear": "item", "tome-plan": "item", "gear-calc": "item", "npc-outfits": "item", "weapon-gallery": "item", "quest-finder": "quest" };
+const USE = { zone: "map", places: "map", hunts: "map", fates: "map", "npc-shops": "map", weather: "map", "aether-currents": "map", market: "item", "look-alikes": "item", furniture: "item", "gear-finder": "item", "leveling-gear": "item", "tome-plan": "item", "gear-calc": "item", "npc-outfits": "item", "weapon-gallery": "item", "house-gallery": "item", bestiary: "map", "photo-time": "map", "quest-finder": "quest" };
 const off = Object.entries(USE).filter(([p, k]) => { const s = srcOf(`tools/${p}/`); return !s.includes(`data-xl="${k}"`) || !s.includes("../../assets/js/cross-links.js"); }).map((x) => x[0]);
 push(`⑤ ${Object.keys(USE).length} 頁都放了連結區，也載了元件`, !off.length, off.join("、"));
 

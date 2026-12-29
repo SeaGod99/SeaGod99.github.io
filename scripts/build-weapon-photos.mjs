@@ -18,19 +18,20 @@
 //   node scripts/build-weapon-photos.mjs --refresh   # 重抓圖集頁（**換台服版本後要加**，不然新武器會被當成沒有照片）
 // **look-alikes 重建後要重跑**；跑完接 sync-meta.mjs --apply、build-cross-links.mjs --apply。
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decode } from "@msgpack/msgpack";
 import { loadTcSheet } from "./lib/tc-datamining.mjs";
+import { delta, galleryPage, key, savePhotos } from "./lib/wiki-gallery.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const T = (f) => readFileSync(join(ROOT, f), "utf8"), J = (f) => JSON.parse(T("data/" + f));
 const has = (a) => process.argv.includes(a), apply = has("--apply"), offline = has("--offline");
 const die = (m) => { console.error("✗ " + m); process.exit(1); };
 
-const WIKI = "https://ffxiv.consolegameswiki.com", CACHE = join(ROOT, "out_data/cache/weapon-photos"), OUT = join(ROOT, "assets/weapons");
-const SIZE = 600, QUALITY = 50, AT_ONCE = 5;
+const CACHE = join(ROOT, "out_data/cache/weapon-photos"), OUT = join(ROOT, "assets/weapons");
+const SIZE = 600, QUALITY = 50;
 
 /** 武器種類（look-alikes 的 cats）→ wiki 的圖集頁。副工具那邊沒有圖集，不收。「魔導書」在遊戲裡是同一類，那邊把召喚士與學者分成兩頁。 */
 const PAGES = {
@@ -52,27 +53,7 @@ const SERIES = [
   ["天鋼工具", "Skysteel Tool Gallery", [70]], ["莫雯卓越工具", "Splendorous Tool Gallery", [78]], ["宇宙工具", "Cosmic Tool Gallery", [82]],
 ];
 
-// ── wiki 圖集頁 ───────────────────────────────────
-const unesc = (s) => s.replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-const key = (s) => String(s).trim().toLowerCase();
-async function page(title) {
-  const f = join(CACHE, title.replace(/[^\w-]+/g, "_") + ".json");
-  if (offline && !existsSync(f)) die(`沒有「${title}」的快取，先不帶 --offline 跑一次`);
-  if (offline || (existsSync(f) && !has("--refresh"))) return JSON.parse(readFileSync(f, "utf8"));
-  const r = await fetch(`${WIKI}/mediawiki/api.php?action=parse&format=json&prop=text&page=${encodeURIComponent(title)}`, { headers: { "user-agent": "Mozilla/5.0" } });
-  const html = r.ok && (await r.json()).parse?.text?.["*"];
-  if (!html) die(`抓不到「${title}」（${r.status}）`);
-  const pics = [], links = [];
-  for (const b of html.split('<li class="gallerybox"').slice(1)) {
-    const src = b.match(/<img [^>]*src="([^"]+)"/)?.[1], name = b.match(/gallerytext">[\s\S]*?title="([^"]+)"/)?.[1] ?? b.match(/<img alt="([^"]+)"/)?.[1];
-    if (src && name) pics.push([unesc(name), unesc(src).replace("/thumb/", "/").replace(/\/\d+px-[^/]+$/, "")]);
-  }
-  for (const m of html.matchAll(/<a href="\/wiki\/[^"]+" title="([^"]+)"/g)) links.push(unesc(m[1]));
-  const d = { title, pics, links: [...new Set(links)] };
-  mkdirSync(CACHE, { recursive: true }); writeFileSync(f, JSON.stringify(d));
-  await new Promise((s) => setTimeout(s, 250));
-  return d;
-}
+const page = (title) => galleryPage(title, { cache: CACHE, offline, refresh: has("--refresh") }).catch((e) => die(e.message));
 
 // ── 對上台服的外觀 ─────────────────────────────────
 const win = {}; new Function("window", T("tools/look-alikes/look-data.js"))(win);
@@ -105,7 +86,7 @@ for (const [cat, titles] of Object.entries(PAGES)) {
   }
   stat.push(`${cat} ${hit}/${looks}`);
 }
-const ids = [...url.keys()].sort((a, b) => a - b), delta = (a) => a.map((x, i) => x - (i ? a[i - 1] : 0));
+const ids = [...url.keys()].sort((a, b) => a - b);
 const series = [];
 for (const [n, title] of SERIES) {
   const p = await page(title), names = p.pics.length ? p.pics.map((x) => x[0]) : p.links;
@@ -117,26 +98,7 @@ console.log(stat.join("、"));
 console.log(`沒有照片的 ${none.length} 種：${none.join("、")}`);
 if (none.length > ids.length * 0.03) die("沒有照片的超過 3%，圖集頁可能改版了");
 
-// ── 下載 ──────────────────────────────────────────
-const have = new Set(existsSync(OUT) ? readdirSync(OUT).map((f) => parseInt(f, 10)) : []);
-const need = ids.filter((i) => !have.has(i)), extra = [...have].filter((i) => !url.has(i));
-console.log(`照片 ${ids.length} 張，還沒下載 ${need.length} 張${extra.length ? `；沒人用的 ${extra.length} 張：${extra.slice(0, 10).join("、")}` : ""}`);
-if (apply && !offline && need.length) {
-  const sharp = (await import("sharp")).default, bad = []; let done = 0;
-  mkdirSync(OUT, { recursive: true });
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-    while (need.length) {
-      const id = need.shift();
-      try {
-        const r = await fetch(WIKI + url.get(id), { headers: { "user-agent": "Mozilla/5.0" } });
-        if (!r.ok) throw new Error(r.status);
-        writeFileSync(join(OUT, id + ".avif"), await sharp(Buffer.from(await r.arrayBuffer())).resize(SIZE, SIZE, { fit: "cover" }).avif({ quality: QUALITY, effort: 4 }).toBuffer());
-        if (++done % 500 === 0) console.log(`  下載 ${done}`);
-      } catch (e) { bad.push(`${id} ${url.get(id)} ${e.message}`); }
-    }
-  }));
-  if (bad.length) die(`${bad.length} 張下載失敗（重跑會接著抓）：\n  ${bad.slice(0, 10).join("\n  ")}`);
-}
+await savePhotos({ url: new Map(ids.map((i) => [i, url.get(i)])), out: OUT, resize: [SIZE, SIZE, { fit: "cover" }], quality: QUALITY, download: apply && !offline }).catch((e) => die(e.message));
 
 const out = {
   schema: "weapon-photos", patch: LOOK.patch, updated: new Date().toISOString().slice(0, 10),

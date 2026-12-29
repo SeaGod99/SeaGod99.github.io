@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 截圖時間與天氣 — 選一張截圖，看它是艾歐澤亞時間幾點、什麼天氣拍的，再列出接下來什麼時候拍得到同樣的光線，可以加進行事曆">
+  <title>截圖時間與天氣 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: 64rem; margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .empty { padding: 1.2rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .tg { font-size: 0.82rem; color: var(--text-dim); line-height: 1.7; }
+    .dim { color: var(--text-muted); }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+    h2 { font-size: 1.05rem; font-weight: 600; margin: 1.8rem 0 0.6rem; }
+
+    .top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+    /* 整塊就是一個檔案欄位：點、拖、貼都可以 */
+    #drop { position: relative; display: grid; place-items: center; min-height: 15rem; overflow: hidden; text-align: center; border: 2px dashed var(--border-hover); border-radius: var(--radius-md); background: var(--bg-card); cursor: pointer; }
+    #drop:hover, #drop.over { border-color: var(--gold); }
+    #drop:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+    #drop.has { border-style: solid; border-width: 1px; }
+    #drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    #drop b { display: block; font-size: 1rem; margin-bottom: 0.3rem; }
+    #drop p { padding: 1rem; font-size: 0.82rem; color: var(--text-dim); line-height: 1.7; }
+    #drop.has p { padding: 0.5rem 1rem; }
+    #drop.has p span { display: none; } #drop.has b { font-size: 0.85rem; font-weight: 400; margin: 0; }
+    #shot { display: block; width: 100%; max-height: 24rem; object-fit: contain; background: #000; }
+
+    .f { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.9rem; }
+    .f .in { display: block; width: 100%; margin-top: 0.3rem; }
+    .in { min-height: 44px; max-width: 100%; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.92rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 6px; }
+    #src { font-size: 0.78rem; color: var(--text-dim); line-height: 1.6; margin: -0.5rem 0 0.8rem; }
+    #src:empty { display: none; }
+    .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1.2rem; font-size: 2rem; font-weight: 700; line-height: 1.3; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+    .btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.8rem; font: inherit; font-size: 0.82rem; color: var(--text); background: transparent; border: 1px solid var(--border-hover); border-radius: 6px; text-decoration: none; cursor: pointer; }
+    .btn:hover { border-color: var(--gold); }
+    .btn[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); }
+
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.4rem; margin-bottom: 0.5rem; }
+    .ck { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 44px; font-size: 0.86rem; cursor: pointer; }
+    .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
+    .nx { list-style: none; margin: 0.4rem 0 1rem; }
+    .nx li { display: grid; grid-template-columns: 15rem 6rem 1fr auto; gap: 0.2rem 0.8rem; align-items: center; padding: 0.4rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+    .nx .on { color: var(--green); font-weight: 600; }
+    #said { margin-left: 0.8rem; font-size: 0.8rem; color: var(--text-dim); }
+    details { margin-top: 1.6rem; border-top: 1px solid var(--border); }
+    summary { min-height: 48px; display: flex; align-items: center; font-size: 0.9rem; color: var(--blue); cursor: pointer; }
+    .wxr { display: grid; grid-template-columns: 6rem 1fr; gap: 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; }
+    .wxr b { padding-top: 0.55rem; }
+    .wxr > div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+    @media (max-width: 760px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .top { grid-template-columns: 1fr; gap: 1rem; } #drop { min-height: 9rem; }
+      .nx li { grid-template-columns: 1fr auto; gap: 0 0.8rem; } .nx .btn { grid-row: 1 / 4; grid-column: 2; }
+      .wxr { grid-template-columns: 1fr; gap: 0.2rem; } .wxr b { padding: 0; }
+    }
+    @media (pointer: coarse) { .btn { min-height: 44px; } .mouse { display: none; } }
+  </style>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/ics.js"></script>
+  <script src="../../assets/js/cross-links.js" defer></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F4F7; 截圖時間與天氣</h1>
+  <p class="tool-subtitle">選一張截圖，看它是幾點、什麼天氣拍的，下次什麼時候再拍得到</p>
+</div>
+
+<div class="wrap">
+  <p class="empty" id="load">載入中…</p>
+  <div id="main" hidden>
+    <div class="top">
+      <div>
+        <label id="drop"><input type="file" id="file" accept="image/*" aria-label="選一張截圖"><img id="shot" alt="你選的截圖" hidden><p><b>選一張截圖</b><span><span class="mouse">或把圖拖進來、按 Ctrl+V 貼上。</span>圖不會上傳。</span></p></label>
+      </div>
+      <div>
+        <label class="f">拍攝時間（這台裝置的時區）<input class="in" type="datetime-local" step="1" id="at"></label>
+        <p id="src" role="status"></p>
+        <label class="f">在哪張地圖<select class="in" id="map"></select></label>
+        <div id="out" aria-live="polite"></div>
+        <button type="button" class="btn" id="nowBtn" style="margin-top:0.8rem">用現在的時間</button>
+      </div>
+    </div>
+    <div id="next"></div>
+    <details id="clearWx" hidden><summary>不記得在哪拍的？看那時候每張地圖的天氣</summary><div id="all"></div></details>
+    <div id="xl"></div>
+  </div>
+  <p class="note">遊戲存的截圖檔名就是拍攝時間，改過檔名或從通訊軟體存下來的讀不到，要自己填。副本裡面、劇情過場和部分 FATE 有自己的時間或天氣，算出來會和圖不一樣。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script type="module" src="photo-time.js"></script>
+</body>
+</html>

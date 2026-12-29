@@ -66,7 +66,7 @@ async function open(qs, { fail = false } = {}) {
   w.HTMLDialogElement.prototype.close = function () { if (!this.hasAttribute("open")) return; this.removeAttribute("open"); this.dispatchEvent(new w.Event("close")); };
   w.fetch = async (u) => (fail ? { ok: false, status: 500 } : { ok: true, json: async () => JSON.parse(R("data/" + u.split("/data/")[1])) });
   w.ItemSources = { getMany: async (l) => new Map(l.map((i) => [i, i % 2 ? [1, 2, 3, 4].map((n) => ({ t: "兌換", d: `來源${n}` })) : []])), render: (r) => r.map((x) => `<div class="is-row">${x.d}</div>`).join("") };
-  for (const f of ["assets/js/official-terms.js", "tools/look-alikes/look-data.js", "tools/weapon-gallery/weapon-gallery.js"]) w.eval(R(f));
+  for (const f of ["assets/js/official-terms.js", "tools/look-alikes/look-data.js", "assets/js/photo-viewer.js", "tools/weapon-gallery/weapon-gallery.js"]) w.eval(R(f));
   const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms)); await tick(350);
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
   return { w, $, $$, errs, tick, ids: () => $$(".cards [data-id]").map((a) => +a.dataset.id), q: () => new URLSearchParams(w.location.search), total: () => parseInt($("#cnt").textContent, 10),

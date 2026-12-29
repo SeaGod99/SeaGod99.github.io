@@ -23,7 +23,8 @@
     ['hunts', '🎯', '狩獵目標', function (id) { return 'tools/hunts/?m=' + id; }],
     ['fates', '⚔️', 'FATE', function (id) { return 'tools/fates/?m=' + id; }],
     ['shops', '🏪', 'NPC 商店', function (id) { return 'tools/npc-shops/?m=' + id; }],
-    ['weather', '🌦️', '天氣', function (id) { return 'tools/weather/?zone=' + id; }]
+    ['weather', '🌦️', '天氣', function (id) { return 'tools/weather/?zone=' + id; }],
+    ['mobs', '🐺', '怪物', function (id) { return 'tools/bestiary/?m=' + id; }]
   ];
   var tome = function (t) { return function (id, n) { return 'tools/tome-plan/?t=' + t + '&j=&q=' + e(n); }; };
   var ITEM = [
@@ -41,7 +42,9 @@
     ['bonus', '⛏️', '採集點加成', function (id, n) { return 'tools/gathering-bonus/?lv=0&q=' + e(n); }],
     ['calc', '🛠️', '放進配裝計算', function (id) { return 'tools/gear-calc/?add=' + id; }, '放進配裝'],
     ['glam', '📸', '看玩家怎麼搭', function (id) { return 'tools/glamour/?item=' + id; }, '怎麼搭'],
-    ['photo', '🗡️', '看拿在手上的照片', function (id) { return 'tools/weapon-gallery/?id=' + id; }, '看照片']
+    ['photo', '🗡️', '看拿在手上的照片', function (id) { return 'tools/weapon-gallery/?id=' + id; }, '看照片'],
+    ['house', '🏡', '看擺出來的照片', function (id) { return 'tools/house-gallery/?id=' + id; }, '看照片'],
+    ['mobs', '🐺', '哪些怪會掉', function (id) { return 'tools/bestiary/?i=' + id; }, '哪些怪會掉']
   ];
   // 職業不用對照表：哪一頁收哪些職業是固定的。網址拿到 (縮寫, 名稱, 等級)，等級可能是空的
   var FIGHT = 'PLD WAR DRK GNB WHM SCH AST SGE MNK DRG NIN SAM RPR VPR BRD MCH DNC BLM SMN RDM PCT BLU'.split(' ');

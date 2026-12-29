@@ -28,7 +28,9 @@
 //   nameEn      - 英文名（來自 mobs.json，無則 null）
 //   nameJa      - 日文名（來自 mobs.json，無則 null）
 //   huntRank    - null | "SS" | "S" | "A" | "B"（狩獵階級，取自遊戲的 NotoriousMonster.Rank；不可從通緝令推，見 lib/hunt-marks.mjs）
-//   positions   - [{ mapId, mapName, level, hp, x, y, z, fate? }]（戶外怪才有；fate＝只在那個 FATE 期間出現）
+//   positions   - [{ mapId, mapName, level, hp, x, y, z, fate?, levelMax?, src? }]（戶外怪才有；fate＝只在那個 FATE 期間出現；
+//                  src:"garland"＝Teamcraft 沒有的三張圖，每隻只有一個點，見 lib/mob-positions.mjs；
+//                  等級 0 的假座標、玩家召喚物也是那支拿掉的）
 //   drops       - [{ itemId, name }]（有繁中名的才放）
 //
 // 執行（repo 根目錄）：node scripts/build-monsters.mjs
@@ -40,6 +42,7 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { applyMonsterNames } from "./patch-monster-names.mjs";
 import { loadHuntMarks } from "./lib/hunt-marks.mjs";
+import { addGarlandMobs, cleanPositions } from "./lib/mob-positions.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
@@ -240,10 +243,17 @@ async function main() {
     return a.baseId - b.baseId;
   });
 
+  // 4b. Teamcraft 完全沒有的三張圖，座標取自 Garland Tools
+  console.log(`  Garland 補上 ${await addGarlandMobs(data)} 處`);
+
   // 5. 台服名與座標地名（與 patch-monster-names.mjs 同一支函式）
   console.log("");
   console.log("套台服名…");
   await applyMonsterNames({ data });
+
+  // 5b. 假座標與玩家召喚物拿掉（要用台服名比，所以在套名字之後）
+  const cleaned = await cleanPositions(data);
+  console.log(`  拿掉假座標 ${cleaned.zero} 個、玩家召喚物 ${cleaned.pet} 個`);
 
   // 6. 統計與輸出
   const huntCount = data.filter((d) => d.huntRank).length;
