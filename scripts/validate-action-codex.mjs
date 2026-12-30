@@ -205,9 +205,9 @@ const HTML = readFileSync(join(ROOT, 'tools/action-codex/index.html'), 'utf8');
   push('  無 console error', errs.length === 0, errs.slice(0, 1).join('') || '乾淨');
 }
 
-push('頁面講明只收玩家技能', /只收玩家技能/.test(HTML), '');
+push('頁面講明只收玩家技能', /只收玩家自己的技能/.test(HTML), '');
 push('  講明 PvP 與 PvE 威力差很多', /威力差幾十倍|PvE 180、PvP 6000/.test(HTML), '');
-push('  講明日文說明不顯示', /不會把日文放行/.test(HTML), '');
+push('  講明日文說明不顯示', /說明台服還是日文，那幾個就不顯示說明/.test(HTML), '');
 
 // ── 巨集轉譯 → 技能辭典（反向連結，2026-10-03）────────────────
 /* 轉譯出來的名字連到 `?q=<台服名>`；技能帶 `pvp=all`（辭典預設只看 PvE，巨集裡也可能是 PvP 技能），

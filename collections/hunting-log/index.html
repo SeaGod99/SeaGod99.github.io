@@ -61,6 +61,8 @@
     .hl-btn.copied { color: var(--green); border-color: var(--green); }
     @media (pointer: coarse) { .hl-target { min-height: 44px; } .hl-btn { min-height: 44px; } }
     @media (max-width: 600px) { .hl-grid { grid-template-columns: 1fr; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .hl-card { content-visibility: auto; contain-intrinsic-height: auto 164px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/official-terms.js"></script>

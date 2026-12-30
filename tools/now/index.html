@@ -123,7 +123,7 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x23F1;&#xFE0F; 現在能做什麼</h1>
-  <p class="tool-subtitle">每日／每週重置倒數與你的例行清單，加上你在各頁標記的限時目標——開窗中的排最上面，其餘依還要等多久排</p>
+  <p class="tool-subtitle">每日、每週重置倒數和例行清單，加上你標記的限時目標，開窗中的排最上面</p>
 </div>
 
 <div class="wrap">
@@ -133,7 +133,7 @@
 
   <!-- 重置倒數與例行清單（tools/now/reset-clock.js）——與下方的時間窗清單分開渲染：
        下方每秒整塊重畫，這塊每秒只改倒數數字，打勾與打字的焦點才不會被洗掉 -->
-  <div id="resetBox"></div>
+  <div id="resetBox" data-fill style="--fill:729px;--fill-t:417px;--fill-d:277px"></div>
 
   <p class="note">
     只列<b>你自己標記過</b>的東西：釣魚頁的 ⭐ 目標魚、限時採集頁的追蹤節點、無人島頁 ⭐ 的動物，
@@ -141,7 +141,7 @@
     <b>不是鬧鐘</b>——這頁只在你打開它的時候算；要響鈴請在釣魚／採集／無人島頁開鬧鐘。
     要排整晚的順序，或看少見的魚哪天遇得到：<a href="../session-plan/" style="color:var(--gold)">上線行程表</a>。
   </p>
-  <div id="body"><p class="note">載入中…</p></div>
+  <div id="body" data-fill><p class="note">載入中…</p></div>
 </div>
 
 <footer class="page-footer">

@@ -62,6 +62,8 @@
       .mid, .pl { padding: 0 0 0.2rem calc(20px + 0.9rem); }
     }
     @media (pointer: coarse) { .chip, .did, .go { min-height: 44px; } .mid a { display: inline-flex; align-items: center; min-height: 32px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .qs > .q { content-visibility: auto; contain-intrinsic-height: auto 158px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
@@ -72,14 +74,14 @@
 </div>
 
 <div class="wrap">
-  <p id="msq"></p>
-  <div class="tabs" id="states" role="group" aria-label="狀態"></div>
-  <div class="tabs" id="kinds" role="group" aria-label="任務的種類"></div>
+  <p id="msq" data-fill style="--fill:52px;--fill-t:26px;--fill-d:26px"></p>
+  <div class="tabs" id="states" role="group" aria-label="狀態" data-fill style="--fill:144px;--fill-t:42px;--fill-d:42px"></div>
+  <div class="tabs" id="kinds" role="group" aria-label="任務的種類" data-fill style="--fill:85px;--fill-t:44px;--fill-d:38px"></div>
   <div class="bar">
     <input id="q" type="search" placeholder="搜尋任務、副本、地點、NPC" aria-label="搜尋任務、副本、地點、NPC">
     <select id="sort" aria-label="排序"><option value="">照種類排</option><option value="lv">照等級排</option><option value="place">照接取地點排</option></select>
   </div>
-  <div id="out"><p class="empty">載入中…</p></div>
+  <div id="out" data-fill><p class="empty">載入中…</p></div>
   <p class="note">不含季節活動、可重複的任務，以及轉職之後的職業任務。<br>
     勾一個任務，它前面的任務會一起算做過。隨機任務頁勾過的副本、風脈泉頁勾過的任務也會算進來。</p>
 </div>

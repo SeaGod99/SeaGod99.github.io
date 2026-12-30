@@ -42,7 +42,7 @@
       background: var(--bg-card); border: 1px solid var(--border);
       border-radius: var(--radius-md); padding: 14px 16px;
       display: flex; flex-direction: column; gap: 9px;
-      content-visibility: auto; contain-intrinsic-size: auto 150px;
+      content-visibility: auto; contain-intrinsic-height: auto 150px;
     }
     .cw-card:hover { border-color: var(--border-hover); }
     .cw-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -184,7 +184,7 @@
       border-radius: var(--radius-md); padding: 14px 16px;
       display: flex; flex-direction: column; gap: 8px;
       border-left: 3px solid var(--border);
-      content-visibility: auto; contain-intrinsic-size: auto 160px;
+      content-visibility: auto; contain-intrinsic-height: auto 160px;
     }
     .an-card.on { border-left-color: var(--accent); }
     .an-card:hover { border-color: var(--border-hover); }
@@ -259,7 +259,7 @@
     .rk-row {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
       display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: stretch;
-      content-visibility: auto; contain-intrinsic-size: auto 120px;
+      content-visibility: auto; contain-intrinsic-height: auto 120px;
     }
     .rk-lv {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -302,6 +302,7 @@
     <p class="tool-subtitle">工坊生產的時數・價值・主題，素材反查採集區域與用途，稀有動物出現倒數</p>
     <div class="header-divider"></div>
   </div>
+  <div class="sgt-unlock-slot"></div>
 
   <div class="isl-tabs" role="tablist">
     <button class="isl-tab active" role="tab" data-tab="cw">🏭 工坊生產</button>
@@ -313,9 +314,8 @@
   <!-- ── 工坊生產 ── -->
   <section class="isl-panel" id="panel-cw" role="tabpanel">
     <div class="isl-note">
-      工坊生產是<b>指派後等待時數產出、再賣掉換取貨幣</b>的機制，不是自己合成。排一輪要看的是：
-      手上有沒有<b>素材</b>、一輪佔<b>幾小時</b>、<b>價值</b>多少，以及<b>主題</b>——連續生產同主題的品項會有效率加成。
-      <br>每週浮動的歡迎度／需求係數本站不做（需要週更維護），這裡只提供不會變動的靜態資料。
+      工坊生產是<b>派工後等時間到，再賣掉換貨幣</b>。挑的時候看手上有沒有<b>素材</b>、要<b>幾小時</b>、<b>價值</b>多少，
+      連續生產同<b>主題</b>的東西效率會加成。每週會變的歡迎度和需求，請看遊戲裡。
     </div>
     <div class="toolbar">
       <div class="search-wrap"><span class="search-icon">🔍</span>
@@ -336,7 +336,7 @@
       <div class="filter-tags" id="cwTheme"></div>
     </div>
     <div class="result-meta" id="cwMeta"></div>
-    <div class="cw-grid" id="cwGrid"></div>
+    <div class="cw-grid" id="cwGrid" data-fill></div>
     <div class="empty-state" id="cwEmpty" style="display:none">找不到符合條件的生產品</div>
   </section>
 
@@ -449,7 +449,7 @@
   <div class="container">
     <p class="footer-text">
       <a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://github.com/thewakingsands/ffxiv-datamining-cn" target="_blank">ffxiv-datamining-cn</a>、<a href="https://ffxivteamcraft.com" target="_blank">Teamcraft</a>
-      ；動物出現條件參考 <a href="https://www.steamxo.com/2023/01/05/2700775" target="_blank">steamxo</a>（已與遊戲資料表逐筆對位驗證）
+      ；動物出現條件參考 <a href="https://www.steamxo.com/2023/01/05/2700775" target="_blank">steamxo</a>
     </p>
     <p class="footer-text" style="margin-top:4px">
       FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具
@@ -1174,7 +1174,7 @@ function renderMap() {
   const img = $('mapCanvas').querySelector('img');
   img.addEventListener('error', () => {
     if (img.dataset.retry) {
-      $('mapCanvas').innerHTML = '<div class="map-empty">島嶼底圖載入失敗。<br>於本機執行 <code>node scripts/download-maps.mjs --id 772</code> 可補齊。</div>';
+      $('mapCanvas').innerHTML = '<div class="map-empty">島嶼地圖載入失敗，重新整理看看。</div>';
     } else { img.dataset.retry = '1'; img.src = ISLAND_MAP.image.url; }
   });
   renderMapInfo();
@@ -1246,9 +1246,8 @@ for (const b of BUILDINGS) if (b.name) bldIcon.set(b.name.replace(/\s+[IVX]+$/, 
 $('rkNote').innerHTML = `
   開拓等級決定<b>能做哪把工具</b>、<b>能蓋什麼</b>、<b>耕地與牧場的上限</b>。
   多數新內容都要先做出對應工具才採得到，所以升級順序基本上是被工具卡著的。
-  <br>經驗值出自遊戲資料表；解鎖內容整理自社群攻略並已逐項對回遊戲資料
-  ${RANK_SRC ? `（<a href="${esc(RANK_SRC.url)}" target="_blank" rel="noopener">${esc(RANK_SRC.name)}</a>，經驗值 19/19 吻合）` : ''}。
-  藍幣／藍票與所需時數沿用原文，遊戲資料表無對應欄位可驗，僅供參考。`;
+  <br>解鎖內容整理自${RANK_SRC ? `<a href="${esc(RANK_SRC.url)}" target="_blank" rel="noopener">${esc(RANK_SRC.name)}</a>` : '社群攻略'}。
+  藍幣、藍票和所需時數照攻略寫的列，僅供參考。`;
 
 function renderRk() {
   const q = sgtFold(rkQuery.trim());

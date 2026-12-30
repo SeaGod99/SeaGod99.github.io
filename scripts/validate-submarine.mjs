@@ -230,8 +230,7 @@ const byId = new Map(ITEMS.map((i) => [i.id, i]));
 /* 掉落物：資料裡沒有，所以頁面要講明不做（同 §4.71 的優雷卡 NM 天氣） */
 {
   push('頁面講明不提供「哪個航點掉什麼」', /不提供「哪個航點掉什麼」/.test(HTML), '');
-  push('  並寫出理由（資料表裡沒有掉落欄位）',
-    /SubmarineExplorationLog/.test(HTML) && /只有名稱與地點/.test(HTML), '');
+  push('  並寫出理由（遊戲資料裡查不到）', /不提供「哪個航點掉什麼」<\/b>，遊戲資料裡查不到/.test(HTML), '');
   push('  資料檔裡沒有 drops 欄位（對不到就不放）',
     !JSON.stringify(DB).includes('"drops"'), '');
 }
@@ -290,7 +289,7 @@ const byId = new Map(ITEMS.map((i) => [i.id, i]));
   push('  停在飛空艇分頁時網址不被潛水艇參數蓋掉', window.location.search === '?t=air', window.location.search);
   doc.getElementById('modeSub').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   push('  切回潛水艇：網址換回潛水艇的參數', /rank=/.test(window.location.search) && doc.getElementById('airView').hidden === true, window.location.search);
-  push('  頁面講明不判定成功、沒有等級加成', /不判定/.test(HTML) && /沒有能力值加成/.test(HTML), '');
+  push('  頁面講明不判定成功、沒有等級加成', /不算一趟要幾桶，也沒有掉落資料/.test(HTML) && /階級只影響可載量/.test(HTML), '');
   push('  無 console error', errs.length === 0, errs.slice(0, 1).join('') || '乾淨');
 }
 

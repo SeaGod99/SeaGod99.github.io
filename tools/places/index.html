@@ -55,6 +55,8 @@
     @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } .mapcol { position: static; } }
     @media (max-width: 600px) { .wrap { padding: 0.6rem 1rem 2rem; } .tiles { grid-template-columns: 1fr 1fr; } .hits { grid-template-columns: minmax(0, 1fr); } .pin { width: 10px; height: 10px; } .pin.k1 { width: 15px; height: 15px; } }
     @media (pointer: coarse) { .chip, .chips .chip, .xy, .pl { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .hits > li { content-visibility: auto; contain-intrinsic-height: auto 87px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
   <script src="../../assets/js/cross-links.js" defer></script>
@@ -69,8 +71,8 @@
   <p class="empty" id="load">載入中…</p>
   <div id="main" hidden>
     <label class="lb">地名，或貼上座標（例：黑衣森林中央林區 21.8, 22.2）<input class="in" id="q" type="search" autocomplete="off"></label>
-    <div id="out"></div>
-    <p class="note">收的是遊戲地圖上有標的地方。按座標會複製 /coord 指令，貼進遊戲聊天欄就會標在地圖上。傳送費會跟著你人在哪裡變，這裡不算。</p>
+    <div id="out" data-fill></div>
+    <p class="note">收的是遊戲地圖上有標的地方。按座標會複製成 /coord 那一行，裝了 ChatCoordinates 這類插件才會標到遊戲地圖上。傳送費會跟著你人在哪裡變，這裡不算。</p>
   </div>
 </div>
 

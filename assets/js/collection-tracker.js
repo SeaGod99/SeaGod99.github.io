@@ -207,12 +207,19 @@
           '<button class="own-btn" data-own="missing">' + missLabel + '</button>' +
         '</div>' +
         '<select class="sort-select" id="ct-sort" title="排序方式"></select>' +
+        // 這兩顆只有手機看得到（common.css）：篩選和下面五顆鈕全攤開要滑過一整個畫面才看得到第一張卡片
+        '<div class="ct-folds">' +
+        '<button type="button" class="icon-btn ct-fold" id="ct-foldFilters" aria-expanded="false" aria-controls="ct-filters">篩選</button>' +
+        '<button type="button" class="icon-btn ct-fold" id="ct-foldManage" aria-expanded="false" aria-controls="ct-manage">進度管理</button>' +
+        '</div>' +
+        '<div class="ct-manage" id="ct-manage">' +
         '<button class="icon-btn" id="ct-markAll" title="將目前篩選結果全部標記為' + ownLabel + '">✓ 標記全部</button>' +
         '<button class="icon-btn" id="ct-unmarkAll" title="取消目前篩選結果的' + ownLabel + '標記">✗ 取消全部</button>' +
         '<button class="icon-btn" id="ct-export">匯出進度</button>' +
         '<button class="icon-btn" id="ct-import">匯入進度</button>' +
         '<input type="file" id="ct-importFile" accept="application/json" style="display:none">' +
         '<button class="icon-btn clear-btn" id="ct-clear">清除進度</button>' +
+        '</div>' +
       '</div>' +
       '<div id="ct-filters"></div>' +
       '<div class="result-meta" id="ct-meta"></div>' +
@@ -274,6 +281,20 @@
     });
   };
 
+  // 手機上的「篩選」「進度管理」兩顆收合鈕
+  CollectionTracker.prototype.wireFolds = function () {
+    var self = this;
+    [['ct-foldFilters', 'ct-filters'], ['ct-foldManage', 'ct-manage']].forEach(function (p) {
+      self.$(p[0]).addEventListener('click', function () { self.fold(p[0], p[1]); });
+    });
+  };
+  CollectionTracker.prototype.fold = function (btnId, boxId, open) {
+    var on = this.$(boxId).classList.toggle('open', open);
+    this.$(btnId).setAttribute('aria-expanded', on ? 'true' : 'false');
+  };
+  // 頁面自己的「去改篩選」鈕用：收著的先打開
+  CollectionTracker.prototype.openFilters = function () { this.fold('ct-foldFilters', 'ct-filters', true); };
+
   CollectionTracker.prototype.renderFilters = function () {
     var self = this;
     var host = this.$('ct-filters');
@@ -282,7 +303,8 @@
       var opts = self._opts[f.id] || [];
       if (!opts.length) return;
       var sec = document.createElement('div');
-      sec.className = 'filter-section';
+      // 收合時仍看得到正在用的那幾個（is-on），改版的「✨ 之後新增」一律看得到（is-keep）
+      sec.className = 'filter-section' + (self.filterState[f.id] != null ? ' is-on' : '') + (f.id === 'new' ? ' is-keep' : '');
       var lab = document.createElement('div');
       lab.className = 'filter-label'; lab.textContent = f.label;
       var tags = document.createElement('div');
@@ -300,6 +322,7 @@
         sel.value = self.filterState[f.id] == null ? '' : self.filterState[f.id];
         sel.addEventListener('change', function () {
           self.filterState[f.id] = sel.value || null;
+          sec.classList.toggle('is-on', !!sel.value);
           if (f.onChange) f.onChange(self.filterState[f.id]);
           self.page = 0;                     // 換條件回第一頁
           self.pushURL();
@@ -325,6 +348,7 @@
       sec.appendChild(lab); sec.appendChild(tags);
       host.appendChild(sec);
     });
+    this.$('ct-foldFilters').hidden = !host.children.length;
   };
 
   // 一筆卡片實際追蹤的單位：一般模式就是它自己，子項目模式是它底下的子項目
@@ -495,13 +519,22 @@
       pageSlice = list.slice(this.page * this.pageSize, (this.page + 1) * this.pageSize);
     }
 
-    var frag = document.createDocumentFragment();
-    pageSlice.forEach(function (e) {
+    /* 沒變的卡片沿用上次那一張，只重建內容或收藏狀態變了的（2026-12-30）。
+       先前每按一次 ✓ 就把整頁幾百張卡重畫一遍，樂譜頁在手機上每按一下要等 0.3 秒。
+       比的是 cfg.card() 產生的字串＋已收／恆有，所以各頁的卡片內容只要寫在 card() 裡就會自動跟上；
+       在 onCardCreate 裡依外部狀態改樣子的，那個狀態變了要自己改那張卡（風脈泉頁的展開就是這樣）。 */
+    var cache = this._cards || (this._cards = new Map());
+    var active = document.activeElement, refocus = null;
+    var focusables = function (el) { return Array.prototype.slice.call(el.querySelectorAll('button, a, input, [tabindex]')); };
+    var cards = pageSlice.map(function (e) {
       var owned = self.isOwned(e);
       var locked = self.alwaysOwned(e);
+      var html = self.cfg.card(e);
+      var old = cache.get(e);
+      if (old && old.html === html && old.owned === owned && old.locked === locked) return old.el;
       var card = document.createElement('div');
       card.className = self.cardClass + ' ct-card' + (owned ? ' owned' : '') + (locked ? ' locked' : '');
-      card.innerHTML = self.cfg.card(e);
+      card.innerHTML = html;
       // 收藏切換一律走卡片右上角的 ✓ 鈕（2026-07-26 全站統一，樣式見 common.css 的 .ct-check）。
       // 卡片本身不再切換擁有——點整張卡太容易誤觸，且各頁的卡片點擊要留給「看詳情」。
       // 子項目模式的卡片不是收藏單位（要打勾的是卡片裡的子項目），所以不掛 ✓ 鈕，
@@ -514,10 +547,19 @@
       }
       // 卡片建立後鉤子：讓各頁掛額外互動（如寵物頁的 hover 提示框、ⓘ 釘選）
       if (self.cfg.onCardCreate) self.cfg.onCardCreate(e, card);
-      frag.appendChild(card);
+      // 用鍵盤操作的人，換掉這張卡之後焦點要留在同一顆鈕（或同一個子項目）上
+      if (old && active && active !== document.body && old.el.contains(active)) refocus = [card, focusables(old.el).indexOf(active)];
+      cache.set(e, { html: html, owned: owned, locked: locked, el: card });
+      return card;
     });
-    grid.innerHTML = '';
-    grid.appendChild(frag);
+    var keep = new Set(cards), node = grid.firstChild;
+    while (node) { var nx = node.nextSibling; if (!keep.has(node)) grid.removeChild(node); node = nx; }
+    if (!grid.firstChild) { var frag = document.createDocumentFragment(); cards.forEach(function (c) { frag.appendChild(c); }); grid.appendChild(frag); }
+    else {
+      node = grid.firstChild;
+      cards.forEach(function (c) { if (c === node) node = node.nextSibling; else grid.insertBefore(c, node); });
+    }
+    if (refocus) { var again = focusables(refocus[0])[refocus[1]]; if (again) again.focus({ preventScroll: true }); }
 
     if (this.pageSize) this.renderPagination(list.length);
     // 目標在別頁時 focusCard 會翻頁、整個重畫一次（onRender 也跑過了）。這裡不停下來的話，
@@ -779,6 +821,7 @@
   // ── 事件綁定 ──
   CollectionTracker.prototype.wire = function () {
     var self = this;
+    this.wireFolds();
     Array.prototype.forEach.call(this.root.querySelectorAll('#ct-own .own-btn'), function (btn) {
       btn.addEventListener('click', function () { self.setOwn(btn.dataset.own); });
     });

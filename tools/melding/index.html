@@ -85,12 +85,12 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F48E; 禁忌鑲嵌花費試算</h1>
-  <p class="tool-subtitle">成功率取自遊戲資料——算出每個孔位的期望顆數、累積機率，再用台服實際掛單價報總花費</p>
+  <p class="tool-subtitle">每個禁忌孔平均要幾顆、備幾顆才保險，用現在的市價算總花費</p>
 </div>
 
 <div class="wrap">
   <div class="panel">
-    <div class="fields">
+    <div class="fields" data-fill style="--fill:419px;--fill-t:147px;--fill-d:116px">
       <div class="f">
         <label for="statSel">屬性</label>
         <select id="statSel"></select>
@@ -128,7 +128,7 @@
     </div>
   </div>
 
-  <div class="table-wrap"><table id="tbl">
+  <div class="table-wrap"><table id="tbl" class="rows-m">
     <thead><tr>
       <th>禁忌孔</th><th>成功率</th><th>期望顆數</th><th>90% 機率所需</th><th>平均單顆價</th><th>魔晶石花費</th><th>鑲嵌費</th>
     </tr></thead>
@@ -138,13 +138,9 @@
   <div class="sum" id="sum" style="display:none"></div>
 
   <p class="note" id="note">
-    <b>成功率來自遊戲資料</b>（`MateriaGrade` 的 `OvermeldHQPercent`／`OvermeldNQPercent`），不是社群估值。
-    <b>雙數階（6／8／10／12）只能鑲第一個禁忌孔</b>，其餘孔位遊戲資料本身就是 0。<br>
-    <b>期望顆數 ＝ 1 ÷ 成功率</b>，是長期平均；「90% 機率所需」是指備這麼多顆時，
-    有九成機率至少成功一次（<code>ceil(log(0.1) / log(1-p))</code>）。
-    <b>失敗會消耗魔晶石</b>，所以這兩個數字都是「要準備幾顆」而不是「會用掉幾顆」。<br>
-    價格用<b>逐筆吃掉掛單</b>的方式算（不是最低價 × 數量）——最便宜那筆常常只有一兩顆，
-    乘法會系統性低估。查無掛單的會標出來。
+    <b>雙數階（6／8／10／12）的魔晶石只能鑲第一個禁忌孔</b>。<br>
+    <b>期望顆數</b>是長期平均要幾顆才會成功一次；<b>90% 機率所需</b>是備這麼多顆，有九成機率至少成功一次。<b>失敗會消耗魔晶石</b>。<br>
+    價格照市場板的掛單一筆一筆算，因為最便宜的常常只有一兩顆。查不到掛單的會標出來。
   </p>
 </div>
 
@@ -269,13 +265,13 @@
       sumMateria += costMateria || 0;
       sumFee += fee;
       rows.push('<tr>' +
-        '<td class="slot">第 ' + (s + 1) + ' 孔</td>' +
-        '<td class="pct">' + (pr * 100).toFixed(0) + '%</td>' +
-        '<td>' + exp.toFixed(1) + ' 顆</td>' +
-        '<td>' + (isFinite(n90) ? n90 + ' 顆' : '—') + '</td>' +
-        '<td>' + (unit != null ? fmt(unit) + ' G' : '<span class="dim">—</span>') + '</td>' +
-        '<td class="gil">' + (costMateria != null ? fmt(costMateria) + ' G' : '<span class="dim">查無掛單</span>') + '</td>' +
-        '<td>' + fmt(fee) + ' G</td>' +
+        '<td class="slot rm-n">第 ' + (s + 1) + ' 孔</td>' +
+        '<td class="pct" data-l="成功率">' + (pr * 100).toFixed(0) + '%</td>' +
+        '<td data-l="期望">' + exp.toFixed(1) + ' 顆</td>' +
+        '<td data-l="90% 機率所需">' + (isFinite(n90) ? n90 + ' 顆' : '—') + '</td>' +
+        '<td data-l="平均單顆">' + (unit != null ? fmt(unit) + ' G' : '<span class="dim">—</span>') + '</td>' +
+        '<td class="gil rm-m" data-l="魔晶石花費">' + (costMateria != null ? fmt(costMateria) + ' G' : '<span class="dim">查無掛單</span>') + '</td>' +
+        '<td data-l="鑲嵌費">' + fmt(fee) + ' G</td>' +
       '</tr>');
     }
     tbody.innerHTML = rows.join('') || '<tr><td colspan="7" class="dim">沒有可鑲的孔位</td></tr>';

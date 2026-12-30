@@ -432,7 +432,6 @@ const HTML_PAGES = [];
     ["index.html", `共 ${dj("hunting-log.json").data.reduce((s, g) => s + g.entries.length, 0)} 條討伐目標`],
     ["index.html", `${dj("dungeons.json").data.filter((d) => d.name && released(d.patch)).length} 個副本`],
     ["index.html", `另附 ${dj("system-unlocks.json").jobs.length} 個職業`],
-    ["tools/npc-shops/index.html", `${shopIdx.length} 張地圖、${npcN} 個店家 NPC`],
     ["tools/gold-saucer/index.html", `能換到的 ${goldN} 件獎品`],
   ];
   const bad = checks.filter(([f, s]) => !read(f).includes(s)).map(([f, s]) => `${f} 應寫「${s}」`);

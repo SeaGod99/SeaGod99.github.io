@@ -37,7 +37,12 @@
     .col-detail .detail-line { margin-top: 2px; }
     .col-detail .detail-line b { color: var(--text-secondary); font-weight: 500; }
 
-    @media (max-width: 600px) { .col-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) {
+      .col-grid { grid-template-columns: 1fr 1fr; } .col-card { padding: 12px; }
+      /* 三張圖排不下時一起縮小，右邊讓給 ✓ 鈕 */
+      .bd-icons { gap: 4px; padding-right: 24px; }
+      .bd-icons .col-icon { flex: 1 1 0; width: 0; max-width: 48px; height: auto; aspect-ratio: 1; }
+    }
     @media (max-width: 380px) { .col-grid { grid-template-columns: 1fr; } }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
@@ -56,6 +61,7 @@
     <p class="tool-subtitle">點卡片右上角的 ✓ 標記已取得，進度自動儲存於瀏覽器</p>
     <div class="header-divider"></div>
   </div>
+  <div class="sgt-unlock-slot" style="--fill:137px;--fill-t:94px;--fill-d:73px"></div>
 
   <!-- 控制面（進度／工具列／篩選／格線）由 collection-tracker.js 渲染 -->
   <div id="ct-root"></div>

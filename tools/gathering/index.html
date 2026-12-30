@@ -235,6 +235,8 @@
     /* 產物名連到市場頁（行情；不可交易的會顯示取得管道） */
   .item-link { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--border-hover, var(--border)); }
   .item-link:hover { color: var(--accent); border-bottom-color: currentColor; }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .node-card { content-visibility: auto; contain-intrinsic-height: auto 376px; }
 </style>
   <!-- 鬧鐘引擎（classic script，掛 window.ETAlarm）。下面的 type="module" 是延後執行的，順序天然成立。 -->
   <script src="../../assets/js/et-alarm.js"></script>
@@ -265,12 +267,12 @@
        上排工具列（搜尋／地圖／排序／只看追蹤），下方才是分組標籤的篩選 chips。
        本頁沒有「已採集」進度的概念（⭐ 是待辦清單＋鬧鐘，不是進度），
        所以不套引擎，只沿用它的 .toolbar／.filter-section／.filter-tag 樣式。 -->
-  <div class="toolbar">
+  <div class="toolbar" data-fill style="--fill:179px;--fill-t:98px;--fill-d:39px">
     <div class="search-wrap">
       <span class="search-icon">🔍</span>
       <input class="search-input" type="text" id="search" placeholder="搜尋物品名稱或地點…" autocomplete="off">
     </div>
-    <select class="sort-select" id="mapSel" title="只看某張地圖"><option value="all">全部地圖</option></select>
+    <select class="sort-select" id="mapSel" style="min-width:146px" title="只看某張地圖"><option value="all">全部地圖</option></select>
     <select class="sort-select" id="sortSel" title="排序方式">
       <option value="ver">排序：版本新→舊＞等級（順序固定）</option>
       <option value="time">排序：開放狀態＞倒數（會隨時間重排）</option>
@@ -278,7 +280,7 @@
     <button type="button" class="icon-btn" id="trackOnly">⭐ 只看追蹤</button>
   </div>
 
-  <div id="gFilters">
+  <div id="gFilters" data-fill style="--fill:354px;--fill-t:393px;--fill-d:280px">
     <div class="filter-section">
       <div class="filter-label">職業</div>
       <div class="filter-tags" data-fid="job">
@@ -303,7 +305,7 @@
     </div>
     <div class="filter-section">
       <div class="filter-label">版本</div>
-      <div class="filter-tags" data-fid="ver" id="verTags"></div>
+      <div class="filter-tags" data-fid="ver" id="verTags" data-fill style="--fill:105px;--fill-d:31px"></div>
     </div>
   </div>
 
@@ -331,7 +333,7 @@
   <div class="node-grid" id="nodeGrid"></div>
 
   <!-- 地圖一覽檢視：內容由共用元件 map-explorer.js 掛載（左底圖標點、右搜尋＋節點清單） -->
-  <div id="gMapView" style="display:none"></div>
+  <div id="gMapView" style="display:none" data-fill></div>
 
   <div class="empty" id="emptyState" style="display:none">找不到符合條件的採集節點，試試其他關鍵字。</div>
 

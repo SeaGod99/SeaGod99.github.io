@@ -36,6 +36,7 @@ ENRICHED_PATH = ROOT / "data" / "all_outfits_enriched.json"
 CURATED_JS = ROOT / "curated_outfits.js"
 MIRAPRI_JS = ROOT / "mirapri_outfits.js"
 DYE_COLORS_JS = ROOT / "dye_colors.js"  # 染色名 → 官方色碼（取自主庫 data/dyes.json）
+MIRAPRI_HEAD_JS = ROOT / "mirapri_head.js"   # 最新 60 套，開頁直接畫第一頁用
 ITEM_DB_JS = ROOT / "item_db.js"      # 社群配裝共用的裝備字典（見 compact_mirapri）
 OFFICIAL_SETS_JSON = ROOT / "data" / "official_sets.json"   # build_sets.py 產出
 OFFICIAL_SETS_JS = ROOT / "official_sets.js"                # 官方套裝分頁（延遲載入）
@@ -791,6 +792,15 @@ def main():
     MIRAPRI_JS.write_text(
         "const _MIRAPRI_RAW = " + json.dumps(compact, ensure_ascii=False) + ";\n",
         encoding="utf-8")
+    # 第一頁（index.html 的 PAGE_SIZE＝60）。社群全部要載 0.7MB，先給這一小份，開頁就是最後的樣子
+    head = sorted(mirapri, key=lambda m: m.get("timestamp") or "", reverse=True)[:60]
+    head_c, head_db = compact_mirapri(head, build_item_db(head))
+    if json.dumps(rehydrate_mirapri(head_c, head_db), ensure_ascii=False, sort_keys=True) != json.dumps(head, ensure_ascii=False, sort_keys=True):
+        raise SystemExit("❌ mirapri_head.js 的編碼不是無損的，建置中止")
+    MIRAPRI_HEAD_JS.write_text(
+        "const _MIRAPRI_HEAD = " + json.dumps({"o": head_c, "db": head_db}, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8")
+    print(f"mirapri_head.js: 最新 {len(head)} 套 ({MIRAPRI_HEAD_JS.stat().st_size//1024} KB)")
     print(f"curated_outfits.js: {len(curated)} outfits ({CURATED_JS.stat().st_size//1024} KB)")
     print(f"item_db.js: {len(itemdb_js['d'])} 件裝備 ({ITEM_DB_JS.stat().st_size//1024} KB)")
     print(f"mirapri_outfits.js: {len(mirapri)} outfits ({MIRAPRI_JS.stat().st_size//1024} KB)"

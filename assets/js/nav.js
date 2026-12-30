@@ -653,6 +653,7 @@
     inner.appendChild(search);
     bar.appendChild(inner);
     document.body.insertBefore(bar, document.body.firstChild);
+    document.documentElement.removeAttribute('data-nav');   // theme.js 先空出來的高度，現在由頂列自己佔
 
     addSkipLink(bar);
     addFooter();

@@ -83,7 +83,7 @@ push("  ① 建置腳本只收 sheet 是 Item 的報酬", /r\.sheet !== "Item"/.
   push("需交付物品：≥ 500 個任務、物品名都對得上 items.json 的台服名", tq >= 500 && tBad === 0, `${tq} 個任務，錯 ${tBad}`);
   const q65540 = Object.values(shards).map((sh) => sh.data[65540]).find(Boolean);
   push("  抽驗：65540「帶上笑容」要交楓樹樹汁（5498）", !!q65540?.t?.some((x) => x[0] === 5498), JSON.stringify(q65540?.t || null));
-  push("  頁面講明沒有數量（不寫 ×N）", /只有物品、沒有數量/.test(read("tools/quest-finder/index.html")) && /數量以遊戲內任務說明為準/.test(read("tools/quest-finder/index.html")));
+  push("  頁面講明沒有數量（不寫 ×N）", /只有物品，沒有數量/.test(read("tools/quest-finder/index.html")) && /數量以遊戲內任務說明為準/.test(read("tools/quest-finder/index.html")));
 }
 /* 7.25 的任務要在（10-10 前 Teamcraft 台服語系檔停在 7.2，新任務一筆都沒有）：輝鱗族、新月島、希爾迪布蘭德 */
 push("7.25 的新任務都收了（70845 新月島的魔物、70831 正直的偵探）", ids.has(70845) && ids.has(70831), "");

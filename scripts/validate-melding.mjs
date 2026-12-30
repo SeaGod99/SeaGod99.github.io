@@ -99,7 +99,7 @@ const HTML = readFileSync(join(ROOT, 'tools/melding/index.html'), 'utf8');
 // ── 說清楚期望值的意義 ──────────────────────────────────
 push('講明失敗會消耗魔晶石', /失敗會消耗魔晶石/.test(HTML), '');
 push('講明期望值是長期平均', /長期平均/.test(HTML), '');
-push('成功率標明來自遊戲資料', /成功率來自遊戲資料|MateriaGrade/.test(HTML), '');
+push('說明不印程式用語（反引號、欄位名）', !/`Mater|Overmeld|ceil\(/.test(HTML.replace(/<script[\s\S]*?<\/script>/g, '')), '');
 
 push('data/materia.json 有進 _meta', (() => {
   const meta = JSON.parse(readFileSync(join(ROOT, 'data/_meta.json'), 'utf8'));

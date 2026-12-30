@@ -96,6 +96,7 @@
     .loading { text-align: center; padding: 3rem 0; color: var(--text-dim); font-size: 0.9rem; }
     .loading.err { color: var(--red); }
     .info-note { max-width: var(--w-content); margin: 0 auto; padding: 0 1.5rem 2rem; font-size: 0.72rem; color: var(--text-muted); line-height: 1.8; }
+    .info-note a { color: var(--gold); }
     .site-footer { border-top: 1px solid var(--border); padding: 24px 16px; text-align: center; }
     .site-footer p { font-size: 12px; color: var(--text-muted); }
     .site-footer a { color: var(--text-dim); }
@@ -109,6 +110,8 @@
       .tr-get a { display: inline-block; padding: 0.55rem 0; }
       .tr-get a.coll-tag { display: inline-flex; padding: 0 0.5rem; min-height: 44px; }
     }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .npc-card { content-visibility: auto; contain-intrinsic-height: auto 500px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
@@ -118,11 +121,11 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F3EA; NPC 商店目錄</h1>
-  <p class="tool-subtitle">我人在這張圖，附近有哪些店、賣什麼、多少錢——97 張地圖、555 個店家 NPC，附座標一鍵複製</p>
+  <p class="tool-subtitle">選一張地圖，看有哪些店、賣什麼、多少錢</p>
   <div class="header-divider"></div>
 </div>
 
-<div class="controls">
+<div class="controls" data-fill style="--fill:154px;--fill-t:70px;--fill-d:63px">
   <select class="sel" id="mapSel"></select>
   <input class="search" id="searchInput" type="search" placeholder="搜尋 NPC、店名或商品…" autocomplete="off">
   <select class="sel" id="collSel" aria-label="依收藏品篩選">
@@ -133,19 +136,15 @@
 </div>
 <p class="own-note" id="ownNote" hidden>⚠ 本站沒有讀到任何收藏進度，「缺」是<b>全部當成還沒有</b>算的。先到各收藏頁把已有的勾起來，這裡才會是你真正還缺的。</p>
 
-<nav class="xl" id="xl" data-xl="map" data-here="shops"></nav>
-<div class="status" id="statusLine"></div>
-<div class="body-wrap" id="bodyWrap"><div class="loading">載入資料中…</div></div>
+<nav class="xl" id="xl" data-xl="map" data-here="shops" data-fill style="--fill:86px;--fill-t:58px;--fill-d:46px"></nav>
+<div class="status" id="statusLine" data-fill style="--fill:45px;--fill-t:26px;--fill-d:26px"></div>
+<div class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
-  店名與 NPC 名皆為台服官方名，座標取自本站的 NPC 資料庫。只收「NPC 有繁中名與座標」的商店——查不到的不列，<b>不代表遊戲裡沒有</b>。<br>
-  有些店在台服客戶端裡<b>沒有店名</b>（多半是對 NPC 說話後從對話選單開的兌換，或一講話就直接開的店），標成灰字「無店名・付 ○○」——那不是店名，是用它收的代價標示，讓同一位 NPC 的幾間店分得開。<br>
-  <b>季節活動期間才出現的 NPC</b> 標「季節活動期間限定」、排在常駐 NPC 後面（依台服官方頭銜「季節商店」與店名判別）；這類 NPC 的店若沒有店名就不列（多半是往年活動的攤位）。活動商品請看<a href="../seasonal-shop/">季節活動商店</a>。<br>
-  坐騎、寵物、樂譜、幻卡等<b>收藏品</b>旁邊標「缺」或「✓ 已有」，照你在本站各收藏頁勾的進度算（點標籤到那本圖鑑的那一格）。
-  篩選「只看賣我還沒收的收藏」時，每間店只列出收藏品那幾筆。<br>
-  每張地圖的資料<b>分開存放，選了才下載</b>（多數不到 10KB），不是整份載入。<br>
-  價目為遊戲內固定價，不含市場板。要比較「NPC 買 vs 市場買」哪個划算，市場查價頁的製作計畫已經會自動取兩者較低者並標出 NPC 來源。<br>
-  <b>刻意不做「NPC 套利掃描」</b>（哪間店的東西拿去市場板轉賣有利可圖）：那會鼓勵洗版式掛單，而且價差幾乎都被交易稅吃掉。
+  只收有繁中名、也有座標的 NPC，<b>沒列到不代表遊戲裡沒有</b>。價錢是遊戲裡的固定價，不含市場板。<br>
+  有些店在遊戲裡<b>沒有店名</b>，標成灰字「無店名・付 ○○」，寫的是那間店收什麼。<br>
+  <b>季節活動期間才出現的 NPC</b> 會標出來、排在後面，沒有店名的活動攤位不列。活動商品看<a href="../seasonal-shop/">季節活動商店</a>。<br>
+  <b>收藏品</b>旁邊的「缺」或「✓ 已有」照你在各收藏頁勾的進度算，點一下會到那本圖鑑的那一格。
 </p>
 
 <footer class="site-footer">

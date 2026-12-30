@@ -43,7 +43,7 @@
       padding: 0.75rem 1rem; display: flex; gap: 0.75rem; align-items: flex-start;
       cursor: pointer; transition: border-color 0.2s, background 0.2s;
       position: relative;
-      content-visibility: auto; contain-intrinsic-size: auto 215px; /* 一次渲染全部，離屏卡片跳過排版（與收藏頁一致） */
+      content-visibility: auto; contain-intrinsic-height: auto 215px; /* 一次渲染全部，離屏卡片跳過排版（與收藏頁一致） */
     }
     .fish-card:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
     .fish-card.owned { border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.04); }
@@ -137,7 +137,7 @@
       gap: 0.5rem; align-items: center;
       background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 0.35rem 0.6rem; font-size: 0.76rem; cursor: pointer;
-      content-visibility: auto; contain-intrinsic-size: auto 34px;
+      content-visibility: auto; contain-intrinsic-height: auto 34px;
     }
     .nb-row:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
     .nb-row.owned { border-color: rgba(74,222,128,0.28); background: rgba(74,222,128,0.04); }
@@ -159,7 +159,7 @@
       .nb-row > .tgt-btn { grid-column: 5; grid-row: 1 / span 3; align-self: center; }
       .nb-spot { grid-column: 2 / 5; grid-row: 2; }
       .nb-bait { grid-column: 2 / 5; grid-row: 3; }
-      .nb-row { contain-intrinsic-size: auto 68px; }
+      .nb-row { contain-intrinsic-height: auto 68px; }
     }
 
     /* 詳情彈窗的「用途」區（收藏品／市場板／料理配方）*/
@@ -356,7 +356,7 @@
   </div>
 
   <!-- 控制面（進度／工具列／篩選／魚卡格線／分頁）由 collection-tracker.js 渲染 -->
-  <div id="ct-root"></div>
+  <div id="ct-root" data-fill style="--fill:283px;--fill-t:775px;--fill-d:431px"></div>
 
 <!-- 地圖檢視：內容由共用元件 map-explorer.js 掛載（左底圖標點、右搜尋＋釣場清單） -->
 <div class="map-view" id="mapView" style="display:none"></div>

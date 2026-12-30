@@ -64,6 +64,8 @@
     .link { font: inherit; color: var(--blue); background: none; border: 0; min-height: 40px; text-decoration: underline; cursor: pointer; }
     @media (max-width: 700px) { .wrap { padding: 0.6rem 1rem 2rem; } .gd { grid-template-columns: 1fr; } #fil select { width: 100%; } .ls li { flex-wrap: wrap; gap: 0 0.6rem; padding: 0.2rem 0; } .ls .op { flex: 1 1 60%; padding-left: 0; } .qt { order: 1; } .pp { order: 2; flex: 1 1 100%; padding: 0 0 0.4rem 3.3rem; } .pp:empty { display: none; } }
     @media (pointer: coarse) { .chip { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .gd > .cd { content-visibility: auto; contain-intrinsic-height: auto 79px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
   <script src="../../assets/js/cross-links.js" defer></script>

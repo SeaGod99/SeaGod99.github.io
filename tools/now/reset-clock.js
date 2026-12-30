@@ -161,8 +161,8 @@ export function mountRoutine(host, opts = {}) {
         '<p class="rc-src">重置時間出自台服官網：<a href="' + SOURCES.d.href + '" target="_blank" rel="noopener">' + SOURCES.d.cite + '</a>' +
           '（「' + SOURCES.d.quote + '」）、<a href="' + SOURCES.w.href + '" target="_blank" rel="noopener">' + SOURCES.w.cite + '</a>' +
           '（「' + SOURCES.w.quote + '」）。仙人微彩、部族每日任務、天書奇談、假面狂歡每週目標的重置時間官網沒寫，' +
-          '是站主在遊戲內確認跟著這兩個時間（' + OWNER_CONFIRMED + '）；理符配額、軍需品調達、仙彩沒有確認，本站不替你判斷——' +
-          '自己加的項目由你選每日或每週。打勾記在這台裝置的瀏覽器，跟著角色走。</p>' +
+          '是站主在遊戲內確認跟著這兩個時間（' + OWNER_CONFIRMED + '）；理符配額、軍需品調達、仙彩沒有確認，' +
+          '要記的話自己加，選每日或每週。打勾存在這個瀏覽器裡，跟著角色走。</p>' +
       '</section>';
     err = '';
     if (focusSel) { const el = host.querySelector(focusSel); if (el) el.focus(); }

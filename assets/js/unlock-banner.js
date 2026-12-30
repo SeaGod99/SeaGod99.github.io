@@ -50,7 +50,9 @@
   function injectStyle() {
     if (document.getElementById('sgt-unlock-style')) return;
     var css = '' +
-      '.sgt-unlock{max-width:var(--w-content,1500px);margin:0 auto;padding:0 1.5rem 0.6rem;}' +
+      '.sgt-unlock{max-width:calc(var(--w-content,1500px) + 3rem);margin:0 auto;padding:0 1.5rem 0.6rem;}' +
+      // 頁面留的格子多半在有左右內距的容器裡，自己再加一次會比下面的卡片窄一截
+      ':is(.container,.container-fluid,.wrap,main) .sgt-unlock{max-width:none;padding-left:0;padding-right:0;}' +
       '.sgt-unlock-box{display:flex;gap:0.6rem;align-items:flex-start;background:var(--bg-card);' +
         'border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--radius-md,8px);' +
         'padding:0.6rem 0.75rem;font-size:0.78rem;line-height:1.7;color:var(--text-muted);}' +
@@ -70,7 +72,7 @@
       '.sgt-unlock-x{flex:none;background:none;border:0;color:var(--text-muted);cursor:pointer;' +
         'font-size:0.95rem;line-height:1;padding:0.15rem 0.2rem;font-family:inherit;}' +
       '.sgt-unlock-x:hover{color:var(--text);}' +
-      '@media (pointer:coarse){.sgt-unlock-x{min-width:44px;min-height:44px;}}';
+      '@media (pointer:coarse){.sgt-unlock-x{min-width:44px;min-height:44px;margin:-0.35rem -0.5rem -0.35rem 0;}}';
     var el = document.createElement('style');
     el.id = 'sgt-unlock-style';
     el.textContent = css;
@@ -113,14 +115,21 @@
     // .app-navbar 是幻化配裝圖鑑（併進來的子專案，用 Bootstrap 自帶導覽列）的對應物；
     // 都找不到才退到 body 最前面。
     var head = document.querySelector('.tool-header, .app-navbar');
-    if (head && head.parentNode) head.parentNode.insertBefore(wrap, head.nextSibling);
+    // 頁面在標題下面留了一格 .sgt-unlock-slot（tokens.css 給它高度），填進去就不會把內容往下推
+    var slot = document.querySelector('.sgt-unlock-slot');
+    if (slot) { document.documentElement.removeAttribute('data-nobanner'); slot.appendChild(wrap); }   // 按過 ✕ 之後又多一個系統時，要再露出來
+    else if (head && head.parentNode) head.parentNode.insertBefore(wrap, head.nextSibling);
     else document.body.insertBefore(wrap, document.body.firstChild);
 
     wrap.querySelector('.sgt-unlock-x').addEventListener('click', function () {
       list.forEach(function (s) { dismiss(s.key); });
+      dismiss('path:' + here());   // 下次開這頁，theme.js 就不替它留位置
+      noSlot();
       wrap.remove();
     });
   }
+
+  function noSlot() { document.documentElement.setAttribute('data-nobanner', ''); }
 
   function boot() {
     var path = here();
@@ -133,8 +142,9 @@
           return s.tool === path && s.quests && s.quests.length && done.indexOf(s.key) < 0;
         });
         if (list.length) mount(list);
+        else { noSlot(); if (j.data) dismiss('path:' + path); }   // 每一條都按過 ✕ 了（或這頁沒有對應的系統）
       })
-      .catch(function () { /* 載不到就不提示——錯的提示比沒有提示糟 */ });
+      .catch(noSlot);   // 載不到就不提示——錯的提示比沒有提示糟
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

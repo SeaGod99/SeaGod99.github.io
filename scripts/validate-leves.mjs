@@ -73,7 +73,7 @@ const CR = JSON.parse(readFileSync(join(ROOT, 'data/craft-recipes.json'), 'utf8'
      所以不能單看有沒有 HQ 兩個字。 */
   const claims = HTML.match(/HQ[^<。\n]{0,20}(×\s*2|兩倍|2 倍|加倍)/g) || [];
   push('頁面沒有宣稱 HQ 的加成倍率', claims.length === 0, claims.join('、') || '乾淨');
-  push('  並講明為什麼沒有', /不在遊戲資料裡/.test(HTML) && /ExpFactor/.test(HTML), '');
+  push('  並講明為什麼沒有', /HQ 交付多給多少查不到/.test(HTML) && /ExpFactor/.test(HTML), '');
   push('  資料檔的 note 也寫了', /HQ[^"]*不在遊戲資料裡|不提供/.test(DB.note || ''), (DB.note || '').slice(0, 40));
 }
 

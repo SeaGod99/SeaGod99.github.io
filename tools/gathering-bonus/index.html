@@ -60,6 +60,8 @@
       .ni { grid-column: 1 / -1; }
     }
     @media (pointer: coarse) { .chip { min-height: 44px; } .n a { display: inline-block; padding: 0.35rem 0; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    #out > .g { content-visibility: auto; contain-intrinsic-height: auto 390px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
@@ -76,11 +78,11 @@
     <label>GP <input class="in" id="in-gp" data-s="gp" type="number" inputmode="numeric" min="1" max="99999"></label>
   </div>
   <div id="bring" hidden></div>
-  <div class="chips" id="tiers" role="group" aria-label="採集點等級"></div>
-  <div class="row"><div class="chips" id="jobs" role="group" aria-label="職業"></div><div class="chips" id="kinds" role="group" aria-label="常駐或限時"></div></div>
+  <div class="chips" id="tiers" role="group" aria-label="採集點等級" data-fill style="--fill:89px;--fill-t:44px;--fill-d:40px"></div>
+  <div class="row"><div class="chips" id="jobs" role="group" aria-label="職業" data-fill style="--fill:40px"></div><div class="chips" id="kinds" role="group" aria-label="常駐或限時" data-fill style="--fill:40px"></div></div>
   <input class="in" id="q" type="search" placeholder="搜尋物品或地圖（不分等級）" aria-label="搜尋物品或地圖">
-  <div id="sum" aria-live="polite"></div>
-  <div id="out"><p class="empty">載入中…</p></div>
+  <div id="sum" aria-live="polite" data-fill style="--fill:374px;--fill-t:118px;--fill-d:118px"></div>
+  <div id="out" data-fill><p class="empty">載入中…</p></div>
   <p class="note">一個採集點裡有好幾處可以採，每處最多帶其中兩項，所以三項不會同時出現。數值要填採集時的總數，吃了料理就用吃完的。額外獎勵是「額外採集獎勵發生率」，在門檻與上限之間會慢慢增加；上限是從遊戲資料推的，沒有官方說明。<br>
     刺魚、釣魚，還有沒有地圖座標的特殊區域不在這裡。碎晶、水晶、晶簇沒有列。</p>
 </div>

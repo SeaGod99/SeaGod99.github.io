@@ -44,6 +44,8 @@
     @media (max-width: 600px) { .wrap { padding: 0.6rem 1rem 2rem; } #goods li { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 0.3rem 0.7rem; } #goods li .chip { grid-column: 2 / 4; justify-self: start; } #jp { display: inline-flex !important; } #plan { scroll-margin-top: 60px; } }
     #jp { display: none; align-items: center; min-height: 44px; font-size: 0.86rem; } .note { grid-column: 1 / -1; margin-top: 0; }
     @media (pointer: coarse) { .chip, .in, .sq, tbody label { min-height: 44px; } .sq { width: 44px; } .nm > a, .pl a, .sub a { display: inline-flex; align-items: center; min-height: 32px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    #goods li { content-visibility: auto; contain-intrinsic-height: auto 146px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
@@ -62,7 +64,7 @@
       <div class="fl"><label>職業<select class="in" id="job"></select></label><label>名稱<input class="in" id="q" type="search" autocomplete="off" placeholder="例：王國傳奇"></label></div>
       <nav class="xl" id="jobLinks" data-xl="job" data-id="" data-here="tome"></nav>
       <a id="jp" href="#plan">看我的計畫 ↓</a>
-      <div id="goods"></div>
+      <div id="goods" data-fill></div>
     </div>
     <aside id="plan" aria-label="我的計畫" tabindex="-1"></aside>
     <p class="note">每週上限在週二 16:00 重置。週數是照順序一件一件換、每週都拿滿算的，最快就是這樣。<br>

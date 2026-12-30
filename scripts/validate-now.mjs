@@ -352,7 +352,7 @@ push('空狀態會教人去哪標記', /還沒有標記任何限時目標/.test(
   }
 
   push('頁面：重置區獨立掛在 #resetBox（不跟著每秒整塊重畫的 #body）、每秒呼叫 tick、不等資料載入',
-    /<div id="resetBox"><\/div>/.test(HTML) && /mountRoutine\(document\.getElementById\('resetBox'\)\)/.test(HTML) &&
+    /<div id="resetBox"[^>]*><\/div>/.test(HTML) && /mountRoutine\(document\.getElementById\('resetBox'\)\)/.test(HTML) &&
     /setInterval\(routine\.tick, 1000\)/.test(HTML) && HTML.indexOf("mountRoutine(document") < HTML.indexOf('loadTargets().then('), '');
 }
 

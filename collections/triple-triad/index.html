@@ -346,6 +346,8 @@
       .tt-slots { gap: 5px; }
       .tt-slot-no { font-size: 9px; line-height: 13px; }
     }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .tt-npc { content-visibility: auto; contain-intrinsic-height: auto 112px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/official-terms.js"></script>
@@ -363,10 +365,11 @@
     <p class="tool-subtitle">一頁 30 張的幻卡手帳（灰階＝還沒取得），點卡片看詳情、點右上 ✓ 標記已取得，進度自動儲存於瀏覽器</p>
     <div class="header-divider"></div>
   </div>
+  <div class="sgt-unlock-slot"></div>
 
   <!-- 控制面（進度／工具列／篩選／分頁狀態）由 collection-tracker.js 渲染。
        這頁只有手帳一種呈現，所以引擎的卡片格線與分頁列都用 CSS 收起（見 style 內註解）。 -->
-  <div id="ct-root"></div>
+  <div id="ct-root" data-fill style="--fill:283px;--fill-t:644px;--fill-d:486px"></div>
 
   <!-- 檢視切換：手帳（預設）／缺卡跑圖 -->
   <div class="tt-view-switch" role="group" aria-label="檢視切換">
@@ -377,9 +380,9 @@
   <!-- 缺卡跑圖：只列打贏會給「我還缺的卡」的 NPC，依地圖分組（由 TTRoute 渲染） -->
   <div class="tt-route" id="ttRoute"></div>
   <!-- 手帳檢視：左頁籤＋30 格卡面，右詳情（內容由本頁下方的 TTAlbum 渲染） -->
-  <div class="tt-album" id="ttAlbum">
+  <div class="tt-album" id="ttAlbum" data-fill>
     <div class="tt-book">
-      <div class="tt-tabs" id="ttTabs"></div>
+      <div class="tt-tabs" id="ttTabs" data-fill style="--fill:176px;--fill-t:113px;--fill-d:65px"></div>
       <div class="tt-slots" id="ttSlots" tabindex="0" role="listbox" aria-label="幻卡手帳卡片格"></div>
       <div class="tt-foot">
         <button type="button" class="tt-foot-btn" id="ttFilterJump" title="跳到上方篩選區">⛛ 篩選</button>
@@ -749,6 +752,7 @@ var TTAlbum = (function () {
     });
     $('ttFilterJump').addEventListener('click', function () {
       var f = document.getElementById('ct-filters');
+      if (tracker) tracker.openFilters();
       if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   }

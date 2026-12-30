@@ -112,6 +112,8 @@
     .drops > summary .coll.done { color: var(--green); }
     .drop-grp a.own { color: var(--text-muted); text-decoration: none; }
     .drop-grp a.own::before { content: '✓ '; color: var(--green); }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .duty { content-visibility: auto; contain-intrinsic-height: auto 300px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/official-terms.js"></script>
@@ -121,10 +123,10 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x2694;&#xFE0F; 副本圖鑑</h1>
-  <p class="tool-subtitle">509 個副本、討伐戰與大型任務，依資料片分組——等級需求、同步等級、人數與時限一次看完</p>
+  <p class="tool-subtitle">副本、討伐戰與大型任務的等級、人數、時限和掉落</p>
 </div>
 
-<div class="controls">
+<div class="controls" data-fill style="--fill:197px;--fill-t:125px;--fill-d:63px">
   <input class="search" id="q" type="search" placeholder="搜尋副本名稱…" autocomplete="off" aria-label="搜尋副本名稱">
   <select class="sel" id="typeSel" aria-label="依類型篩選"><option value="">全部類型</option></select>
   <select class="sel" id="expSel" aria-label="依資料片篩選"><option value="">全部資料片</option></select>
@@ -145,18 +147,14 @@
   </select>
 </div>
 
-<div class="status" id="status">載入中…</div>
+<div class="status" id="status" data-fill style="--fill:28px">載入中…</div>
 <p class="note">
-  類型名稱取自遊戲內官方分類（<b>迷宮挑戰</b>／<b>討伐殲滅戰</b>／<b>大型任務</b>／<b>絕殲滅戰</b>…）；
-  「極」「零式」是台服副本名本身就帶的字，不是本站另外分的難度。
-  <b>時限</b>與<b>同步等級</b>來自遊戲資料；<b>解鎖任務</b>迷宮和討伐戰幾乎都查得到，
-  大型任務、零式、極大多查不到就不顯示——<b>沒寫不代表不用解鎖</b>。
-  掉落清單裡的坐騎、寵物、樂譜、幻卡等<b>收藏品標 ✓ 的是你在本站收藏頁勾過的</b>，「還缺」照那份進度算。
-  要和朋友一起刷，用<a href="../group-farm/">揪團刷收藏</a>找大家都缺的副本。
+  <b>解鎖任務</b>迷宮和討伐戰幾乎都查得到，大型任務、零式、極大多查不到，<b>沒寫不代表不用解鎖</b>。<br>
+  掉落清單裡的<b>收藏品標 ✓ 的是你在本站收藏頁勾過的</b>，「還缺」照那份進度算。要和朋友一起刷，用<a href="../group-farm/">揪團刷收藏</a>找大家都缺的副本。
 </p>
 <p class="note" id="ownNote" hidden>⚠ 本站沒有讀到任何收藏進度，「還缺」是<b>全部當成還沒有</b>算的。先到各收藏頁把已有的勾起來，這裡才會是你真正還缺的。</p>
 
-<div class="body-wrap" id="wrap"></div>
+<div class="body-wrap" id="wrap" data-fill></div>
 
 <script>
 function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）

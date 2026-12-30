@@ -91,6 +91,8 @@
       .f select, .f .num, .f .q { width: 100%; }
     }
     @media (pointer: coarse) { .chip, .f select, .f input, .acts a, .link-btn { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    #list > .it { content-visibility: auto; contain-intrinsic-height: auto 195px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/universalis.js"></script>
@@ -105,11 +107,11 @@
 <div class="wrap">
   <div class="panel">
     <div class="row">
-      <span class="row" id="kindRow" role="group" aria-label="種類"></span>
+      <span class="row" id="kindRow" role="group" aria-label="種類" data-fill style="--fill:36px"></span>
       <span class="gap"></span>
-      <span class="row" id="useRow" role="group" aria-label="用途"></span>
+      <span class="row" id="useRow" role="group" aria-label="用途" data-fill style="--fill:80px;--fill-t:44px;--fill-d:36px"></span>
     </div>
-    <div class="row" id="statRow" role="group" aria-label="要加的屬性，照點選順序排序"></div>
+    <div class="row" id="statRow" role="group" aria-label="要加的屬性，照點選順序排序" data-fill style="--fill:80px;--fill-t:44px;--fill-d:36px"></div>
     <div class="fields" id="valRow" hidden></div>
     <div class="fields">
       <div class="f" id="hqBox"><label for="hqSel">品質</label>
@@ -126,7 +128,7 @@
     <div class="status" id="status"></div>
   </div>
 
-  <ul class="list" id="list"></ul>
+  <ul class="list" id="list" data-fill></ul>
   <button class="chip more" id="moreBtn" type="button" hidden></button>
 
   <p class="note" id="note"></p>

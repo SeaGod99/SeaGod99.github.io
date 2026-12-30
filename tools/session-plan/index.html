@@ -84,6 +84,8 @@
       .gap { padding-left: 4.1rem; }
     }
     @media (pointer: coarse) { .btn, .in, .ck, .oc { min-height: 44px; } .x { min-width: 44px; min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .rl > li { content-visibility: auto; contain-intrinsic-height: auto 220px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>

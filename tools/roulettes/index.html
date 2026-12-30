@@ -67,6 +67,8 @@
       .lv { grid-column: 1 / -1; }
     }
     @media (pointer: coarse) { .chip, .qu a, .go { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .dus > .du { content-visibility: auto; contain-intrinsic-height: auto 110px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
@@ -80,10 +82,10 @@
   <div class="top">
     <label id="jobBox" hidden>職業 <select id="jobIn"></select></label>
     <label>你的等級 <input id="lvIn" type="number" inputmode="numeric" min="1" max="100"></label>
-    <span id="msq"></span>
+    <span id="msq" data-fill style="--fill:43px;--fill-t:22px;--fill-d:22px"></span>
   </div>
-  <div class="cards" id="cards" role="group" aria-label="隨機任務的種類"><p class="empty">載入中…</p></div>
-  <div id="out"></div>
+  <div class="cards" id="cards" role="group" aria-label="隨機任務的種類" data-fill style="--fill:780px;--fill-t:685px;--fill-d:407px"><p class="empty">載入中…</p></div>
+  <div id="out" data-fill></div>
   <p class="note">神典石是每天第一次的獎勵，每日 23:00 重置；天道、數理只有滿級的職業拿得到。金幣、經驗、軍票依等級變動，這裡不列。<br>
     找不到解鎖任務的多半是「極」級討伐戰和行會令，遊戲資料沒有寫它們由哪個任務開放。</p>
 </div>

@@ -1147,7 +1147,7 @@
 
   async function showDetail(id) {
     var it = itemById.get(id);
-    if (!it) return;
+    if (!it) { closeDetail(); return; }   // 連結的物品台服沒有：回到搜尋畫面，不要停在「載入中」
     currentDetailId = id; listAll = false; detailDraw = null;
     remember(id);
     var box = $('#itemDetail');
@@ -3420,13 +3420,13 @@
       '取樣 <b>' + pfMeta.scanned + '</b> 項，<b>' + pfMeta.priced + '</b> 項有售價　·　' +
       '售價看 <b>' + esc(pfMeta.sellWhere) + '</b>（扣 ' + pctTxt(taxSell) + ' 賣方稅）　·　' +
       '材料看 <b>' + esc(pfMeta.buyWhere) + '</b>（加 ' + pctTxt(taxBuy) + ' 買方稅）</div>' +
-      '<div class="shop-scroll"><table class="listings pf-table"><thead><tr>' + head + '</tr></thead><tbody>' +
+      '<div class="shop-scroll"><table class="listings pf-table rows-m"><thead><tr>' + head + '</tr></thead><tbody>' +
       rows.map(function (r) {
         var netCls = r.net > 0 ? 'good' : r.net < 0 ? 'bad' : '';
         var arrow = r.net > 0 ? '▲' : r.net < 0 ? '▼' : '＝';
         var it = itemById.get(r.id);
         return '<tr>' +
-          '<td><div class="pf-name">' +
+          '<td class="rm-n"><div class="pf-name">' +
             '<img class="pf-ic" src="' + iconUrl(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
             '<div class="pf-nm"><span class="plan-node" data-node="' + r.id + '" role="button" tabindex="0" title="查看行情與配方">' + esc(r.name) + '</span>' + copyBtn(r.name) +
             (r.yield > 1 ? ' <span class="plan-of">×' + r.yield + '/輪</span>' : '') +
@@ -3444,13 +3444,13 @@
               (r.basis === 'avg' ? '<span class="flag info" title="你的伺服器目前沒人在賣，售價改用該服近期成交均價估算——沒有競爭者，價格可以自己開">ⓘ 無競爭者</span>' : '') +
               '</span>' : '') +
             '</div></div></td>' +
-          '<td class="num">' + esc(r.job) + ' ' + r.level + (r.stars ? Array(r.stars + 1).join('★') : '') + '</td>' +
-          '<td class="num">' + fmt(r.sell) + '</td>' +
-          '<td class="num">' + fmt(r.cost) + '</td>' +
-          '<td class="num ' + netCls + '">' + arrow + ' ' + (r.net < 0 ? '−' : '') + fmt(Math.abs(r.net)) + '</td>' +
-          '<td class="num ' + netCls + '">' + (r.rate == null ? '—' : (r.rate < 0 ? '−' : '＋') + Math.abs(Math.round(r.rate * 100)) + '%') + '</td>' +
-          '<td class="num">' + (r.vel > 0 ? (Math.round(r.vel * 10) / 10) : '<span class="flag warn">△ 0</span>') + '</td>' +
-          '<td class="num ' + (r.perDay > 0 ? 'good' : '') + '">' + (r.perDay > 0 ? fmt(r.perDay) : '—') + '</td>' +
+          '<td class="num" data-l="製作">' + esc(r.job) + ' ' + r.level + (r.stars ? Array(r.stars + 1).join('★') : '') + '</td>' +
+          '<td class="num" data-l="售價">' + fmt(r.sell) + '</td>' +
+          '<td class="num" data-l="材料">' + fmt(r.cost) + '</td>' +
+          '<td class="num ' + netCls + '" data-l="淨利">' + arrow + ' ' + (r.net < 0 ? '−' : '') + fmt(Math.abs(r.net)) + '</td>' +
+          '<td class="num ' + netCls + '" data-l="利潤率">' + (r.rate == null ? '—' : (r.rate < 0 ? '−' : '＋') + Math.abs(Math.round(r.rate * 100)) + '%') + '</td>' +
+          '<td class="num" data-l="日銷量">' + (r.vel > 0 ? (Math.round(r.vel * 10) / 10) : '<span class="flag warn">△ 0</span>') + '</td>' +
+          '<td class="num rm-m ' + (r.perDay > 0 ? 'good' : '') + '" data-l="日均可賺">' + (r.perDay > 0 ? fmt(r.perDay) : '—') + '</td>' +
           '</tr>';
       }).join('') + '</tbody></table></div>';
   }

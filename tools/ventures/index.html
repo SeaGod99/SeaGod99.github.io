@@ -84,11 +84,11 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F9F3; 雇員探險收益排行</h1>
-  <p class="tool-subtitle">填入雇員的職業、等級與識別力（戰鬥職填裝等），排出每趟探險帶回來值多少 gil，並標出再加幾點就跳下一個數量檔</p>
+  <p class="tool-subtitle">填雇員的職業、等級與識別力（戰鬥職填裝等），看哪一趟帶回來最值錢</p>
   <div class="header-divider"></div>
 </div>
 
-<div class="controls">
+<div class="controls" data-fill style="--fill:200px;--fill-t:125px;--fill-d:63px">
   <div class="fieldset"><label for="catSel">職業</label><select class="sel" id="catSel"></select></div>
   <div class="fieldset"><label for="lvInput">等級</label><input class="num" id="lvInput" type="number" min="1" max="100" step="1" value="100"></div>
   <div class="fieldset"><label for="statInput" id="statLabel">識別力</label><input class="num" id="statInput" type="number" min="0" step="1" value="0"></div>
@@ -101,9 +101,9 @@
 <div class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
-  每趟收益 ＝ 參考價 × 帶回數量 × 0.95（扣 5% 賣方交易稅）。查價範圍預設是市場頁設定的「我的伺服器」——東西只能賣在自己的伺服器。帶回數量取決於雇員的<b>識別力</b>（採集職）或<b>裝備等級</b>（戰鬥職）：各探險有最多 5 個數量檔，填入數值後本頁自動判定落在哪一檔，並在「下一檔」欄標出還差幾點。參考價優先採「近期成交均價」，無成交紀錄時退回「最低在架價」；大量拋售同一物品會壓低行情。<br>
-  清單只列出<b>雇員等級 ≧ 探險等級</b>且採集力／裝等達到門檻的探險（未達門檻者本來就派不了）。日銷量不足 1 件／日的品項會沉到清單底部——那些久掛難出，排行數字參考價值低。<br>
-  資料來源：遊戲本體的雇員探險表（經 <code>obtainable-methods</code>）＋ Teamcraft 台服探險名。只收「一趟帶回單一物品」的目標型探險共 969 個；舊式探索委託與「自由尋寶委託」一趟帶回的物品不固定，排不出每趟收益故不列。市價由 <a href="https://universalis.app" target="_blank" rel="noopener" style="color:var(--text-dim)">Universalis</a> 提供，10 分鐘快取。
+  <b>每趟收益</b>＝參考價 × 帶回數量 × 0.95（扣 5% 交易稅）。參考價先看近期成交均價，沒有成交就用目前最低價；查價範圍先用你在市場頁設定的伺服器。<br>
+  帶回數量看雇員的<b>識別力</b>（採集職）或<b>裝備等級</b>（戰鬥職），最多分 5 檔，「下一檔」寫還差幾點。派不了的探險不列，一天賣不到 1 件的排在最下面。<br>
+  只收一趟帶回固定一種東西的探險，共 969 個；「自由尋寶委託」和舊式探索委託帶回的東西不固定，算不出來。市價來自 <a href="https://universalis.app" target="_blank" rel="noopener" style="color:var(--text-dim)">Universalis</a>，每 10 分鐘更新。
 </p>
 
 <footer class="site-footer">
@@ -206,7 +206,7 @@
     });
 
     var kind = list.length ? statKindOf(list[0]) : 'perception';
-    var html = '<table><thead><tr>' +
+    var html = '<table class="rows-m"><thead><tr>' +
       '<th class="rank-num">#</th><th>探險</th><th>Lv</th><th>帶回</th>' +
       '<th>下一檔</th><th>參考價</th><th title="參考價 × 帶回數量，已扣 5% 賣方交易稅">每趟收益</th><th>經驗</th><th>日銷量</th>' +
       '</tr></thead><tbody>';
@@ -228,17 +228,17 @@
         ? '再 +' + (t.next.need - statVal) + ' → ' + t.next.qty + ' 個'
         : '<span class="dimtxt">已滿檔</span>';
       html += '<tr class="' + cls.join(' ') + '">' +
-        '<td class="rank-num">' + (i + 1) + '</td>' +
+        '<td class="rank-num rm-r">' + (i + 1) + '</td>' +
         (v.name === v.itemName
-          ? '<td><a class="iname" href="../market/?item=' + v.itemId + '">' + v.name + '</a></td>'
-          : '<td><span class="iname">' + v.name + '</span> <a class="isub" href="../market/?item=' + v.itemId + '">' + v.itemName + '</a></td>') +
-        '<td class="dimtxt">' + (v.level || '—') + '</td>' +
-        '<td class="qty">' + t.cur.qty + '</td>' +
-        '<td class="next">' + nextTxt + '</td>' +
-        '<td>' + (p ? fmt(p.ref) : '<span class="dimtxt">查無</span>') + '</td>' +
-        '<td class="per">' + (p ? fmt(r.total) : '—') + '</td>' +
-        '<td class="dimtxt">' + (v.exp ? v.exp.toLocaleString() : '—') + '</td>' +
-        '<td class="vel">' + (p ? (Math.round(p.vel * 10) / 10) : '—') + '</td>' +
+          ? '<td class="rm-n"><a class="iname" href="../market/?item=' + v.itemId + '">' + v.name + '</a></td>'
+          : '<td class="rm-n"><span class="iname">' + v.name + '</span> <a class="isub" href="../market/?item=' + v.itemId + '">' + v.itemName + '</a></td>') +
+        '<td class="dimtxt" data-l="Lv">' + (v.level || '—') + '</td>' +
+        '<td class="qty" data-l="帶回">' + t.cur.qty + '</td>' +
+        '<td class="next" data-l="下一檔">' + nextTxt + '</td>' +
+        '<td data-l="參考價">' + (p ? fmt(p.ref) : '<span class="dimtxt">查無</span>') + '</td>' +
+        '<td class="per rm-m" data-l="每趟收益">' + (p ? fmt(r.total) : '—') + '</td>' +
+        '<td class="dimtxt" data-l="經驗">' + (v.exp ? v.exp.toLocaleString() : '—') + '</td>' +
+        '<td class="vel" data-l="日銷量">' + (p ? (Math.round(p.vel * 10) / 10) : '—') + '</td>' +
         '</tr>';
     });
     html += '</tbody></table>';

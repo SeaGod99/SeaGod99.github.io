@@ -28,7 +28,7 @@
       cursor: default;                       /* 卡片本身不是可點的按鈕，要點的是產物標籤 */
       display: block;
       transition: var(--transition);
-      content-visibility: auto; contain-intrinsic-size: auto 140px;
+      content-visibility: auto; contain-intrinsic-height: auto 140px;
     }
     .node-card:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
     /* 引擎在「該採集點產物全採」時掛 .owned */
@@ -94,6 +94,7 @@
     <p class="tool-subtitle">採掘師／園藝師採集節點一覽，勾選追蹤已採物品進度</p>
     <div class="header-divider"></div>
   </div>
+  <div class="sgt-unlock-slot" style="--fill:179px;--fill-t:94px;--fill-d:94px"></div>
 
   <!-- 檢視切換要放在 #ct-root 之前：ct-root 連 40 張卡片格線＋分頁都渲染在裡面，
        擺後面的話「🗺️ 地圖」會被壓在整頁卡片底下、要捲到底才看得到（與釣魚頁一致） -->
@@ -105,10 +106,10 @@
   </div>
 
   <!-- 控制面（進度／工具列／篩選／採集點列表／分頁）由 collection-tracker.js 渲染 -->
-  <div id="ct-root"></div>
+  <div id="ct-root" data-fill style="--fill:283px;--fill-t:627px;--fill-d:462px"></div>
 
   <!-- 地圖檢視：內容由共用元件 map-explorer.js 掛載（左底圖標點、右搜尋＋採集點清單） -->
-  <div class="map-view" id="mapView" style="display:none"></div>
+  <div class="map-view" id="mapView" style="display:none" data-fill></div>
 
 </div>
 

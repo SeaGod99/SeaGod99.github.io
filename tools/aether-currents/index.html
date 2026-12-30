@@ -159,7 +159,13 @@
     .current-sublabel { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
     .current-type { font-size: 10px; padding: 2px 7px; border-radius: 99px; flex-shrink: 0; }
 
-    @media (max-width: 600px) { .zone-mini-bar { width: 50px; } }
+    @media (max-width: 600px) {
+      /* 地區名自己一列，不然會被擠成一列兩三個字 */
+      .zone-header { flex-wrap: wrap; row-gap: 6px; }
+      .zone-name { flex: 1 1 calc(100% - 40px); }
+      .zone-meta { flex: 1 1 100%; padding-left: 23px; }
+      .zone-mini-bar { flex: 1; width: auto; }
+    }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/official-terms.js"></script>
@@ -178,7 +184,7 @@
   </div>
 
   <!-- 控制面（進度／工具列／篩選／地區列表）由 collection-tracker.js 渲染 -->
-  <div id="ct-root"></div>
+  <div id="ct-root" data-fill></div>
 
 </div>
 

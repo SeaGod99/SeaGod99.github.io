@@ -58,6 +58,8 @@
       .chip { padding: 0 0.7rem; }
     }
     @media (pointer: coarse) { .chip, .lk, summary, .qu > a, .nm a { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .dus > .du { content-visibility: auto; contain-intrinsic-height: auto 166px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
@@ -83,8 +85,8 @@
       <label>你的等級 <input id="lvIn" type="number" inputmode="numeric" min="1" max="100"></label>
     </div>
   </div>
-  <p id="sum" role="status"></p>
-  <div id="out"><p class="empty">載入中…</p></div>
+  <p id="sum" role="status" data-fill style="--fill:90px;--fill-t:60px;--fill-d:30px"></p>
+  <div id="out" data-fill><p class="empty">載入中…</p></div>
   <dl class="note">
     <dt>劇情輔助器</dt><dd>副本開了就能用，主選單的「劇情輔助器」或副本入口都可以進。新生艾奧傑亞的隊友是固定的。</dd>
     <dt>親信戰友</dt><dd>漆黑反叛者以後的迷宮才有，隊友要從自己的親信戰友裡選。</dd>

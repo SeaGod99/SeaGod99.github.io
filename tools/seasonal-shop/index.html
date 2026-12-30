@@ -62,6 +62,8 @@
     .site-footer p { font-size: 12px; color: var(--text-muted); }
     .site-footer a { color: var(--text-dim); }
     @media (pointer: coarse) { .tabs button, select.sel, input.search { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .grid > .cell { content-visibility: auto; contain-intrinsic-height: auto 64px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
@@ -73,7 +75,7 @@
   <div class="header-divider"></div>
 </div>
 
-<div class="controls">
+<div class="controls" data-fill style="--fill:155px;--fill-t:72px;--fill-d:63px">
   <div class="tabs">
     <button id="tabSalvager" class="active">&#x1F45A; 報酬管理人</button>
     <button id="tabCurrency">&#x1F39F;&#xFE0F; 活動貨幣</button>
@@ -83,12 +85,12 @@
 </div>
 
 <div class="status" id="statusLine"></div>
-<div class="body-wrap" id="bodyWrap"><div class="loading">載入資料中…</div></div>
+<div class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
-  <b>報酬管理人</b>（各主城的 Calamity Salvager）提供「再次購買季節活動報酬」，過往季節活動的裝備多數可用<b>金幣</b>買回，價格通常只要 39–59 gil。這裡列的是遊戲資料裡 9 間該類商店的完整品項。<br>
-  <b>活動貨幣</b>分頁列的是「這張票券能換什麼」。多數活動貨幣只在活動期間取得，活動結束後手上的餘額仍可兌換；本頁不判斷哪個活動正在舉辦。<br>
-  活動名稱取自台服官方店名（如「再次購買季節活動報酬（紅蓮祭1）」括號內的字串），非自行翻譯。無台服物品名者不列（5 件）。本站資料未收錄的商店與品項不會出現在這裡——查不到不代表遊戲裡沒有。
+  <b>報酬管理人</b>在各主城，可以用<b>金幣</b>買回過往季節活動的裝備，多數只要 39–59 gil。<br>
+  <b>活動貨幣</b>分頁列這張票券能換什麼。多數票券只在活動期間拿得到，活動結束後剩下的還是可以換。這頁不判斷現在有沒有活動。<br>
+  沒列到的店和東西，不代表遊戲裡沒有。
 </p>
 
 <footer class="site-footer">

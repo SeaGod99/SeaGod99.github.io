@@ -10,6 +10,8 @@
 <script src="../../assets/js/theme.js"></script>
 <script src="../../assets/js/unlock-banner.js"></script>
 <script src="curated_outfits.js"></script>
+<!-- 最新 60 套社群配裝，開頁就能畫出第一頁；全部的 7,000 多套在背景載（build_site.py 產生） -->
+<script src="mirapri_head.js"></script>
 <script src="dye_colors.js"></script>
 <!-- 分享圖卡（掛 window.ShareCard）。彈窗開啟時才用得到，但它很小（約 8KB）
      而且 `syncShareBtn()` 在開彈窗的同步流程裡，所以不做延遲載入。 -->
@@ -421,6 +423,8 @@ a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:va
 ::-webkit-scrollbar{ width:8px; height:8px; }
 ::-webkit-scrollbar-track{ background:var(--bg); }
 ::-webkit-scrollbar-thumb{ background:var(--border); border-radius:4px; }
+/* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+#outfit-grid > .col { content-visibility: auto; contain-intrinsic-height: auto 399px; }
 </style>
 </head>
 <body>
@@ -450,6 +454,7 @@ a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:va
     </div>
   </div>
 </nav>
+<div class="sgt-unlock-slot" style="--fill:196px;--fill-t:103px;--fill-d:103px"></div>
 
 <!-- ── 統一篩選列 ── -->
 <div class="filter-bar px-3 px-md-4 py-3" id="filter-bar">
@@ -461,6 +466,9 @@ a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:va
       <span>⚙ 篩選條件</span>
       <span class="filter-active-count d-none" id="filter-active-count"></span>
     </summary>
+    <!-- 窄螢幕預設收起（桌機的 summary 由 CSS 隱藏，維持全開）。要在這裡做：等整頁載完才收，畫面會先攤開再縮回去。
+         斷點要與 CSS 的 767.98px 一致，否則會出現「收起來了但沒有把手可以打開」。 -->
+    <script>if (window.matchMedia && matchMedia("(max-width: 767.98px)").matches) document.getElementById("filter-more").open = false;</script>
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="row-gender">
     <span class="filter-group-label">性別</span>
     <button class="btn btn-sm btn-outline-secondary filter-btn filter-reset active" data-mf="gender" data-val="">全部</button>
@@ -983,7 +991,12 @@ const JOB_CODES = {
 };
 // 單件 job 欄位（繁中群組／單一職業／工匠，或 mirapri 的英文代碼）→ 職業代碼集合。
 // 無法判定（空／未知）回傳 null＝不設限，避免資料缺漏造成誤判。
-function jobCodes(raw){
+const _jobCodes = new Map();
+function jobCodes(raw) {                                // 同樣的字串算過就記起來（回傳的 Set 不可以改）
+  if (!_jobCodes.has(raw)) _jobCodes.set(raw, parseJobCodes(raw));
+  return _jobCodes.get(raw);
+}
+function parseJobCodes(raw){
   const s = (raw||"").replace(/[Ll][Vv]\.?\s*[\d?]+/g,"").trim();
   if(!s || s==="(none)") return null;
   const out = new Set();
@@ -1018,15 +1031,24 @@ function piecesOf(e) {
   return arr.filter(p => p && typeof p !== "string");
 }
 
+// 職業字串 → 標籤。3 萬多件裝備只有幾十種職業字串，算過的記起來（2026-12-30：手機上省 0.5 秒）
+const _jobTags = new Map();
+function jobTagsOf(job) {
+  let t = _jobTags.get(job);
+  if (!t) {
+    t = Object.entries(JOB_TAG_MAP).filter(([, jobs]) => jobs.some(j => job.includes(j))).map(([tag]) => tag);
+    _jobTags.set(job, t);
+  }
+  return t;
+}
+
 // 為每套計算：tags（職業＋取得方式）、tw（繁中版全件可得）、maxPatch（排序用）
 function annotate(e) {
   const ps = piecesOf(e);
   if (!e.tags || !e.tags.length) {
     const tags = new Set();
     ps.forEach(p => {
-      const job = p.job || "";
-      for (const [tag, jobs] of Object.entries(JOB_TAG_MAP))
-        if (jobs.some(j => job.includes(j))) tags.add(tag);
+      for (const tag of jobTagsOf(p.job || "")) tags.add(tag);
       if (ST_TAG_SET.has(p.st)) tags.add(p.st);
     });
     if (isAllJob(ps)) tags.add("alljob");
@@ -1147,7 +1169,8 @@ function loadMirapri(next) {
       //（YYYY-MM-DD hh:mm:ss，定長可直接字串比大小），不會因為重新篩選而變動。
       const mira = raw.map(annotate);
       mira.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
-      ALL_OUTFITS = ALL_OUTFITS.concat(mira);
+      // 開頁先放的那 60 套（mirapri_head.js）換成完整的
+      ALL_OUTFITS = ALL_OUTFITS.filter(e => e.type !== "mirapri").concat(mira);
     }
     populateSrcDetail();
     applyFilters();
@@ -1791,7 +1814,9 @@ function renderGrid() {
     return;
   }
 
-  grid.innerHTML = pageItems.map((e, i) => buildCard(e, start + i)).join("");
+  // 內容沒變就不動：背景資料一份份載完都會走到這裡，重建會讓圖片重新載入、畫面閃一下
+  const html = pageItems.map((e, i) => buildCard(e, start + i)).join("");
+  if (grid._html !== html || !grid.querySelector(".outfit-card")) { grid.innerHTML = html; grid._html = html; }
 
   renderPager();
 }
@@ -2541,7 +2566,8 @@ function updateSubtitle() {
   } else {
     const curated = filtered.filter(e => e.type === "curated").length;
     const mira    = filtered.filter(e => e.type === "mirapri").length;
-    const loading = miraLoaded ? "" : (currentLang === "en" ? " · loading community…" : " · 社群配裝載入中…");
+    const loading = miraFailed ? (currentLang === "en" ? " · community outfits failed to load" : " · 社群配裝沒有全部載到，重新整理再試一次")
+      : miraLoaded ? "" : (currentLang === "en" ? " · loading community…" : " · 社群配裝載入中…");
     if (currentLang === "en") {
       el.textContent = `${filtered.length} outfits (⭐ ${curated} curated · ${mira} community)${loading}`;
     } else {
@@ -2623,10 +2649,10 @@ function setLang(lang) {
 // ════════════════════════════════════════════════════════
 document.addEventListener("DOMContentLoaded", () => {
   ALL_OUTFITS = (typeof _CURATED_RAW !== "undefined" ? _CURATED_RAW : []).map(annotate);
-  filtered = [...ALL_OUTFITS];
+  if (typeof _MIRAPRI_HEAD !== "undefined")
+    ALL_OUTFITS = ALL_OUTFITS.concat(rehydrateMirapri(_MIRAPRI_HEAD.o, _MIRAPRI_HEAD.db).map(annotate));
+  // 第一次畫由下面的 applyURLState() 做：先畫一次預設再套網址條件，等於畫面換兩次
   populateSrcDetail();
-  renderGrid();
-  updateSubtitle();
   // 延遲載入在 applyURLState() 之後才開始——載入順序要看使用者要的是哪個檢視，
   // 而 viewMode 是在那裡才從網址讀出來的（見 startLoading）。
 
@@ -2699,11 +2725,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", ev => {
     if (!ev.target.closest("#src-detail")) closeSrcPick(false);
   });
-
-  // 窄螢幕預設收起篩選條件（桌機的 summary 由 CSS 隱藏，維持全開）。
-  // 斷點要與上面 CSS 的 767.98px 一致，否則會出現「收起來了但沒有把手可以打開」。
-  if (window.matchMedia && window.matchMedia("(max-width: 767.98px)").matches)
-    document.getElementById("filter-more").open = false;
 
   // 排序
   document.getElementById("sort-select").addEventListener("change", function () {

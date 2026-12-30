@@ -72,6 +72,8 @@
       .prs { grid-template-columns: minmax(0, 1fr); }
     }
     @media (pointer: coarse) { .chip, .cp, .lk a, .note a { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .cmds > .cmd { content-visibility: auto; contain-intrinsic-height: auto 105px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
@@ -83,9 +85,9 @@
 
 <div class="wrap">
   <input id="q" type="search" placeholder="找指令：等待、場地標記、/gs、音量…" aria-label="搜尋文字指令" autocomplete="off" spellcheck="false">
-  <div class="cats" id="cats" role="group" aria-label="分類"></div>
+  <div class="cats" id="cats" role="group" aria-label="分類" data-fill style="--fill:222px;--fill-t:148px;--fill-d:84px"></div>
   <p id="stat" aria-live="polite"></p>
-  <div id="out"><p class="empty">載入中…</p></div>
+  <div id="out" data-fill><p class="empty">載入中…</p></div>
   <p class="note">說明是遊戲裡輸入「/? 指令名」會看到的那一份。中文和英文寫法在台服都能用。<br>
     英文或日文的整段巨集：<a href="../macro-translator/">巨集轉譯</a></p>
 </div>

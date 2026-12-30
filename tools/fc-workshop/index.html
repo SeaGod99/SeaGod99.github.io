@@ -75,33 +75,33 @@
       .controls input[type="search"], .controls select, .status button { min-height: 44px; }
       td a, .fw-go a { padding: 12px 0; }   /* 0.8rem 的字＋上下 12px ≈ 44px */
     }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .grp > .fw { content-visibility: auto; contain-intrinsic-height: auto 50px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F3D7;&#xFE0F; 部隊工房建造材料</h1>
-  <p class="tool-subtitle">房屋外牆、乙太轉輪、轉輪台、潛水艇與飛空艇部件——每個部位、每個階段要交哪些素材、各幾個</p>
+  <p class="tool-subtitle">房屋外牆、乙太轉輪、潛水艇與飛空艇部件，每個階段要交哪些素材</p>
 </div>
 
 <div class="wrap">
   <p class="note">
-    遊戲內的工房介面一次只看得到一個階段；這裡把整件攤開，附合計。數量＝<b>一次交幾個 × 要交幾次</b>，
-    資料取自台服客戶端，並與 Teamcraft 的部隊製作配方逐件核對過（162／162 一致）。
-    標「另外取得」的素材沒有製作配方，要採集、向 NPC 買或從其他管道取得。
-    潛水艇的部件搭配與航點在<a href="../submarine/" style="color:var(--text-dim)">潛水艇航點查詢</a>。
+    遊戲裡一次只看得到一個階段，這裡把整件要交的素材都列出來，附合計。數量＝<b>一次交幾個 × 要交幾次</b>。<br>
+    標「另外取得」的素材沒有製作配方，要採集、向 NPC 買或從其他地方拿。潛水艇怎麼搭部件、有哪些航點，看<a href="../submarine/" style="color:var(--text-dim)">潛水艇航點查詢</a>。
   </p>
   <div class="controls">
     <input type="search" id="q" placeholder="搜尋成品或素材（例：小型商店外牆、鈷鐵鉚釘）" aria-label="搜尋成品或素材" autocomplete="off">
     <select id="typeSel" aria-label="類型"><option value="">全部類型</option></select>
   </div>
   <div class="status" id="status" aria-live="polite"></div>
-  <div id="list"><p class="note">載入中…</p></div>
+  <div id="list" data-fill><p class="note">載入中…</p></div>
 </div>
 
 <footer class="page-footer">
   <div class="container">
-    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體（台服客戶端解包）、<a href="https://github.com/ffxiv-teamcraft/ffxiv-teamcraft" target="_blank" rel="noopener">Teamcraft</a>（核對）</p>
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://github.com/ffxiv-teamcraft/ffxiv-teamcraft" target="_blank" rel="noopener">Teamcraft</a></p>
     <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
   </div>
 </footer>

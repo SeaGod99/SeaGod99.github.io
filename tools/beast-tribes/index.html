@@ -69,7 +69,7 @@
 
     @media (pointer: coarse) { .f select, .f input { min-height: 44px; } }
     @media (max-width: 620px) {
-      .table-wrap { overflow-x: auto; } table { min-width: 24rem; }
+      th { white-space: normal; vertical-align: bottom; } th, td { padding: 0.4rem 0.25rem; } td:first-child { white-space: nowrap; }
       .f-wide { flex: 1 1 100%; } .f-wide select { width: 100%; }
     }
   </style>
@@ -85,7 +85,7 @@
 <div class="wrap">
   <div class="panel">
     <h2>選部族</h2>
-    <div class="fields">
+    <div class="fields" data-fill style="--fill:0px;--fill-t:147px;--fill-d:68px">
       <div class="f f-wide">
         <label for="tribeSel">部族</label>
         <select id="tribeSel"></select>
@@ -109,11 +109,11 @@
     </div>
   </div>
 
-  <div class="result" id="result"></div>
+  <div class="result" id="result" data-fill style="--fill:221px;--fill-t:133px;--fill-d:133px"></div>
 
   <div class="panel">
     <h2>階級門檻與每個任務的聲望</h2>
-    <div class="table-wrap"><table>
+    <div class="table-wrap" data-fill style="--fill:306px;--fill-t:286px;--fill-d:286px"><table>
       <thead><tr>
         <th>階級</th><th class="n">本階門檻</th><th class="n">每個任務</th>
         <th class="n">本階要幾個</th><th class="n">本階要幾天</th>
@@ -124,12 +124,10 @@
   </div>
 
   <p class="note">
-    <b>「每天接幾個」不是查來的</b>——那是遊戲的每日配額規則，不在資料表裡，所以做成可改的欄位（預設 3）。
-    本站<b>不做跨部族的配額分配最佳化</b>：每個部族的任務只給自己的聲望，換來換去沒有最佳化空間。<br>
-    <b>「盟友」階不靠聲望累積</b>（資料裡的門檻是 0）——要先做完該資料片的盟友部族任務，
-    所以試算到「誓約」為止，不會告訴你「盟友還要幾天」。<br>
-    <span class="est">橙色的</span>是<b>該階級沒有任務資料、用最接近的階級數值推的</b>——資料裡就只有那些階級有值，不臆造。<br>
-    台服未開放的部族不顯示。
+    <b>每天接幾個</b>預設 3，可以自己改。每個部族的任務只加自己的聲望。<br>
+    <b>「盟友」階不靠聲望累積</b>，要先做完那個資料片的盟友部族任務，所以只算到「誓約」。<br>
+    <span class="est">橙色的</span>是那一階查不到任務給多少聲望，先用最接近的階級推算，實際可能不同。<br>
+    台服還沒開放的部族不列。
   </p>
 </div>
 

@@ -107,7 +107,9 @@
       .u-tool { position: relative; }
       .u-tool::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
     }
-    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .u-card { content-visibility: auto; contain-intrinsic-height: auto 290px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
@@ -115,11 +117,11 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F5DD;&#xFE0F; 系統解鎖索引</h1>
-  <p class="tool-subtitle">金碟、幻卡、無人島、幻化、雇員、冒險者分隊…各要先解哪個任務才會開？任務在哪接、幾級、前面還卡著什麼，一頁查完</p>
+  <p class="tool-subtitle">金碟、幻卡、無人島、幻化、雇員…各要先解哪個任務、在哪接、幾級</p>
   <div class="header-divider"></div>
 </div>
 
-<div class="controls">
+<div class="controls" data-fill style="--fill:154px;--fill-t:72px;--fill-d:63px">
   <div class="tabs">
     <button id="tabSys" class="active">&#x2699;&#xFE0F; 系統與工具</button>
     <button id="tabJob">&#x2694;&#xFE0F; 職業與行會</button>
@@ -129,13 +131,11 @@
 </div>
 
 <div class="status" id="statusLine"></div>
-<div class="body-wrap" id="bodyWrap"><div class="loading">載入資料中…</div></div>
+<div class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
-  每條的任務名、接取 NPC、地點座標與手帳章節都取自台服官方字串（遊戲本體的任務表 ＋ 本站的 NPC／地圖／職業名資料庫），不做翻譯。查不到台服來源的欄位一律留白，不以英文或簡中補。<br>
-  <b>系統與工具</b>：「哪個任務解鎖哪個系統」這層對應遊戲資料裡沒有欄位可抓，是人工維護的對照表，每條都附認定依據（點卡片裡的「依據」展開）。少數系統查不到單一解鎖任務（管弦樂琴樂譜綁房屋、風脈泉每區各自解鎖、市場板隨主線開放…），不會出現在這裡——<b>查不到不代表沒有</b>。<br>
-  <b>職業與行會</b>：24 個進階職業的解鎖任務由遊戲資料的 <code>ClassJob.UnlockQuest</code> 直接指定；20 個基礎職沒有這個欄位，行會任務靠對照表，其中 9 個戰鬥職另有 <code>Quest.ClassJobUnlock</code> 可交叉驗證。職業名與行會任務標題都是台服官方字串（台服客戶端解包；製作採集職是木工師、鍛造師…漁師，2026-10 起全站統一）。台服未開放的職業不列。<br>
-  等級寫的是<b>接取任務所需等級</b>；ARR 的進階職業另需指定基礎職達到該等級，2.0 之後的職業則是任一戰鬥職達標即可。
+  <b>系統與工具</b>：哪個任務會開哪個系統是人工整理的，理由寫在每張卡的「依據」裡。有些系統不是靠一個任務開的（樂譜要有房屋、風脈泉每區各自解鎖、市場板隨主線開放），這裡不列，<b>查不到不代表沒有</b>。<br>
+  等級是<b>接取任務需要的等級</b>。新生的進階職業要指定的基礎職練到那個等級，之後的職業任一戰鬥職達標就可以。台服還沒開放的職業不列。
 </p>
 
 <footer class="site-footer">

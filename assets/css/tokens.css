@@ -207,3 +207,72 @@
     transition-delay: 0ms !important;
   }
 }
+
+/* ===================================================================
+   打開頁面時畫面不要跳（2026-12-30，知識庫 §3.22）
+
+   頂列、解鎖提示、清單都晚一步才出現。先把它們的位置空出來，
+   不然標題會往下掉一截，頁尾先露出來再被推走——全站量到七十幾頁都這樣。
+   =================================================================== */
+
+/* 頂列由 nav.js 插入：theme.js 先標 data-nav="wait"，插好（或載入失敗）就拿掉。
+   高度要和 nav.js 的 .sgt-tb-inner 一致（46px／手指 52px，加 1px 底線） */
+html[data-nav="wait"] body { padding-top: 47px; }
+@media (pointer: coarse) { html[data-nav="wait"] body { padding-top: 53px; } }
+
+/* 內容區至少佔滿第一個畫面，頁尾才不會先露出來 */
+body > :is(.wrap, .container, .container-fluid, main, .main) { min-height: calc(100vh - 140px); }
+body > .container:has(> .tool-header) { min-height: calc(100vh - 47px); }   /* 標題包在裡面的頁 */
+
+/* 等資料進來才長出來的區塊，加 data-fill 先佔位置。清單不必寫高度（預設大半個畫面）；
+   篩選列這種短的寫 style="--fill:154px;--fill-t:98px;--fill-d:63px"（手機、平板、桌機長好之後的實際高度，平板差不多就不用寫） */
+[data-fill] { min-height: var(--fill, 75vh); }
+@media (min-width: 600px) and (max-width: 899px) { [data-fill] { min-height: var(--fill-t, var(--fill, 75vh)); } }   /* 平板 */
+@media (min-width: 900px) { [data-fill] { min-height: var(--fill-d, var(--fill, 75vh)); } }
+
+/* 「共 N 件」那一行先留一行高 */
+#statusLine:empty::before { content: '\200b'; }
+
+/* 「這張地圖還有」那列連結：cross-links.js 先藏起來、樣式也比較晚進來，兩個都要蓋過去 */
+.xl[data-fill] { min-height: var(--fill, 32px); }
+.xl[data-fill][hidden] { display: flex; visibility: hidden; }
+@media (min-width: 600px) and (max-width: 899px) { .xl[data-fill] { min-height: var(--fill-t, var(--fill, 32px)); } }
+@media (min-width: 900px) { .xl[data-fill] { min-height: var(--fill-d, 32px); } }
+
+/* 選單的選項晚點才進來、寬度會變，手機上讓它自己佔一列，旁邊的搜尋框才不會被擠到下一列 */
+@media (max-width: 600px) { .controls[data-fill] > select:only-of-type { flex: 1 1 100%; } }
+
+/* 「要先解鎖」提示的位置（unlock-banner.js 填）。按過 ✕ 的頁由 theme.js 標 data-nobanner */
+.sgt-unlock-slot { min-height: var(--fill-d, 73px); }
+@media (max-width: 899px) { .sgt-unlock-slot { min-height: var(--fill-t, var(--fill, 73px)); } }
+@media (max-width: 599px) { .sgt-unlock-slot { min-height: var(--fill, 116px); } }
+html[data-nobanner] .sgt-unlock-slot { display: none; }
+@media print { [data-fill], body > :is(.wrap, .container, .container-fluid, main, .main) { min-height: 0; } }
+
+/* ===================================================================
+   手機上「欄很多的表」改成一筆一塊（2026-12-30，知識庫 §3.22）
+
+   橫向捲動的表，最重要的數字常常落在畫面外。<table class="rows-m">，格子標三種角色：
+     .rm-r 名次　.rm-n 名稱　.rm-m 最重要的那個數字（靠右，和名稱同一列）
+   其餘照順序排在下面，欄名寫在 data-l（桌機看表頭，手機看這個）。
+   =================================================================== */
+@media (max-width: 700px) {
+  table.rows-m { min-width: 0; }
+  table.rows-m, .rows-m > tbody { display: block; }
+  .rows-m > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rows-m > tbody > tr {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
+    padding: 9px 4px; border-bottom: 1px solid var(--border);
+    content-visibility: auto; contain-intrinsic-height: auto 78px;   /* 畫面外的先不排版 */
+  }
+  .rows-m > tbody > tr::before { content: ''; order: 2; flex: 0 0 100%; }   /* 名稱那一列到此換行 */
+  .rows-m > tbody > tr > td {
+    order: 3; width: auto; min-width: 0; padding: 0; border: 0; text-align: left; font-size: 0.8rem;
+  }
+  .rows-m > tbody > tr > td:is(.rm-r, .rm-n, .rm-m) { order: 1; }
+  .rows-m > tbody > tr > td.rm-n { flex: 1 1 0; white-space: normal; font-size: 0.88rem; }
+  .rows-m > tbody > tr > td.rm-m { text-align: right; font-size: 0.95rem; }
+  .rows-m > tbody > tr > td[colspan] { flex: 1 0 100%; white-space: normal; }
+  .rows-m td[data-l]::before { content: attr(data-l) ' '; color: var(--text-muted); font-size: 0.72rem; font-weight: 400; }
+  .rows-m td.rm-m[data-l]::before { display: block; line-height: 1.2; }
+}

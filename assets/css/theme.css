@@ -140,7 +140,10 @@
 .sgt-ref:hover { color: var(--gold); text-decoration-color: currentColor; }
 
 @media print { #theme-toggle { display: none; } }
-@media (max-width: 480px) {
-  #theme-toggle { right: 10px; bottom: 10px; }
+@media (max-width: 600px) {
+  #theme-toggle { right: 10px; bottom: 10px; padding: 0; }
+  #theme-toggle.open { padding: 3px; }
   #theme-toggle button { width: 44px; height: 44px; font-size: 17px; }
+  #theme-toggle:not(.open) button:not(.active) { display: none; }
+  #theme-toggle:not(.open) button.active { background: transparent; }
 }

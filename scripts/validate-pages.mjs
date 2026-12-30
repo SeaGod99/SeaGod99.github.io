@@ -287,6 +287,11 @@ async function main() {
   await send("Runtime.enable");
   await send("Log.enable");
   await send("Page.enable");
+  // 打開頁面時畫面跳了多少（瀏覽器的 layout-shift 累計，知識庫 §3.22）
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__cls=0;window.__clsEl=[];
+    new PerformanceObserver((l)=>l.getEntries().forEach((e)=>{ if(e.hadRecentInput) return; __cls+=e.value;
+      if(e.value>.02&&e.sources[0]&&e.sources[0].node){const x=e.sources[0],n=x.node,a=x.previousRect,b=x.currentRect;__clsEl.push(e.value.toFixed(2)+' '+(n.id?'#'+n.id:n.className||n.nodeName)+' 上緣 '+Math.round(a.top)+'→'+Math.round(b.top)+' 高 '+Math.round(a.height)+'→'+Math.round(b.height));}
+    })).observe({type:'layout-shift',buffered:true});` });
   if (shotDir) await mkdir(join(ROOT, shotDir), { recursive: true });
 
   const problems = [];
@@ -317,6 +322,9 @@ async function main() {
 
       if (v.scrollW > v.clientW + 1) rowIssues.push(`${w}px 水平溢出 ${v.scrollW}>${v.clientW}：${v.over.join(" | ")}`);
       if (v.edge.length) rowIssues.push(`${w}px 字貼到螢幕邊 ${v.edge.length} 處：${v.edge.slice(0, 3).join("、")}`);
+      const cls = (await send("Runtime.evaluate", { returnByValue: true, expression: "[window.__cls||0,(window.__clsEl||[]).slice(0,3).join('、')]" })).result.value;
+      // 0.1 以下是好的；0.25 以上就是「正要按、東西跑掉了」→ 擋
+      if (cls[0] > 0.1) (cls[0] > 0.25 ? rowIssues : rowWarns).push(`${w}px 打開時畫面會跳（${cls[0].toFixed(2)}，0.1 以下才好）：${cls[1]}`);
       if (v.dupIds.length) rowIssues.push(`${w}px 重複 id：${v.dupIds.slice(0, 4).join("、")}`);
       if (v.noAlt.length) rowIssues.push(`${w}px 圖片缺 alt ${v.noAlt.length} 個：${v.noAlt.slice(0, 2).join("、")}`);
       if (w === 360) {

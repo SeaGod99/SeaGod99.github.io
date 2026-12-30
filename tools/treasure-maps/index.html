@@ -175,26 +175,27 @@
 
   <div class="tool-header">
     <h1 class="tool-title">🗺️ 藏寶圖採集點查詢</h1>
-    <p class="tool-subtitle">陳舊的地圖 G1～G18 與神秘地圖、隱藏地圖等特殊寶圖的挖寶位置，對照解讀後的藏寶圖找出挖掘地點</p>
+    <p class="tool-subtitle">選等級和地區，對照解讀後的藏寶圖，找出要在哪裡挖</p>
     <div class="header-divider"></div>
   </div>
+  <div class="sgt-unlock-slot"></div>
 
   <!-- grade selector -->
   <div class="grade-panel">
     <div class="grade-panel-title">選擇藏寶圖等級</div>
-    <div id="gradeSelector"></div>
+    <div id="gradeSelector" data-fill style="--fill:506px;--fill-t:353px;--fill-d:277px"></div>
   </div>
 
   <!-- summary + search -->
-  <div class="summary" id="summary"></div>
+  <div class="summary" id="summary" data-fill style="--fill:140px;--fill-t:49px;--fill-d:49px"></div>
 
-  <div class="zone-grid" id="zoneGrid"></div>
+  <div class="zone-grid" id="zoneGrid" data-fill></div>
 
   <p class="info-note">
-    在地圖上解讀（<b>使用</b>）藏寶圖後，會顯示一張挖寶地點的碎圖；選等級→選地區後，<b>和右側碎圖比對</b>，點相同的那張，左側地圖的紅釘就是挖掘點。<br>
+    在遊戲裡<b>使用</b>藏寶圖會看到一張碎圖。選等級、選地區後，<b>和右側的碎圖比對</b>，點相同的那張，左側地圖的紅釘就是挖掘點。<br>
     有 👥 的寶圖，開啟寶箱後有機率出現<strong>傳送魔紋</strong>，通往組隊寶物庫，建議 8 人同行；名稱是 S 的那幾種一定會出現。<br>
-    <b>🚩 標旗</b> 複製的是 <code>/coord X Y 地區</code> 指令：搭配 ChatCoordinates 類插件貼入聊天即自動於地圖標旗；一般環境（主機／未裝插件）貼上仍是可讀座標，遊戲原生無法由文字直接產生地圖旗標。<br>
-    座標與地點資料來源 Teamcraft；解讀碎圖為遊戲內圖片（© SQUARE ENIX），整理自 <a href="https://ff14.tw/tools/treasure-map-finder/index.html" target="_blank" rel="noopener" style="color:var(--text-muted)">ff14.tw 寶圖搜尋器</a>；名稱為台服官方譯名，實際位置以遊戲內為準。
+    <b>🚩 標旗</b>複製的是 <code>/coord X Y 地區</code>。遊戲本身沒有這個指令，裝了 ChatCoordinates 這類插件才會標到地圖上，沒裝就照數字找。<br>
+    碎圖是遊戲內的圖片（© SQUARE ENIX），整理自 <a href="https://ff14.tw/tools/treasure-map-finder/index.html" target="_blank" rel="noopener" style="color:var(--text-muted)">ff14.tw 寶圖搜尋器</a>。
   </p>
 </div>
 

@@ -165,7 +165,7 @@ export function mountZone(host, o) {
     const c = CAT[r.cat];
     const no = '<span class="z-no" style="--c:' + c.color + '"' + (r.no ? ' title="地圖上的 ' + r.no + ' 號"' : ' title="沒有座標"') + '>' + (r.no || '–') + '</span>';
     const flag = r.no ? '/coord ' + r.x.toFixed(1) + ' ' + r.y.toFixed(1) + ' ' + cur.map.name : '';
-    const coord = r.no ? '<button type="button" class="z-coord" data-flag="' + esc(flag) + '" title="複製 ' + esc(flag) + '，貼進遊戲聊天欄會標在地圖上"><span>X ' +
+    const coord = r.no ? '<button type="button" class="z-coord" data-flag="' + esc(flag) + '" title="複製 ' + esc(flag) + '"><span>X ' +
       r.x.toFixed(1) + '</span> <span>Y ' + r.y.toFixed(1) + '</span></button>' : '';
     const meta = r.meta.map(esc).join('・');
     const lv = r.spec ? '<span class="z-live" data-live="' + esc(r.id) + '"></span>' : '';

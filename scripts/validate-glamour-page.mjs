@@ -20,6 +20,7 @@ const results = [], push = (n, ok, d = "") => results.push([n, !!ok, String(d)])
 const wait = (n) => new Promise((r) => setTimeout(r, n));
 
 const HTML = read("index.html"), INLINE = [...HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const MAIN = INLINE.reduce((a, b) => (b.length > a.length ? b : a));   // 另外有一小段是開頁先收起篩選條件
 const BARE = HTML.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<link[^>]*>/g, "");
 
 /** 開一頁；fail＝哪一份資料載不到 */
@@ -36,8 +37,8 @@ async function open(query = "", fail = "") {
     setTimeout(() => { if (f === fail) return el.onerror(); run(read(f)); el.onload(); }, 0);
     return el;
   };
-  for (const f of ["vendor/bootstrap/bootstrap.bundle.min.js", "curated_outfits.js", "dye_colors.js", "share-card.js"]) run(read(f));
-  run(INLINE[0]);
+  for (const f of ["vendor/bootstrap/bootstrap.bundle.min.js", "curated_outfits.js", "dye_colors.js", "share-card.js", "mirapri_head.js"]) run(read(f));
+  run(MAIN);
   w.document.dispatchEvent(new w.Event("DOMContentLoaded"));
   const E = (c) => w.eval(c);
   for (let i = 0; i < 200 && !E("miraLoaded && setsLoaded && !!ITEM_SRC"); i++) await wait(25);

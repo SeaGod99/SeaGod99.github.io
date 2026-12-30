@@ -107,7 +107,18 @@
          命中區到 45px、字的位置不動。左邊是格子的間距（0.9rem）或外框 padding，9px 伸不到隔壁（11-30）。 */
       .b-row a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 9px; margin: 0 -9px; }
     }
-    @media (max-width: 560px) { .where { display: none; } }
+    /* 手機：一件一塊，「在哪換」排到名字下面（以前是整欄藏起來）。畫面外的先不排版（知識庫 §3.22） */
+    @media (max-width: 700px) {
+      table, tbody { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr {
+        display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; align-items: center;
+        padding: 0.55rem 0; border-bottom: 1px solid var(--border);
+        content-visibility: auto; contain-intrinsic-height: auto 118px;
+      }
+      tbody td { border: 0; padding: 0; }
+      tbody td.where { grid-column: 2 / -1; }
+    }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
@@ -115,11 +126,11 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F3B0; 金碟獎品價目表</h1>
-  <p class="tool-subtitle">金碟幣（MGP）與金碟聲譽能換到的 454 件獎品、各在哪間店向誰換；並依你在本站的收藏進度算出還缺的那幾件總共要多少</p>
+  <p class="tool-subtitle">金碟幣（MGP）與金碟聲譽能換什麼、在哪裡換，還缺的收藏總共要多少</p>
   <div class="header-divider"></div>
 </div>
 
-<div class="controls">
+<div class="controls" data-fill style="--fill:154px;--fill-t:127px;--fill-d:63px">
   <div class="tabs">
     <button id="tabMgp" class="active">&#x1FA99; 金碟幣</button>
     <button id="tabRep">&#x1F3C6; 金碟聲譽</button>
@@ -130,15 +141,14 @@
   <input class="search" id="searchInput" type="search" placeholder="搜尋獎品名稱…" autocomplete="off">
 </div>
 
-<div class="budget" id="budget"></div>
+<div class="budget" id="budget" data-fill style="--fill:432px;--fill-t:316px;--fill-d:206px"></div>
 <div class="status" id="statusLine"></div>
-<div class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
+<div class="table-wrap" id="tableWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
-  價目取自遊戲本體的商店資料（經本站商店共用層），店名為台服官方名。同一件獎品常常在好幾間店都換得到，<b>表上顯示的是最便宜的那一筆</b>。查不到台服名的 39 件不列——那代表台服尚未開放。<br>
-  <b>缺口預算</b>讀的是<b>你在本站各收藏追蹤頁勾選的進度</b>（存在這台裝置的瀏覽器裡，不會上傳）。沒用過那些頁面的話，這裡會把全部算成「還沒有」。要讓它準，先去對應的收藏頁把已有的勾起來。<br>
-  <b>刻意不做「每 MGP 值多少 gil」的變現排行</b>：金碟獎品幾乎都不能掛市場板，排出來只有零星幾件，是個看起來有用但實際沒有的數字。<br>
-  金碟幣上限 999,999、金碟聲譽另計。本表不含幻卡對局／仙人微彩的期望值計算，那在 <a href="../cactpot/" style="color:var(--text-dim)">仙人微彩計算機</a>。
+  同一件獎品常常好幾間店都換得到，<b>表上是最便宜的那一筆</b>。台服還沒開放的 39 件不列。<br>
+  <b>還缺多少</b>照你在本站各收藏頁勾的進度算；還沒勾過的話，會全部算成「還沒有」。<br>
+  金碟幣上限 999,999。獎品大多不能上市場板，所以沒有「每 MGP 值多少 gil」的排行。仙人微彩的期望值在<a href="../cactpot/" style="color:var(--text-dim)">仙人微彩計算機</a>。
 </p>
 
 <footer class="site-footer">

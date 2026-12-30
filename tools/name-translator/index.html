@@ -78,7 +78,7 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F524; 名稱翻譯</h1>
-  <p class="tool-subtitle">攻略與國際服影片講的是英文／日文／簡中名，站內與遊戲裡是台服繁中名。物品、副本、地名、怪物、任務都查得到，貼上一份清單一次對照出來</p>
+  <p class="tool-subtitle">貼上英文、日文或簡中名，一次換成台服繁中名；物品、副本、地名、怪物、任務都可以</p>
   <div class="header-divider"></div>
 </div>
 
@@ -108,7 +108,7 @@
         <span class="pane-title">台服繁中名</span>
         <span class="pane-hint" id="statusLine"></span>
       </div>
-      <div class="out" id="out"><div class="r-empty">左邊貼上名稱後按「翻譯」</div></div>
+      <div class="out" id="out"><div class="r-empty">貼上名稱後按「翻譯」</div></div>
       <div class="actions">
         <button class="btn" id="copyBtn" disabled>&#x1F4CB; 複製結果</button>
         <button class="btn" id="marketBtn" disabled>&#x1F4B0; 全部帶去市場查價</button>
@@ -119,12 +119,10 @@
 </div>
 
 <p class="info-note">
-  四語名稱取自本站的物品名快照（台服繁中、日文、英文、簡體中文各一份，皆為遊戲本體資料）。<b>只收得到台服繁中名的 45,546 件</b>——查不到就是台服尚未開放該物品，這時會標紅並原樣保留你貼的字，<b>不會用英文或簡中頂替</b>。<br>
-  比對會忽略大小寫、空白、連字號與 <code>(HQ)</code> 標記，所以直接從遊戲或網頁複製貼上通常就查得到。<br>
-  有 32 組名稱在某個語言底下是重複的（例如英文 <code>quicksilver</code> 同時是「水銀」與「流銀」），這種只會給先收錄的那一個；遇到明顯不對的請直接用<a href="../market/" style="color:var(--text-dim)">市場查價</a>搜繁中名確認。<br>
-  <b>副本、地名、怪物、任務</b>（上方選單切換）：副本 612、地名 4,732、怪物 13,473、任務 5,130 個台服名，英／日名取自遊戲本體的多語資料（簡中這四類沒有來源，不支援）。
-  <b>同一個英文名對到好幾個台服名時全部列出</b>並標「N 個候選」——例如同一種怪物在不同地方有不同的譯名、地名同時是區域名與副本名。這幾類沒有可靠的優先序，挑一個給你的話會安靜地給錯名。簡中只支援物品。<br>
-  資料依查詢鍵切成 256 片，<b>只會下載你查到的那幾片</b>（每片約 15KB），不是整份載入。
+  <b>只收台服已經有繁中名的東西</b>。查不到就是台服還沒開放，會標紅並留著你貼的字，<b>不會拿英文或簡中頂替</b>。<br>
+  大小寫、空白、連字號和 <code>(HQ)</code> 都會忽略，從遊戲或網頁直接複製就可以。<br>
+  有 32 組物品在某個語言裡同名（英文 <code>quicksilver</code> 是「水銀」也是「流銀」），只會給其中一個，覺得不對就到<a href="../market/" style="color:var(--text-dim)">市場查價</a>用繁中名確認。<br>
+  <b>副本、地名、怪物、任務</b>從上面的選單切換，同名的<b>全部列出</b>，標「N 個候選」。簡中名只有物品查得到。
 </p>
 
 <footer class="site-footer">
@@ -164,7 +162,7 @@
     last = rows;
     var out = $('out');
     if (!rows.length) {
-      out.innerHTML = '<div class="r-empty">左邊貼上名稱後按「翻譯」</div>';
+      out.innerHTML = '<div class="r-empty">貼上名稱後按「翻譯」</div>';
       $('summary').textContent = '';
       $('copyBtn').disabled = true; $('marketBtn').disabled = true;
       return;

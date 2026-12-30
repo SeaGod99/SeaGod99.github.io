@@ -93,7 +93,7 @@
     }
     /* 16% 的藍底讓藍字掉到 4.47，降到 11% 後 5.0 */
     .view-toggle button.active { background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--accent); }
-    .bm-viewhint { font-size: 12px; color: var(--text-muted); }
+    .bm-viewhint { flex: 1 1 16rem; min-width: 0; font-size: 12px; color: var(--text-muted); }
 
     /* 法術書檢視時收起卡片格線與「排序」（此檢視固定依 No. 排列，排序無作用）。
        #ct-grid 要用 class + !important——引擎每次 renderGrid 都會把它的 inline
@@ -298,6 +298,7 @@
     <p class="tool-subtitle">仿遊戲內〈青魔法之書〉排版：點格子看技能詳情，點格子右上角的 ✓ 標記已習得，進度自動儲存於瀏覽器</p>
     <div class="header-divider"></div>
   </div>
+  <div class="sgt-unlock-slot" style="--fill-t:94px"></div>
 
   <!-- 檢視切換要放在 #ct-root 之前：ct-root 連進度條、工具列、篩選都渲染在裡面，
        擺後面的話切換鈕會被壓在整片篩選標籤底下（與釣魚／採集紀錄頁一致） -->
@@ -306,16 +307,16 @@
       <button type="button" id="vBook" class="active">📖 法術書</button>
       <button type="button" id="vCard">🗂️ 卡片</button>
     </div>
-    <span class="bm-viewhint" id="viewHint"></span>
+    <span class="bm-viewhint" id="viewHint" data-fill style="--fill:36px;--fill-t:18px;--fill-d:18px"></span>
   </div>
 
   <!-- 控制面（進度／工具列／篩選／卡片格線）由 collection-tracker.js 渲染 -->
-  <div id="ct-root"></div>
+  <div id="ct-root" data-fill style="--fill:297px;--fill-t:391px;--fill-d:241px"></div>
 
   <!-- 法術書檢視：左邊書、右邊詳情，內容由本頁下方 script 建立 -->
   <div class="bm-book" id="bookView">
     <div class="bm-frame">
-      <div class="bm-tabs" id="bmTabs"></div>
+      <div class="bm-tabs" id="bmTabs" data-fill style="--fill:55px;--fill-d:43px"></div>
       <div id="bmPages"></div>
       <div class="bm-total">技能總數 <b id="bmCount">0</b> / <span id="bmTotal">0</span></div>
       <div class="bm-filterhint" id="bmFilterHint"></div>

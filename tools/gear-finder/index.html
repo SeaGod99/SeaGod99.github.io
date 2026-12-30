@@ -42,6 +42,8 @@
     .ac { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; font-weight: 400; } .ln { min-height: 32px; padding: 0; display: inline-flex; align-items: center; font: inherit; font-size: 0.78rem; font-weight: 400; color: var(--blue); background: none; border: 0; cursor: pointer; text-decoration: none; } .ln:hover { text-decoration: underline; }
     @media (max-width: 600px) { .wrap { padding: 0.4rem 1rem 2rem; } #list li:not(.empty) { grid-template-columns: 40px minmax(0, 1fr); } #list .chip { grid-column: 2; justify-self: start; } thead th { min-width: 7.7rem; } .ac { gap: 0 0.5rem; } thead th a { font-size: 0.82rem; } tr > :first-child { min-width: 4.6rem; } tbody th { white-space: normal; font-size: 0.8rem; } th, td { padding: 0.45rem 0.5rem; } .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -1rem; padding: 2px 1rem 6px 2px; } .chips .chip { flex: none; } .fl { gap: 0.6rem 0.8rem; } .fl .rg .in { width: 3.5rem; padding: 0.4rem 0.5rem; } .fl > label:not(.w):not(.ck) { flex: 1 1 8rem; min-width: 0; } .fl select { width: 100%; min-width: 0; } #q { width: 100%; } .fl label.w { flex: 1 1 100%; } }
     @media (pointer: coarse) { .chip, .in, .ck, .ln { min-height: 44px; } .nm a { display: inline-flex; align-items: center; min-height: 32px; } thead th a { min-height: 32px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    #list > li { content-visibility: auto; contain-intrinsic-height: auto 190px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>

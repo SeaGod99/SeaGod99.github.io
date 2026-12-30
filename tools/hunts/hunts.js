@@ -130,7 +130,7 @@ export function mountHunts(host, o) {
       const f = flagOf(cur.m, p.x, p.y);
       return '<div class="h-pt" data-row="' + p.key + '"><label><input type="checkbox" data-pt="' + p.key + '" aria-label="' + p.no + ' 號出現點看過了"><span class="h-no">' + p.no + '</span>' +
         '<span class="h-xy">X ' + p.x.toFixed(1) + '　Y ' + p.y.toFixed(1) + '</span>' + only(p) + '</label>' +
-        '<button type="button" class="h-btn" data-flag="' + esc(f) + '" aria-label="複製 ' + p.no + ' 號的座標" title="複製 ' + esc(f) + '，貼進遊戲聊天欄會標在地圖上">複製</button></div>';
+        '<button type="button" class="h-btn" data-flag="' + esc(f) + '" aria-label="複製 ' + p.no + ' 號的座標" title="複製 ' + esc(f) + '">複製</button></div>';
     }).join('');
     paintPoints();
   }
@@ -190,7 +190,7 @@ export function mountHunts(host, o) {
     const meta = [t.p, t.f ? 'FATE「' + t.f + '」' : '', r.bill.n].filter(Boolean).map(esc).join('・');
     return '<div class="h-tg" data-tg="' + r.key + '"><label><input type="checkbox" data-done="' + r.key + '"><span><span class="h-tn">' + esc(t.n) + '</span> <span class="h-x">×' + r.count + '</span><span class="h-meta">' + meta + '</span></span></label>' +
       (t.r ? '<a class="h-btn" href="?m=' + t.m + '&amp;r=' + t.r + '" data-m="' + t.m + '" data-r="' + t.r + '">出現點</a>'
-        : at ? '<span class="h-acts"><button type="button" class="h-btn" data-map="' + r.key + '">地圖</button><button type="button" class="h-btn h-co" data-flag="' + esc(f) + '" title="複製 ' + esc(f) + '，貼進遊戲聊天欄會標在地圖上">X ' + t.x.toFixed(1) + ' Y ' + t.y.toFixed(1) + '</button></span>'
+        : at ? '<span class="h-acts"><button type="button" class="h-btn" data-map="' + r.key + '">地圖</button><button type="button" class="h-btn h-co" data-flag="' + esc(f) + '" title="複製 ' + esc(f) + '">X ' + t.x.toFixed(1) + ' Y ' + t.y.toFixed(1) + '</button></span>'
         : '<span class="h-no-at">沒有座標資料</span>') + '</div>';
   }
   function paintPicks() {

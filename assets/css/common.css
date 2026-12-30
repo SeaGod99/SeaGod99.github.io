@@ -221,6 +221,28 @@ a { color: inherit; text-decoration: none; }
    鍵盤使用者就再也看不到焦點在哪。 */
 .sort-select:hover, .sort-select:focus { color: var(--text-primary); border-color: rgba(255,255,255,0.2); }
 
+/* 手機：篩選與進度管理各收成一顆鈕，第一張卡片才不會被推到第二個畫面（2026-12-30）。
+   桌機維持全部攤開——.ct-manage 用 display:contents，五顆鈕照樣排在同一列。 */
+.ct-manage { display: contents; }
+.ct-folds { display: none; }
+@media (max-width: 600px) {
+  .toolbar .sort-select { flex: 1 1 100px; width: 100px; min-width: 0; }   /* 排序和「全部／已／未」排同一列 */
+  .ct-folds { display: flex; gap: 8px; flex-basis: 100%; }
+  .ct-fold { flex: 1; color: var(--text-secondary); }
+  .ct-fold::after {
+    content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 9px;
+    border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  }
+  .ct-fold[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text-primary); }
+  .ct-fold[aria-expanded="true"]::after { margin-bottom: -3px; transform: rotate(225deg); }
+  .ct-fold[hidden] { display: none; }
+  .ct-manage { flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
+  .ct-manage:not(.open) { display: none; }
+  .ct-manage.open { display: flex; }
+  #ct-filters:not(.open) .filter-section:not(.is-on, .is-keep),
+  #ct-filters:not(.open) .is-on:not(.is-keep) .filter-tag:not(.active) { display: none; }
+}
+
 /* ── Filter tags ────────────────────────────────────────────────── */
 .filter-section { margin-bottom: 18px; }
 .filter-label {
@@ -302,7 +324,7 @@ a { color: inherit; text-decoration: none; }
      卡片首次繪製後的真實高度，故捲軸不會跳；160px 僅為首繪前估值。
      瀏覽器仍可在隱藏子樹內 Ctrl+F 搜尋並捲入。 */
   content-visibility: auto;
-  contain-intrinsic-size: auto 160px;
+  contain-intrinsic-height: auto 160px;
 }
 .col-card.center { align-items: center; text-align: center; }
 .col-card:focus-visible {

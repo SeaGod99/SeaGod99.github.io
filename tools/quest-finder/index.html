@@ -81,6 +81,8 @@
       .q-meta { margin-left: 1.2rem; text-align: left; width: 100%; }
       .q-body { padding-left: 1rem; }
     }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .q-row { content-visibility: auto; contain-intrinsic-height: auto 73px; }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
   <script src="../../assets/js/theme.js"></script>
@@ -102,10 +104,9 @@
 <div class="body-wrap" id="wrap"><div class="loading">載入任務清單中…</div></div>
 
 <p class="info-note">
-  任務名、接取 NPC、地名、手帳章節與物品名都取自台服官方字串（遊戲本體的任務表＋本站的 NPC／地圖／物品資料庫），不做翻譯。<b>台服還沒有中文名的任務不收</b>；查不到台服來源的欄位整行不顯示，不以英文或簡中補。<br>
-  <b>同名任務不合併</b>（例如三個城市各有一份的開場任務），每一筆都是遊戲裡獨立的任務，列表上的區域可以分辨。<br>
-  等級寫的是<b>接取所需等級</b>。前置任務只列上一層。「可選報酬」是交任務時從中挑選的那一組；報酬只列物品與金幣，經驗值依職業與等級而異，這裡不列。
-  「需交付物品」取自台服客戶端的任務腳本，<b>只有物品、沒有數量</b>（資料裡找不到數量欄），要交幾個請看遊戲內的任務說明。
+  <b>台服還沒有中文名的任務不收</b>。同名的任務不合併（例如三個城市各有一份的開場任務），看區域分辨。<br>
+  等級是<b>接取需要的等級</b>，前置任務只列上一層。「可選報酬」是交任務時挑一個的那一組。經驗值會隨職業和等級變，沒有列。<br>
+  「需交付物品」<b>只有物品，沒有數量</b>，要交幾個看遊戲裡的任務說明。
 </p>
 
 <footer class="site-footer">

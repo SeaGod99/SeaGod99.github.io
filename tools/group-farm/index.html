@@ -55,6 +55,7 @@
 
     .bar { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; padding: 0.9rem 0; border-top: 1px solid var(--border); }
     .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    @media (min-width: 900px) { #kinds { min-width: 555px; } }   /* 按鈕晚一步出來，先留寬度，右邊的選單才不會被推走 */
     .chip { min-height: 40px; padding: 0 0.8rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.8rem; cursor: pointer; }
     .chip:hover { border-color: var(--border-hover); color: var(--text); }
     .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
@@ -132,17 +133,17 @@
   </div>
   <p id="msg" role="status"></p>
 
-  <div id="who"></div>
+  <div id="who" data-fill style="--fill:228px;--fill-t:184px;--fill-d:141px;display:flow-root"></div>
 
-  <div class="bar" role="group" aria-label="篩選">
-    <div class="chips" id="kinds" role="group" aria-label="收藏種類"></div>
+  <div class="bar" role="group" aria-label="篩選" data-fill style="--fill:287px;--fill-t:131px;--fill-d:75px">
+    <div class="chips" id="kinds" role="group" aria-label="收藏種類" data-fill style="--fill:95px;--fill-t:44px;--fill-d:40px"></div>
     <label class="fl">副本 <select class="in" id="type"></select></label>
     <label class="fl">排序 <select class="in" id="sort"><option value="n">最多人缺的在前</option><option value="lv">等級高的在前</option></select></label>
-    <label class="opt"><input type="checkbox" id="all">只列大家都缺的</label>
+    <label class="opt" hidden><input type="checkbox" id="all">只列大家都缺的</label>
     <label class="opt"><input type="checkbox" id="bound">不列可以交易的</label>
   </div>
   <p id="sum" role="status"></p>
-  <div id="out"><p class="empty">載入中…</p></div>
+  <div id="out" data-fill style="--fill:130px;--fill-t:101px;--fill-d:71px"><p class="empty">載入中…</p></div>
   <p class="note">資料列為該副本的產出。沒有掉落機率，有些要用副本給的代幣去換。青魔法只有青魔法師學得到，預設不列。</p>
 </div>
 

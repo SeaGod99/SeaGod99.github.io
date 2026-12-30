@@ -97,6 +97,8 @@
       .hc { grid-column: 2; text-align: left; }
     }
     @media (pointer: coarse) { .chip, .f select, .f input, .nm, .pk, .pr a { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .swaps > li { content-visibility: auto; contain-intrinsic-height: auto 116px; }
   </style>
   <script src="../../assets/js/official-terms.js"></script>
   <script src="../../assets/js/universalis.js"></script>
@@ -114,11 +116,11 @@
 <div class="wrap">
   <div class="panel">
     <div class="f q"><label for="qIn">裝備名稱（中、英、日文皆可）</label><input id="qIn" type="search" autocomplete="off"></div>
-    <div class="f"><label for="jobSel">職業</label><select id="jobSel"></select></div>
+    <div class="f"><label for="jobSel">職業</label><select id="jobSel" style="min-width:11rem"></select></div>
     <button type="button" class="chip" id="mkBtn" aria-pressed="false">市場板有的</button>
     <button type="button" class="chip" id="dyeBtn" aria-pressed="false">能染色</button>
   </div>
-  <div id="out"><p class="empty">載入中…</p></div>
+  <div id="out" data-fill><p class="empty">載入中…</p></div>
   <p class="note">同外觀是照遊戲裡的模型編號比對。「造型一樣、配色不同」的，花紋與光效也可能不同；能染色的才能把主色改成一樣。價格是全 DC（陸行鳥）目前在架的最低價，不分 NQ、HQ。</p>
 </div>
 

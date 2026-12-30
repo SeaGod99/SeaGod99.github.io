@@ -107,11 +107,11 @@ const ITEMS = new Map(JSON.parse(readFileSync(join(ROOT, 'data/items.json'), 'ut
 // ── ④ 每天接幾個是輸入不是事實 ─────────────────────────
 {
   push('「每天接幾個」是可改的輸入欄', /id="perDay"/.test(HTML), '');
-  push('  頁面講明它不是查來的', /不是查來的/.test(HTML) && /每日配額規則/.test(HTML), '');
+  push('  頁面講明預設值可以自己改', /預設 3，可以自己改/.test(HTML), '');
   push('  資料檔沒有 perDay／questsPerDay 欄位',
     !/perDay|questsPerDay/.test(JSON.stringify(DB.data)), '');
-  push('  不做跨部族配額最佳化（提案自己說沒有最佳化空間）',
-    /不做跨部族的配額分配最佳化/.test(HTML), '');
+  push('  講明每個部族的任務只加自己的聲望（所以不做跨部族分配）',
+    /每個部族的任務只加自己的聲望/.test(HTML), '');
 }
 
 // ── 前端 ────────────────────────────────────────────────

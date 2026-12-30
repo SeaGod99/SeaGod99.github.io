@@ -43,7 +43,7 @@
       user-select: none;
       /* 大清單效能：跳過畫面外卡片渲染（533 隻）*/
       content-visibility: auto;
-      contain-intrinsic-size: auto 120px;
+      contain-intrinsic-height: auto 120px;
     }
     .minion-card:hover {
       border-color: rgba(200,169,110,0.3);
@@ -140,6 +140,10 @@
     }
     .minion-info:hover { opacity: 1; background: var(--gold-dim); }
     .minion-info:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+    @media (pointer: coarse) {   /* 看起來還是小圓鈕，手指按得到的範圍往卡片裡面擴 */
+      .minion-info { min-height: 0; }
+      .minion-info::after { content: ''; position: absolute; inset: -4px -12px -12px -4px; }
+    }
 
     @media (max-width: 600px) {
       .minion-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }

@@ -217,8 +217,9 @@
   <p class="tool-subtitle">貨幣換得到什麼、值多少 gil；軍票另附「怎麼賺」——軍需品調達與專家交納的成本對照</p>
   <div class="header-divider"></div>
 </div>
+<div class="sgt-unlock-slot" style="--fill:150px;--fill-t:103px;--fill-d:80px"></div>
 
-<div class="controls">
+<div class="controls" data-fill style="--fill:236px;--fill-t:127px;--fill-d:63px">
   <div class="tabs" id="modeTabs">
     <button id="tabSpend" class="active">💱 換什麼</button>
     <button id="tabEarn">🪖 軍票怎麼賺</button>
@@ -243,8 +244,8 @@
   <button class="refresh-btn" id="refreshBtn">🔄 重新查價</button>
 </div>
 
-<div class="cur-info" id="curInfo" hidden></div>
-<div class="gap-wrap" id="gapWrap" hidden>
+<div class="cur-info" id="curInfo" data-fill style="--fill:138px;--fill-t:58px;--fill-d:35px"></div>
+<div class="gap-wrap" id="gapWrap" data-fill style="--fill:64px;--fill-t:46px;--fill-d:46px">
   <details class="gap-box" id="gapBox">
     <summary class="gap-sum" id="gapSum"></summary>
     <div class="gap-body" id="gapBody"></div>
@@ -256,11 +257,11 @@
 <div class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
-  變現值 ＝ 參考價 ×（兌換數量 ÷ 成本）× 0.95（扣 5% 賣方交易稅）。查價範圍預設是市場頁設定的「我的伺服器」——東西只能賣在自己的伺服器。成本動輒數百的貨幣（軍票、詩學神典石）以「每 100」計，一次只花幾點的（雙色寶石）以「每 1」計。參考價優先採「近期成交均價」，無成交紀錄時退回「最低在架價」；實際入手金額另受價格波動影響。<br>
-  日銷量低的物品可能久掛不出，建議優先挑「變現值高且日銷量 ≥ 1」的品項；日銷量不足 1 件／日的品項已自動沉到清單底部。大量拋售同一物品會壓低行情。<br>
-  <b>軍票怎麼賺</b>分頁：軍需品調達任務依職業列出所有可能的交納品（2,516 件，全部有台服名），「每千 gil 軍票」＝買材料交納時的效率——自己採／自己做的話成本另計。<b>刻意不顯示「今天輪到哪一組」</b>：輪替與現實日期的對應沒有可靠來源，猜錯會整頁講錯東西，請對照遊戲內當天的指定。專家交納的軍票值只看裝備等級，與市價無關。<br>
-  <b>收藏缺口</b>：同一份商店表裡，這種貨幣換得到、而且是本站收藏圖鑑一格的東西（坐騎、寵物、樂譜、表情、髮型、鳥鞍、時尚配飾、幻卡；不論能不能交易），扣掉你在各收藏頁標記已有的。<br>
-  品項清單來源：Teamcraft 商店表（已解開 SpecialShop 的 CostType 索引）＋ XIVAPI，僅列出台服已開放、有台服官方名、且<b>掛得上市場板</b>（<code>ItemSearchCategory &gt; 0</code>）的物品。只收「成本為單一貨幣」的兌換項，複合成本（同時要兩種貨幣）換算不成單一幣值故不列。本頁不處理解鎖條件，清單以「該商店已解鎖」為前提。市價由 <a href="https://universalis.app" target="_blank" rel="noopener" style="color:var(--text-dim)">Universalis</a> 提供，10 分鐘快取。
+  <b>變現值</b>＝參考價 ×（兌換數量 ÷ 成本）× 0.95（扣 5% 交易稅）。參考價先看近期成交均價，沒有成交就用目前最低價；查價範圍先用你在市場頁設定的伺服器。軍票這種一次要幾百的，算每 100 值多少，一次只花幾點的算每 1。<br>
+  一天賣不到 1 件的排在最下面，可能掛很久也賣不掉。一次賣很多同一種東西，價格會被壓低。<br>
+  <b>軍票怎麼賺</b>：軍需品調達列出每個職業可能要交的東西，今天輪到哪一組請看遊戲裡；「每千 gil 軍票」是買材料來交的效率。專家交納給多少軍票只看裝備等級，和市價無關。<br>
+  <b>收藏缺口</b>：這種貨幣換得到的收藏品裡，你在各收藏頁還沒標已有的。<br>
+  只列台服已開放、能上市場板、而且只用一種貨幣換的東西，有些店要先解鎖才換得到。市價來自 <a href="https://universalis.app" target="_blank" rel="noopener" style="color:var(--text-dim)">Universalis</a>，每 10 分鐘更新。
 </p>
 
 <footer class="site-footer">
@@ -376,7 +377,7 @@
 
   // 「物品」欄：兩個分頁的排行共用
   function nameCell(x) {
-    return '<td><a class="iname" href="../market/?item=' + x.id + '">' + esc(x.name) + '</a>' +
+    return '<td class="rm-n"><a class="iname" href="../market/?item=' + x.id + '">' + esc(x.name) + '</a>' +
       '<button type="button" class="copy-name" data-copy="' + esc(x.name) + '" title="複製名稱" aria-label="複製名稱：' + esc(x.name) + '">⧉</button> ' +
       '<span class="icat">' + esc(x.category || '') + '</span></td>';
   }
@@ -421,8 +422,9 @@
 
     var costHead = icoTag(cur, 'th-ico', 16) + esc(cur.name);
     var perHead = '每' + (unit === 1 ? '' : unit) + cur.name + '變現';
+    var perCell = unit === 1 ? '每個變現' : '每 ' + unit + ' 變現';   // 手機上寫在數字上面
     var nCols = 7 + (hasRank ? 1 : 0);
-    var html = '<table><thead><tr>' +
+    var html = '<table class="rows-m"><thead><tr>' +
       '<th class="rank-num">#</th><th>物品</th><th>' + costHead + '</th><th>數量</th>' +
       (hasRank ? '<th title="兌換所需的軍銜">軍銜</th>' : '') +
       '<th>參考價</th><th>最低在架</th><th title="參考價 × 數量 ÷ 成本，已扣 5% 賣方交易稅（賣掉實拿）">' + perHead + '</th><th>日銷量</th>' +
@@ -442,17 +444,17 @@
       }
       if (p && i < 3 && liquid(r)) cls.push('top3');
       html += '<tr class="' + cls.join(' ') + '">' +
-        '<td class="rank-num">' + (i + 1) + '</td>' +
+        '<td class="rank-num rm-r">' + (i + 1) + '</td>' +
         nameCell(x) +
-        '<td>' + fmt(x.cost) + '</td>' +
-        '<td class="dimtxt">×' + (x.count || 1) + '</td>' +
-        (hasRank ? '<td class="dimtxt">' + (x.rank || '—') + '</td>' : '') +
-        '<td>' + (p ? fmt(p.ref) : '<span class="dimtxt">查無</span>') + '</td>' +
-        '<td>' + (p && p.minL != null
+        '<td data-l="成本">' + fmt(x.cost) + '</td>' +
+        '<td class="dimtxt" data-l="數量">×' + (x.count || 1) + '</td>' +
+        (hasRank ? '<td class="dimtxt" data-l="軍銜">' + (x.rank || '—') + '</td>' : '') +
+        '<td data-l="參考價">' + (p ? fmt(p.ref) : '<span class="dimtxt">查無</span>') + '</td>' +
+        '<td data-l="最低在架">' + (p && p.minL != null
             ? fmt(p.minL) + (p.minW ? ' <span class="wname">' + Universalis.worldName(p.minW) + '</span>' : '')
             : '<span class="dimtxt">—</span>') + '</td>' +
-        '<td class="per">' + (p ? fmt(r.per * unit) : '—') + '</td>' +
-        '<td class="vel">' + (p ? (Math.round(p.vel * 10) / 10) : '—') + '</td>' +
+        '<td class="per rm-m" data-l="' + perCell + '">' + (p ? fmt(r.per * unit) : '—') + '</td>' +
+        '<td class="vel" data-l="日銷量">' + (p ? (Math.round(p.vel * 10) / 10) : '—') + '</td>' +
         '</tr>';
     });
     html += '</tbody></table>';
@@ -494,7 +496,7 @@
       return d !== 0 ? d : b.per - a.per;
     });
 
-    var html = '<table><thead><tr>' +
+    var html = '<table class="rows-m"><thead><tr>' +
       '<th class="rank-num">#</th><th>交納品</th><th>數量</th><th>軍票</th><th>經驗</th>' +
       '<th>參考價</th><th>買齊成本</th><th title="買材料交納時，每花 1000 gil 換得到多少軍票">每千 gil 軍票</th><th>日銷量</th>' +
       '</tr></thead><tbody>';
@@ -512,15 +514,15 @@
       }
       if (p && i < 3 && liquid(r)) cls.push('top3');
       html += '<tr class="' + cls.join(' ') + '">' +
-        '<td class="rank-num">' + (i + 1) + '</td>' +
+        '<td class="rank-num rm-r">' + (i + 1) + '</td>' +
         nameCell(x) +
-        '<td class="dimtxt">×' + (x.count || 1) + '</td>' +
-        '<td>' + fmt(x.seals) + '</td>' +
-        '<td class="dimtxt">' + (x.xp ? x.xp.toLocaleString() : '—') + '</td>' +
-        '<td>' + (p ? fmt(p.ref) : '<span class="dimtxt">查無</span>') + '</td>' +
-        '<td>' + (r.cost ? fmt(r.cost) : '—') + '</td>' +
-        '<td class="per">' + (r.cost ? (Math.round(r.per * 10) / 10) : '—') + '</td>' +
-        '<td class="vel">' + (p ? (Math.round(p.vel * 10) / 10) : '—') + '</td>' +
+        '<td class="dimtxt" data-l="數量">×' + (x.count || 1) + '</td>' +
+        '<td data-l="軍票">' + fmt(x.seals) + '</td>' +
+        '<td class="dimtxt" data-l="經驗">' + (x.xp ? x.xp.toLocaleString() : '—') + '</td>' +
+        '<td data-l="參考價">' + (p ? fmt(p.ref) : '<span class="dimtxt">查無</span>') + '</td>' +
+        '<td data-l="買齊成本">' + (r.cost ? fmt(r.cost) : '—') + '</td>' +
+        '<td class="per rm-m" data-l="每千 gil 軍票">' + (r.cost ? (Math.round(r.per * 10) / 10) : '—') + '</td>' +
+        '<td class="vel" data-l="日銷量">' + (p ? (Math.round(p.vel * 10) / 10) : '—') + '</td>' +
         '</tr>';
     });
     html += '</tbody></table>';

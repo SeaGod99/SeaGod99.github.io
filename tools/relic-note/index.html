@@ -37,6 +37,11 @@
       padding: 0.45rem 0.7rem; min-height: 44px; cursor: pointer;
       transition: border-color var(--transition), color var(--transition);
     }
+    @media (max-width: 600px) {   /* 兩欄排得下，九本不必一本一列 */
+      .books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .book { justify-content: space-between; gap: 0.2rem; padding: 0.45rem 0.4rem; font-size: 0.74rem; white-space: nowrap; }
+      .book .n { font-size: 0.68rem; }
+    }
     .book:hover { border-color: var(--border-hover); color: var(--text); }
     .book[aria-pressed="true"] { border-color: var(--gold); color: var(--gold-light); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); }
     .book .n { font-size: 0.72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -107,7 +112,7 @@
 <body>
 <div class="tool-header">
   <h1 class="tool-title">&#x1F4D6; 文書跑圖</h1>
-  <p class="tool-subtitle">製作 50 級光武要填的九本文書——每本 19 個討伐目標的地名、座標與進度，一本一本打勾</p>
+  <p class="tool-subtitle">做 50 級光武要填的九本文書，每本 19 個目標在哪裡，一個一個打勾</p>
 </div>
 
 <div class="wrap">
@@ -117,28 +122,21 @@
     <span class="sec-n" id="bookN"></span>
   </div>
 
-  <div class="books" id="books" role="group" aria-label="選擇文書"></div>
+  <div class="books" id="books" role="group" aria-label="選擇文書" data-fill style="--fill:246px;--fill-t:146px;--fill-d:95px"></div>
 
   <div class="tools-row">
     <button type="button" class="btn" id="btnAll">全部打勾（這一本）</button>
     <button type="button" class="btn" id="btnClear">清除這一本</button>
   </div>
 
-  <div id="body"></div>
+  <div id="body" data-fill></div>
 
+  <!-- 「屬於 50 級光武」這條由站主提供：遊戲資料裡查不到武器與書的關聯（Relic／RelicItem 是空殼、EventItem.Quest 全是 0），
+       不要因為查不到就把它刪掉；前後階段的鏈同樣沒有依據，不要憑印象補。 -->
   <p class="note">
-    <b>這九本文書屬於 50 級光武的製作流程。</b>（這條資訊由站主提供——
-    遊戲的資料表裡<b>查不到武器與書的關聯</b>，所以本站不自稱知道完整階段鏈。）<br>
-    <b>這頁只涵蓋「填文書」這一段。</b> 前後階段的鏈不在遊戲的資料表裡——
-    <code>Relic</code>／<code>RelicItem</code> 兩張表是空殼、九本書的 <code>EventItem.Quest</code> 全是 0，
-    所以「哪把武器要幾本書」「書從哪個 NPC 拿」「下一階段要什麼」查不到依據，一律不寫，
-    免得憑印象寫錯害人白跑。<br>
-    <b>首領的副本連結只給名稱唯一的副本</b>：資料分不出首領在同名副本的哪一個時
-    （<code>dungeons.json</code> 沒有首領資料），寧可少一個連結，不要送人去打錯副本。
-    2026-10-10 前有三個首領因此沒連結——原因其實是副本名掛錯（三個優雷卡區域借用了迷宮名），
-    副本名改用台服客戶端之後已全部接上。<br>
-    <b>一般怪的座標只給官方出沒地那張圖上的</b><span id="coordN"></span>，查不到的只顯示出沒地名。FATE 的座標齊全。<br>
-    進度存在這台瀏覽器裡（<code>ffxiv_relic_note</code>），可從首頁「進度備份」匯出。
+    這九本文書是<b>做 50 級光武時要填的</b>，這頁只管「填文書」這一段。哪把武器要幾本、書在哪裡拿查不到，所以沒有寫。<br>
+    <b>一般怪的座標只給官方出沒地那張圖上的</b><span id="coordN"></span>，查不到的只寫出沒地名。首領在哪個副本，也只在確定時才給連結。<br>
+    進度存在這個瀏覽器裡，首頁的「進度備份」可以匯出。
   </p>
 </div>
 
@@ -197,7 +195,7 @@
   function coordBtn(at) {
     if (!at) return '';
     var flag = '/coord ' + at.x.toFixed(1) + ' ' + at.y.toFixed(1) + ' ' + at.mapName;
-    return '<button type="button" class="coord" data-flag="' + esc(flag) + '" title="複製到剪貼簿，貼進遊戲聊天欄會標在地圖上">📋 ' + esc(flag) + '</button>';
+    return '<button type="button" class="coord" data-flag="' + esc(flag) + '" title="複製座標">📋 ' + esc(flag) + '</button>';
   }
 
   function row(key, name, where, at) {

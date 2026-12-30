@@ -56,6 +56,8 @@
     #back { margin-bottom: 0.9rem; }
     @media (max-width: 700px) { .wrap { padding: 0.6rem 1rem 2rem; } .fits, .ls, .gs { grid-template-columns: minmax(0, 1fr); } .top label { flex: 1 1 9rem; } .top select { width: 100%; } }
     @media (pointer: coarse) { .chip, .in { min-height: 44px; } .pc a { display: inline-flex; min-height: 44px; align-items: center; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .ls > li, .gs > li { content-visibility: auto; contain-intrinsic-height: auto 118px; }
   </style>
   <script src="../../assets/js/theme.js"></script>
 </head>
@@ -74,7 +76,7 @@
       <label class="ck"><input type="checkbox" id="full">整套都拿得到</label>
     </div>
     <button type="button" class="chip" id="back" hidden>← 主要角色</button>
-    <div id="out"></div>
+    <div id="out" data-fill></div>
     <p class="note">照遊戲裡的模型編號比對，所以列的是「長得一樣的裝備」，不代表 NPC 真的穿那一件。同款有好幾件時，先列染得了那個顏色、市場買得到的。<br>
       同一個 NPC 在不同劇情會換裝，新的排前面；版本是那個 NPC 加進遊戲的版本。價格是全 DC（陸行鳥）目前在架的最低價，不分 NQ、HQ。</p>
   </div>

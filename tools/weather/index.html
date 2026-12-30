@@ -193,24 +193,24 @@
 
   <!-- Tab: Single -->
   <div class="tab-content active" id="tab-single">
-    <div class="zone-controls">
+    <div class="zone-controls" data-fill style="--fill:260px;--fill-t:152px;--fill-d:84px">
       <button class="grp-btn active" id="grp-lanoscea" onclick="setGroup('lanoscea')">拉諾西亞</button>
       <button class="grp-btn" id="grp-thanalan"  onclick="setGroup('thanalan')">薩納蘭</button>
       <button class="grp-btn" id="grp-shroud"    onclick="setGroup('shroud')">黑衣森林</button>
-      <button class="grp-btn" id="grp-hw"        onclick="setGroup('hw')">3.0 蒼天</button>
-      <button class="grp-btn" id="grp-sb"        onclick="setGroup('sb')">4.0 紅蓮</button>
-      <button class="grp-btn" id="grp-shb"       onclick="setGroup('shb')">5.0 暗影</button>
-      <button class="grp-btn" id="grp-ew"        onclick="setGroup('ew')">6.0 曉月</button>
-      <button class="grp-btn" id="grp-dt"        onclick="setGroup('dt')">7.0 金曦</button>
-      <button class="grp-btn" id="grp-eureka"    onclick="setGroup('eureka')">優雷卡 ⚠️</button>
-      <select id="zone-sel" onchange="onZoneChange()"></select>
+      <button class="grp-btn" id="grp-hw"        onclick="setGroup('hw')">3.x 蒼天伊修加爾德</button>
+      <button class="grp-btn" id="grp-sb"        onclick="setGroup('sb')">4.x 紅蓮解放者</button>
+      <button class="grp-btn" id="grp-shb"       onclick="setGroup('shb')">5.x 漆黑反叛者</button>
+      <button class="grp-btn" id="grp-ew"        onclick="setGroup('ew')">6.x 曉月之終途</button>
+      <button class="grp-btn" id="grp-dt"        onclick="setGroup('dt')">7.x 黃金遺產</button>
+      <button class="grp-btn" id="grp-eureka"    onclick="setGroup('eureka')">優雷卡</button>
+      <select id="zone-sel" style="min-width:min(100%,240px)" onchange="onZoneChange()"></select>
     </div>
     <div id="unverified-notice" style="display:none;background:rgba(248,190,0,0.12);border:1px solid rgba(248,190,0,0.4);border-radius:7px;padding:9px 14px;font-size:13px;color:#f8be00;margin-bottom:14px;">
       ⚠️ 優雷卡天氣表為社群推測值（maps.json 無官方資料），可能不完全準確。如發現錯誤歡迎回報。
     </div>
-    <nav class="xl" id="zone-xl" data-xl="map" data-here="weather"></nav>
+    <nav class="xl" id="zone-xl" data-xl="map" data-here="weather" data-fill style="--fill:96px;--fill-t:44px;--fill-d:32px"></nav>
     <div class="sec-title">未來 24 個天氣時段</div>
-    <div class="forecast-grid" id="forecast-grid"></div>
+    <div class="forecast-grid" id="forecast-grid" data-fill></div>
     <div class="search-panel">
       <div class="sec-title" style="margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <span>🔍 目標天氣搜尋</span>
@@ -228,12 +228,12 @@
       <button class="grp-btn active" id="mgrp-lanoscea" onclick="setMGroup('lanoscea')">拉諾西亞</button>
       <button class="grp-btn" id="mgrp-thanalan"  onclick="setMGroup('thanalan')">薩納蘭</button>
       <button class="grp-btn" id="mgrp-shroud"    onclick="setMGroup('shroud')">黑衣森林</button>
-      <button class="grp-btn" id="mgrp-hw"        onclick="setMGroup('hw')">3.0 蒼天</button>
-      <button class="grp-btn" id="mgrp-sb"        onclick="setMGroup('sb')">4.0 紅蓮</button>
-      <button class="grp-btn" id="mgrp-shb"       onclick="setMGroup('shb')">5.0 暗影</button>
-      <button class="grp-btn" id="mgrp-ew"        onclick="setMGroup('ew')">6.0 曉月</button>
-      <button class="grp-btn" id="mgrp-dt"        onclick="setMGroup('dt')">7.0 金曦</button>
-      <button class="grp-btn" id="mgrp-eureka"    onclick="setMGroup('eureka')">優雷卡 ⚠️</button>
+      <button class="grp-btn" id="mgrp-hw"        onclick="setMGroup('hw')">3.x 蒼天伊修加爾德</button>
+      <button class="grp-btn" id="mgrp-sb"        onclick="setMGroup('sb')">4.x 紅蓮解放者</button>
+      <button class="grp-btn" id="mgrp-shb"       onclick="setMGroup('shb')">5.x 漆黑反叛者</button>
+      <button class="grp-btn" id="mgrp-ew"        onclick="setMGroup('ew')">6.x 曉月之終途</button>
+      <button class="grp-btn" id="mgrp-dt"        onclick="setMGroup('dt')">7.x 黃金遺產</button>
+      <button class="grp-btn" id="mgrp-eureka"    onclick="setMGroup('eureka')">優雷卡</button>
     </div>
     <div class="mz-grid" id="mz-grid"></div>
   </div>
@@ -893,9 +893,7 @@ window.toggleW = toggleW;
   }
   // 初始化分組按鈕（只顯示對應到 GROUPS 的按鈕）
   Object.keys(GROUPS).forEach(k => {
-    const btn = document.getElementById('grp-'+k);
-    if (!btn) return;
-    btn.textContent = GROUPS[k].label || k;
+    ['grp-', 'mgrp-'].forEach(p => { const btn = document.getElementById(p + k); if (btn) btn.textContent = GROUPS[k].label || k; });
   });
   setGroup('lanoscea');
   // 先讀網址再套用（§3.17：順序顛倒的話 setGroup 裡的 syncURL 會把 query 當場洗掉）

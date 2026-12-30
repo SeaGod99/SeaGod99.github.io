@@ -188,6 +188,7 @@
     .item-detail:empty { display: none; }
     /* 開著物品頁時，搜尋與結果先收起來：要看的東西在最上面，不用捲過整頁結果 */
     #tab-search.has-detail .search-wrap { display: none; }
+    #itemDetail > .loading, #dMarket > .loading { min-height: 90vh; }   /* 先佔住位置，價格出來時下面才不會被推走（知識庫 §3.22） */
     .d-back { margin-bottom: 14px; }
     .detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
     .detail-head .item-icon { width: 56px; height: 56px; }
@@ -790,6 +791,15 @@
     .pf-ic { width: 32px; height: 32px; border-radius: 5px; background: var(--bg-surface); object-fit: contain; flex-shrink: 0; }
     .pf-nm { min-width: 0; }
     .pf-table > * > tr > :first-child { min-width: 250px; }
+    @media (max-width: 700px) {   /* 手機一筆一塊（tokens.css 的 rows-m）；表頭留著，它是排序鈕 */
+      .shop-scroll table.pf-table.rows-m { min-width: 0; }
+      .shop-scroll table.pf-table.rows-m > * > tr > :first-child { min-width: 0; }
+      .pf-table.rows-m > thead { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; }
+      .pf-table.rows-m > thead > tr { display: flex; flex-wrap: wrap; gap: 0 14px; border-bottom: 1px solid var(--border); }
+      .pf-table.rows-m > thead > tr::before { content: '排序'; align-self: center; font-size: 0.74rem; color: var(--text-muted); }
+      .pf-table.rows-m > thead th { padding: 0; border: 0; min-width: 0; }
+      .pf-table.rows-m .pf-name { align-items: flex-start; }
+    }
     table.listings td.good { color: var(--green); }
     table.listings td.bad  { color: var(--red); }
 
@@ -898,7 +908,7 @@
 
     <div class="toolbar">
       <label>我的伺服器
-        <select id="homeSel" title="掛售只能在自己角色所在的伺服器，所以售價與利潤一律以這裡為準；採購則不受限，一律取全 DC 最低價"></select>
+        <select id="homeSel" title="掛售只能在自己角色所在的伺服器，所以售價與利潤一律以這裡為準；採購則不受限，一律取全 DC 最低價"><option>（尚未設定）</option></select>
       </label>
       <button class="btn" id="refreshBtn" title="清除快取並重新查詢">↻ 重新整理</button>
       <span class="update-time" id="updateTime"></span>
@@ -987,6 +997,13 @@
         <div class="search-results" id="searchResults"></div>
       </div>
       <div class="item-detail" id="itemDetail"></div>
+      <script>
+      // 從別頁點物品進來（?item=／#item=）：物品資料還沒載完就先換成物品頁的樣子，不然會先閃過搜尋畫面
+      if (/[?&#]item=\d/.test(location.search + location.hash)) {
+        document.getElementById('tab-search').classList.add('has-detail');
+        document.getElementById('itemDetail').innerHTML = '<div class="loading">載入中…</div>';
+      }
+      </script>
     </section>
 
     <!-- 製作清單 -->
@@ -1013,9 +1030,7 @@
             <span class="note" id="pasteHint"></span>
           </div>
           <p class="note">
-            <b>不解析配裝網站的連結。</b> xivgear 與 Etro 的 API 雖然都允許跨站讀取，
-            但本站沒有後端、也無法驗證它們回傳的欄位結構——照猜寫出來的解析器會在對方改格式時
-            <b>安靜地匯入錯的裝備</b>。改成貼名稱：從哪裡複製來的都能用，而且查不到的會逐行列給你看。
+            從哪裡複製來的名稱都可以，查不到的會一行一行列給你看。<b>配裝網站的連結不能貼</b>，要貼裝備名稱。
           </p>
         </div>
       </details>

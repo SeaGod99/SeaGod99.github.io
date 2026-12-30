@@ -77,6 +77,8 @@
       .pin { min-width: 20px; height: 20px; font-size: 10px; padding: 0 2px; border-width: 1.5px; }
     }
     @media (pointer: coarse) { .chip, .xy, .it, .nm a { min-height: 44px; } }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .fts > .ft { content-visibility: auto; contain-intrinsic-height: auto 177px; }
   </style>
   <script src="../../assets/js/official-terms.js"></script>
   <script src="../../assets/js/theme.js"></script>
@@ -94,8 +96,8 @@
     <label id="jobBox" hidden>職業 <select id="jobIn"></select></label>
     <label>你的等級 <input id="lvIn" type="number" inputmode="numeric" min="1" max="100"></label>
   </div>
-  <div id="main"><p class="empty">載入中…</p></div>
-  <p class="note">按座標會複製 /coord 指令，貼進遊戲聊天欄就會標在地圖上。季節活動和聯動的 FATE、還有查不到位置的沒有收。</p>
+  <div id="main" data-fill><p class="empty">載入中…</p></div>
+  <p class="note">按座標會複製成 /coord 那一行，裝了 ChatCoordinates 這類插件才會標到遊戲地圖上。季節活動和聯動的 FATE、還有查不到位置的沒有收。</p>
 </div>
 
 <footer class="page-footer">

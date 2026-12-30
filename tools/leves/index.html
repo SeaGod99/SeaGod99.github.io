@@ -81,12 +81,16 @@
     .note b { color: var(--text-dim); font-weight: 600; }
 
     /* 窄螢幕：每張理符一塊，欄名寫在數字前面（九欄的表在手機上只能橫向捲） */
+    /* 職業選單和「改記成」那列晚一步才有內容，先留位置（知識庫 §3.22） */
+    #jobSel { min-width: 99px; }
+    #mine[hidden] { display: block; visibility: hidden; min-height: 44px; }
     @media (max-width: 760px) {
       .seg-row { grid-template-columns: 1fr; }
       .seg-row .acts { justify-content: flex-start; margin-top: 0.3rem; }
       table, tbody { display: block; }
       thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      tbody tr { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border); }
+      tbody tr { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border);
+        content-visibility: auto; contain-intrinsic-height: auto 210px; }   /* 畫面外的先不排版（知識庫 §3.22） */
       tbody td { border: 0; padding: 0; text-align: left; }
       tbody td.wide { flex: 1 0 100%; }
       tbody td[data-l]::before { content: attr(data-l) ' '; color: var(--text-muted); font-weight: 400; font-size: 0.73rem; }
@@ -108,7 +112,7 @@
 
 <div class="wrap">
   <div class="panel">
-    <div class="fields">
+    <div class="fields" data-fill style="--fill:0px;--fill-t:147px;--fill-d:68px">
       <div class="f">
         <label for="jobSel">職業</label>
         <select id="jobSel"></select>
@@ -141,7 +145,7 @@
     <p class="hint" id="bonusHint">經驗加成：交一張，看實得經驗比表上多幾成就填多少（HQ 交付、料理、部隊特效都算在內）。</p>
   </div>
 
-  <section class="panel plan"><div id="planSum" aria-live="polite"></div><div id="planList"></div></section>
+  <section class="panel plan"><div id="planSum" aria-live="polite"></div><div id="planList" data-fill></div></section>
 
   <div class="panel">
     <div class="fields">
@@ -174,10 +178,8 @@
   </table></div>
 
   <p class="note">
-    <b>經驗與金幣是遊戲資料的原值</b>，張數以「每張都交滿」計算。
-    <b>HQ 交付的加成倍率不在遊戲資料裡</b>，所以沒有列出來；填進「經驗加成」就會算進張數。<br>
-    <b>可交 N 次</b>的理符，一張可以交 N 份，經驗與金幣每交一次給一次，配額只扣一次。
-    等級高於理符不會打折；例外是 Lv90 以後交 Lv90 以下的理符，只給 1,000 經驗。<br>
+    張數以「每張都交滿」計算。<b>HQ 交付多給多少查不到</b>，所以沒有列；把看到的加成填進「經驗加成」就會算進張數。<br>
+    <b>可交 N 次</b>的理符，一張可以交 N 份，經驗與金幣每交一次給一次，配額只扣一次。等級高於理符不會打折；例外是 Lv90 以後交 Lv90 以下的理符，只給 1,000 經驗。<br>
     配額每 12 小時回 3 點、上限 100。Lv50 以後的理符要先到得了發放的城市。
   </p>
 </div>

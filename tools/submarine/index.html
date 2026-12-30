@@ -92,7 +92,7 @@
     .modes .mode { font-size: 0.86rem; font-weight: 600; }
     [hidden] { display: none !important; }
 
-    @media (max-width: 700px) { .table-wrap { overflow-x: auto; } table { min-width: 40rem; } }
+    @media (max-width: 700px) { .table-wrap { overflow-x: auto; } }
     @media (pointer: coarse) { .f select, .f input { min-height: 44px; } }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
@@ -114,27 +114,28 @@
     <h2>我的潛水艇</h2>
     <!-- 一個部隊最多四艘，所以四個位子固定存在（不是「新增」的清單）。
          按一下切過去，改動即時存回那一艘。 -->
-    <div class="boats" id="boats" role="group" aria-label="選擇潛水艇"></div>
-    <div class="fields" id="partFields"></div>
+    <div class="boats" id="boats" role="group" aria-label="選擇潛水艇" data-fill style="--fill:95px;--fill-t:44px;--fill-d:44px"></div>
+    <div class="fields" id="partFields" data-fill style="--fill:291px;--fill-t:68px;--fill-d:64px"></div>
     <div class="fields" style="margin-top:0.7rem">
       <div class="f">
         <label for="rankIn">艇的階級</label>
         <input class="num" id="rankIn" type="number" min="1" max="145" step="1" value="1">
       </div>
     </div>
-    <div class="totals" id="totals"></div>
+    <div class="totals" id="totals" data-fill style="--fill:64px;--fill-t:22px;--fill-d:22px"></div>
   </div>
 
   <details class="panel mats" id="subMats">
     <summary>&#x1F528; 建造材料（部隊工房）——上面這 4 件部件要交哪些素材</summary>
     <div class="mats-body"></div>
-    <p class="note">素材與數量取自台服客戶端（CompanyCraftSequence／Process，數量＝一次交幾個 × 要交幾次，已與 Teamcraft 全數核對）。
-      標「另外取得」的沒有配方，要採集、向 NPC 買或從其他管道取得；有配方的到市場頁會往下展開。</p>
+    <p class="note">
+      數量＝一次交幾個 × 要交幾次。標「另外取得」的沒有配方，要採集、向 NPC 買或從其他地方拿；有配方的到市場頁會往下展開。
+    </p>
   </details>
 
   <div class="status" id="status">載入中…</div>
 
-  <div class="table-wrap"><table>
+  <div class="table-wrap" data-fill><table class="rows-m">
     <thead><tr>
       <th>航點</th><th>海域</th><th>階級</th><th>桶</th><th>距離</th><th>時間</th><th>經驗</th>
       <th title="單趟經驗 ÷ 航行小時">經驗／小時</th>
@@ -143,16 +144,10 @@
   </table></div>
 
   <p class="note">
-    <b>部位名取自道具分類</b>（潛水艇組件（船首）…），不是從 <code>SubmarinePart.Slot</code> 編號推的——
-    那個編號與道具順序不一致，照順序猜會四個部位全錯。<br>
-    <b>本站不提供「勾幾個點跑一趟要幾桶」的試算。</b> 那個公式不在遊戲資料裡（牽涉點與點之間的距離與航行規則），
-    憑印象算出來的桶數會讓你把艇派出去回不來。表上的<b>桶</b>與<b>時間</b>是各航點自己的數值。<br>
-    灰掉的是<b>階級還不夠</b>的航點。航點名來自台服語系檔，查不到的（20 個）不顯示。<br>
-    <b>四艘的配置各自記住</b>（一個部隊最多四艘）。改動即時存在瀏覽器裡（<code>ffxiv_submarine_boats</code>），
-    帶 <code>?rank=&amp;…</code> 參數的分享連結<b>優先於本機存檔</b>，套用後會寫進你當前選的那一艘。<br>
-    <b>不提供「哪個航點掉什麼」。</b> 那份資料不在遊戲的資料表裡——<code>SubmarineExplorationLog</code>
-    只有一個未知欄位、<code>SubmarineExploration</code> 沒有任何掉落欄位，Teamcraft 的航點表也只有名稱與地點。
-    那是社群整理出來的知識，本站不憑印象寫。</p>
+    <b>桶</b>和<b>時間</b>是每個航點自己的數值。<b>不提供「勾幾個點跑一趟要幾桶」的試算</b>：公式不在遊戲資料裡，算錯了艇會回不來。<br>
+    灰掉的是<b>階級還不夠</b>的航點，台服還沒有名字的 20 個不列。<b>不提供「哪個航點掉什麼」</b>，遊戲資料裡查不到。<br>
+    <b>四艘的配置各自記住</b>，存在這個瀏覽器裡。打開別人分享的連結會套用連結裡的配置，並存進你目前選的那一艘。
+  </p>
   </div>
 
   <div id="airView" hidden>
@@ -170,23 +165,22 @@
     <details class="panel mats" id="airMats">
       <summary>&#x1F528; 建造材料（部隊工房）——上面這 4 件部件要交哪些素材</summary>
       <div class="mats-body"></div>
-      <p class="note">素材與數量取自台服客戶端（同潛水艇）。標「另外取得」的沒有配方。</p>
+      <p class="note">
+        數量＝一次交幾個 × 要交幾次。標「另外取得」的沒有配方。
+      </p>
     </details>
     <div class="status" id="airStatus">載入中…</div>
-    <div class="table-wrap"><table>
+    <div class="table-wrap"><table class="rows-m">
       <thead><tr>
         <th>航點</th><th>階級</th><th>桶</th><th>距離</th><th>時間</th><th>經驗</th>
-        <th title="單趟經驗 ÷ 航行小時">經驗／小時</th><th title="遊戲資料的 SurveillanceReq 欄位，照原值列出">索敵需求</th>
+        <th title="單趟經驗 ÷ 航行小時">經驗／小時</th><th title="照遊戲資料列出">索敵需求</th>
       </tr></thead>
       <tbody id="airBody"></tbody>
     </table></div>
     <p class="note">
-      規則與潛水艇相同：<b>部位名取自道具分類</b>（飛空艇組件（船體）…），部件與數值靠道具的 <code>AdditionalData</code>
-      對到 <code>AirshipExplorationPart</code>，不從 <code>Slot</code> 編號推。航點名來自台服語系檔（雲海01–24），
-      雲冠群島的載客航班不是探索航點，不列。<br>
-      <b>數值只做相加</b>：四個部件的能力值合計。飛空艇的等級表只有可載量與升級經驗，<b>沒有能力值加成</b>（潛水艇才有），
-      所以階級只影響可載量與哪些航點去得了。<b>不判定「這組配置跑得成某個航點」</b>，也不提供多點航程試算與掉落——理由同潛水艇。<br>
-      「索敵需求」是遊戲資料裡的欄位原值，本站不解讀它的作用。飛空艇的配置存在瀏覽器裡（<code>ffxiv_airship</code>，只記一艘）。
+      <b>數值只做相加</b>：四個部件的能力值合計。階級只影響可載量，和哪些航點去得了。<br>
+      「索敵需求」照遊戲資料列出，它怎麼影響結果查不到。和潛水艇一樣，不算一趟要幾桶，也沒有掉落資料。<br>
+      配置存在這個瀏覽器裡，只記一艘。
     </p>
   </div>
 </div>
@@ -351,15 +345,15 @@
       var ph = perHr(d);
       var locked = d.rankReq > t.rank;
       return '<tr' + (locked ? ' class="locked"' : '') + '>' +
-        '<td><span class="dn">' + esc(d.name) + '</span>' +
+        '<td class="rm-n"><span class="dn">' + esc(d.name) + '</span>' +
           (d.stars ? ' <span class="star">' + '★'.repeat(d.stars) + '</span>' : '') + '</td>' +
-        '<td>' + esc(d.sector || '') + '</td>' +
-        '<td>' + d.rankReq + (locked ? ' <span class="lock">不足</span>' : '') + '</td>' +
-        '<td>' + d.tanks + '</td>' +
-        '<td>' + d.distance + '</td>' +
-        '<td>' + (d.minutes / 60).toFixed(1) + ' 時</td>' +
-        '<td>' + fmt(d.exp) + '</td>' +
-        '<td class="per">' + fmt(ph) + '</td>' +
+        '<td data-l="海域">' + esc(d.sector || '') + '</td>' +
+        '<td data-l="階級">' + d.rankReq + (locked ? ' <span class="lock">不足</span>' : '') + '</td>' +
+        '<td data-l="桶">' + d.tanks + '</td>' +
+        '<td data-l="距離">' + d.distance + '</td>' +
+        '<td data-l="時間">' + (d.minutes / 60).toFixed(1) + ' 時</td>' +
+        '<td data-l="經驗">' + fmt(d.exp) + '</td>' +
+        '<td class="per rm-m" data-l="經驗／小時">' + fmt(ph) + '</td>' +
       '</tr>';
     }).join('');
     renderMats('subMats', myParts());
@@ -510,13 +504,13 @@
     $('airBody').innerHTML = rows.map(function (d) {
       var locked = d.rankReq > rank;
       return '<tr' + (locked ? ' class="locked"' : '') + '>' +
-        '<td><span class="dn">' + esc(d.name) + '</span></td>' +
-        '<td>' + d.rankReq + (locked ? ' <span class="lock">不足</span>' : '') + '</td>' +
-        '<td>' + d.tanks + '</td><td>' + d.distance + '</td>' +
-        '<td>' + (d.minutes / 60).toFixed(1) + ' 時</td>' +
-        '<td>' + (d.exp ? fmt(d.exp) : '—') + '</td>' +
-        '<td class="per">' + (d.exp ? fmt(perHr(d)) : '—') + '</td>' +
-        '<td>' + (d.surveillanceReq || '—') + '</td>' +
+        '<td class="rm-n"><span class="dn">' + esc(d.name) + '</span></td>' +
+        '<td data-l="階級">' + d.rankReq + (locked ? ' <span class="lock">不足</span>' : '') + '</td>' +
+        '<td data-l="桶">' + d.tanks + '</td><td data-l="距離">' + d.distance + '</td>' +
+        '<td data-l="時間">' + (d.minutes / 60).toFixed(1) + ' 時</td>' +
+        '<td data-l="經驗">' + (d.exp ? fmt(d.exp) : '—') + '</td>' +
+        '<td class="per rm-m" data-l="經驗／小時">' + (d.exp ? fmt(perHr(d)) : '—') + '</td>' +
+        '<td data-l="索敵需求">' + (d.surveillanceReq || '—') + '</td>' +
       '</tr>';
     }).join('');
     renderMats('airMats', ps);

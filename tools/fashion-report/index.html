@@ -149,6 +149,8 @@
     .fl-grid { grid-template-columns: 1fr; }
     .state-side { text-align: left; margin-left: 0; }
   }
+    /* 畫面外的先不排版，換篩選才不會卡（知識庫 §3.22） */
+    .fl-row { content-visibility: auto; contain-intrinsic-height: auto 180px; }
 </style>
   <script src="../../assets/js/theme.js"></script>
 <script src="../../assets/js/unlock-banner.js"></script>
@@ -160,9 +162,10 @@
   <p class="tool-subtitle">每週固定版型的完整配裝表——含染劑成本與部族聲望等隱形門檻</p>
   <div class="header-divider"></div>
 </div>
+<div class="sgt-unlock-slot" style="--fill:94px;--fill-t:73px;--fill-d:73px"></div>
 
 <main class="main">
-  <div id="app"><p style="color:var(--text-dim)">載入中…</p></div>
+  <div id="app" data-fill><p style="color:var(--text-dim)">載入中…</p></div>
 </main>
 
 <div id="toast">已複製</div>

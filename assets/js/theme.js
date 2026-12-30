@@ -130,6 +130,8 @@ window.SGT_query = function (o) {
 
   function buildToggle() {
     if (document.getElementById('theme-toggle')) return;
+    var narrow = window.matchMedia ? window.matchMedia('(max-width: 600px)') : null;
+    function fold(open) { wrap.classList.toggle('open', open); }
     var wrap = document.createElement('div');
     wrap.id = 'theme-toggle';
     wrap.setAttribute('role', 'group');
@@ -141,10 +143,17 @@ window.SGT_query = function (o) {
       b.textContent = m.icon;
       b.title = m.label;
       b.setAttribute('aria-label', m.label);
-      b.addEventListener('click', function () { choose(m.v); });
+      b.addEventListener('click', function () {
+        // 手機上只露出目前那一顆（theme.css），先按開再選——三顆攤開會一直蓋住右下角的內容
+        if (narrow && narrow.matches && !wrap.classList.contains('open')) { fold(true); return; }
+        choose(m.v);
+        fold(false);
+      });
       wrap.appendChild(b);
     });
     document.body.appendChild(wrap);
+    document.addEventListener('pointerdown', function (e) { if (!wrap.contains(e.target)) fold(false); });
+    wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape') fold(false); });
     syncButtons();
   }
 
@@ -223,6 +232,12 @@ window.SGT_query = function (o) {
       var el = document.createElement('script');
       el.src = (root || '') + 'assets/js/nav.js';
       el.defer = true;
+      // 頂列還沒插入前先空出它的高度（tokens.css），nav.js 插好就拿掉；載入失敗也要拿掉，不然頁頂會空一條
+      var html = document.documentElement;
+      html.setAttribute('data-nav', 'wait');
+      el.onerror = function () { html.removeAttribute('data-nav'); };
+      // 這一頁的「要先解鎖」提示按過 ✕ 的，不要替它留位置（unlock-banner.js 寫的 path:）
+      try { if ((localStorage.getItem('ffxiv_unlock_banner_dismissed') || '').indexOf('path:' + location.pathname.replace(/^.*?(\/(?:tools|collections)\/[^/]*\/).*$/, '$1') + '"') >= 0) html.setAttribute('data-nobanner', ''); } catch (e) { /* 讀不到就照樣留 */ }
       (document.head || document.documentElement).appendChild(el);
 
       // 6) 共用提示元件 toast.js（取代原生 alert／confirm）。

@@ -101,3 +101,7 @@
   .et-bar .et-time { font-size: 26px; }
   .et-bar .et-rt { margin-left: 0; text-align: left; }
 }
+
+/* 還沒長出來之前先佔位置，下面的內容才不會往下跳（手機三欄疊成三列） */
+#etBar:empty { min-height: 239px; margin-bottom: 24px; }
+@media (min-width: 621px) { #etBar:empty { min-height: 104px; } }

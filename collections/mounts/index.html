@@ -23,7 +23,7 @@
     .col-name { padding-right: 16px; }
     .mount-patch { font-size: 10px; color: var(--text-muted); }
 
-    @media (max-width: 600px) { .col-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .col-grid { grid-template-columns: 1fr 1fr; } .col-card { padding: 12px; } }
     @media (max-width: 380px) { .col-grid { grid-template-columns: 1fr; } }
   </style>
   <script src="../../assets/js/patch-gate.js"></script>
@@ -104,7 +104,7 @@ CollectionTracker.init({
     var seatsLabel = m.seats != null ? (seatsMap[m.seats] || (m.seats + '人')) : '';
     var sources = m.sources || [];
     var sourceTags = sources.length
-      ? sources.map(function (s) { return '<span class="src-tag type-' + esc(s.type) + '">' + esc(s.type) + '</span>'; }).join('')
+      ? Array.from(new Set(sources.map(function (s) { return s.type; }))).map(function (t) { return '<span class="src-tag type-' + esc(t) + '">' + esc(t) + '</span>'; }).join('')
       : '<span class="src-tag placeholder">待補充</span>';
     var detailText = sources.length
       ? CollectionTracker.sourceTexts(sources)

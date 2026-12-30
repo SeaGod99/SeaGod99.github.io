@@ -150,7 +150,7 @@ const HTML = readFileSync(join(ROOT, 'tools/market/index.html'), 'utf8');
 {
   push('原始碼寫下「為什麼不解析 xivgear／Etro 的連結」',
     JS.indexOf('為什麼不解析 xivgear') >= 0 && JS.indexOf('安靜地匯入錯的裝備') >= 0, '');
-  push('  頁面也對使用者講明', HTML.indexOf('不解析配裝網站的連結') >= 0, '');
+  push('  頁面也對使用者講明', HTML.indexOf('配裝網站的連結不能貼') >= 0, '');
   /* 只在註解裡提到那兩個站是可以的，但**程式碼裡不該真的去打它們**。
      先把區塊註解拿掉再掃（§4.90：掃程式碼的斷言要先拿掉註解）。 */
   const CODE = JS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/[^\n]*/gm, '');
