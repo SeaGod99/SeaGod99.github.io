@@ -80,12 +80,12 @@
     <button id="tabSalvager" class="active">&#x1F45A; 報酬管理人</button>
     <button id="tabCurrency">&#x1F39F;&#xFE0F; 活動貨幣</button>
   </div>
-  <select class="sel" id="groupSel"></select>
-  <input class="search" id="searchInput" type="search" placeholder="搜尋物品名稱…" autocomplete="off">
+  <select class="sel" id="groupSel" aria-label="哪個活動"></select>
+  <input class="search" id="searchInput" aria-label="搜尋物品名稱" type="search" placeholder="搜尋物品名稱…" autocomplete="off">
 </div>
 
 <div class="status" id="statusLine"></div>
-<div class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
+<div role="main" class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
   <b>報酬管理人</b>在各主城，可以用<b>金幣</b>買回過往季節活動的裝備，多數只要 39–59 gil。<br>
@@ -98,7 +98,7 @@
 </footer>
 
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
   var ICON_CDN = 'https://xivapi.com';
   var DB = { events: [], currencies: [] };
@@ -128,7 +128,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var html = gs.map(function (g) {
       total += g.items.length;
       var list = g.items.filter(function (i) {
-        return !needle || sgtFold(i.name).indexOf(needle) >= 0 || sgtFold(i.category || '').indexOf(needle) >= 0;
+        return !needle || window.SGT_match(sgtFold(i.name), needle) || window.SGT_match(sgtFold(i.category || ''), needle);
       });
       if (!list.length) return '';
       shown += list.length;

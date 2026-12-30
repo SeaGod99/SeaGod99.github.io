@@ -100,7 +100,7 @@ async function main() {
       region: ok(region) ? region : null, type: "instance",
       sizeFactor: f.SizeFactor ?? 100, offsetX: f.OffsetX ?? 0, offsetY: f.OffsetY ?? 0,
       ...(weatherRates.length ? { weatherRates } : {}),
-      image: { key, local: `/assets/maps/${String(key).replace("/", "_")}.jpg`, url: `https://v2.xivapi.com/api/asset/map/${key}` },
+      image: { key, local: `/assets/maps/${String(key).replace("/", "_")}.avif`, url: `https://v2.xivapi.com/api/asset/map/${key}` },
       patch: prevNamed.has(pid) ? (placePatch.get(pid) ?? null) : rel.version,
     };
     db.data.push(entry);

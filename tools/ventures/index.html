@@ -92,13 +92,13 @@
   <div class="fieldset"><label for="catSel">職業</label><select class="sel" id="catSel"></select></div>
   <div class="fieldset"><label for="lvInput">等級</label><input class="num" id="lvInput" type="number" min="1" max="100" step="1" value="100"></div>
   <div class="fieldset"><label for="statInput" id="statLabel">識別力</label><input class="num" id="statInput" type="number" min="0" step="1" value="0"></div>
-  <select class="sel" id="scopeSel"></select>
+  <select class="sel" id="scopeSel" aria-label="哪個伺服器的價格"></select>
   <label class="chk"><input type="checkbox" id="hideNoPrice" checked> 隱藏查無市價</label>
   <button class="refresh-btn" id="refreshBtn">&#x1F504; 重新查價</button>
 </div>
 
 <div class="status" id="statusLine"></div>
-<div class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
+<div role="main" class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
   <b>每趟收益</b>＝參考價 × 帶回數量 × 0.95（扣 5% 交易稅）。參考價先看近期成交均價，沒有成交就用目前最低價；查價範圍先用你在市場頁設定的伺服器。<br>

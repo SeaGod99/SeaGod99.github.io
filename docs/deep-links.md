@@ -88,7 +88,7 @@
 | 頁面 | 參數 | 備註 |
 |------|------|------|
 | 收藏追蹤（13 頁） | `q` `own` `sort` `f_<id>` `p` `id` | 引擎統一提供，各頁不必自己寫 |
-| 市場查價 `/tools/market/` | `#item=<id>` `#node=<id>` `#craft` `#craft=<id>:<數量>,…` `#profit` `#lists` `#collect`<br>別名：`?item=<id>` `?tab=<分頁>` `?craft=<id>:<數量>,…`；`?view=simple\|tree\|route` 指定製作清單的檢視 | **內部導覽用 hash**（歷史因素，與上一頁／下一頁的狀態機綁在一起）；<br>外部連進來兩種都收 |
+| 市場查價 `/tools/market/` | `#item=<id>` `#node=<id>` `#craft` `#craft=<id>:<數量>,…` `#profit` `#lists` `#collect`<br>別名：`?item=<id>` `?tab=<分頁>` `?craft=<id>:<數量>,…`；`?view=simple\|tree\|route` 指定製作清單的檢視<br>搜尋條件：`q`、`job`＝製作職業（逗號分隔）、`cl`／`el`＝製作／裝備等級 `起-迄`、`ej`＝可裝備職業、`cat`＝分類、`src`＝取得方式、`mk=1`＝市場板買得到的、`s`＝排序 | **內部導覽用 hash**（歷史因素，與上一頁／下一頁的狀態機綁在一起）；<br>外部連進來兩種都收。搜尋條件 12-31 起會記著；`item`／`tab`／`craft` 用過就從網址拿掉，重新整理才不會又跳回去 |
 | 製作理符 `/tools/leves/` | `job`＝職業名、`lv`、`to`＝目標等級、`xp`＝這一級已有經驗、`b`＝經驗加成 %、`by=item`、`m=all`、`s` | 沒給 `job`／`lv` 就用記錄的。市場頁「製作理符」用途連 `?job=&lv=` |
 | 料理・藥品 `/tools/food/` | `k=med`＝藥品、`u`＝用途（`craft`／`gather`／`other`／`exp`）、`s`＝屬性 id（逗號分隔，**順序＝排序先後**）、`q=nq`、`o=price`、`scope`、`n`＝名稱 | 只給 `s` 時用途跟著屬性走。使用者的數值存 `ffxiv_food_stats`（`craft`／`gather`＝改用哪一頁的），不寫網址 |
 | 同外觀 `/tools/look-alikes/` | `id`＝物品 id、`q`、`job`＝職業縮寫、`mk=1`＝市場板有的、`dye=1`＝能染的、`cat`＝部位（沒選裝備時） | 幻化配裝圖鑑的裝備列連 `?id=`；`q` 與 `id` 同時給時看 `q` |
@@ -121,9 +121,13 @@
 | 雇員探險 `/tools/ventures/` | `c`＝職業分類 id、`lv`、`s`＝識別力／裝等、`scope` | ⚠ 這裡的 `c` 與貨幣變現的 `c` 不同義 |
 | 季節活動商店 `/tools/seasonal-shop/` | `t`＝分頁（`salvager`／`currency`）、`g`＝分組名、`q` | |
 | 無人島 `/tools/island/` | `t` `h` `theme` `sort` `now` `star` `size` `drop` `asort` `m` `layer` `tool` `q`；只讀：`an`＝動物名 | 四個分頁各有自己的狀態。動物分頁 `now=1` 只看現在出現、`star=1` 只看 ⭐ 追蹤（12-13）。`?t=an&an=<動物名>` 是「現在能做什麼」與命令面板（12-14 起）連過來用的：填進搜尋框，之後就是一般的 `q`。有搜尋字時名稱或舊名完全相同的排第一 |
+| 限時採集 `/tools/gathering/` | `q`、`m`＝地圖、`job`＝職業名、`type`＝節點種類、`produce`＝產物類型、`ver`＝資料片、`star=1`＝只看追蹤 | 只記條件，追蹤的目標存在瀏覽器裡 |
+| 時尚品鑑 `/tools/fashion-report/` | `slot`＝部位、`get`＝取得門檻、`sort`、`q` | 裝備清單的條件 |
+| 鑲嵌試算 `/tools/melding/` | `stat`＝屬性、`g`＝魔晶石階級、`q`＝裝備是不是 HQ、`n`＝鑲到第幾個禁忌孔、`w`＝查價的伺服器、`pcs`＝件數 | ⚠ 這裡的 `q` 不是搜尋 |
+| 冒險者分隊 `/tools/squadron/` | `v`＝當週配置、`vm`＝反推配置時的來源任務 | 名冊存在瀏覽器裡 |
 | 副本圖鑑 `/tools/duty-codex/` | `q`、`t`＝類型、`e`＝資料片、`lv`、`c`＝收藏（`has` 有收藏品掉落／`need` 還有我沒收的）、`id`＝`duty:<副本 id>` | `?id=` 只列那一個副本，會清掉其他篩選 |
 | 地圖待辦 `/tools/zone/` | `m`＝地圖 mapId | 不帶＝地圖清單；沒有資料的 `m` 退回清單。命令面板的「地圖待辦」帶 `?m=`。「只列還缺的」等偏好存 `ffxiv_zone_prefs`，不寫網址 |
-| 狩獵目標 `/tools/hunts/` | `m`＝地圖 mapId、`r`＝階級（`S`／`A`／`B`）、`t=bill`＝通緝令分頁 | 不帶＝地圖清單；不認得的 `m` 退回清單、不認得的 `r` 當成全部。命令面板的「狩獵目標」帶 `?m=&r=`。加入的通緝令存 `ffxiv_hunts_bills`，不寫網址 |
+| 狩獵目標 `/tools/hunts/` | `m`＝地圖 mapId、`r`＝階級（`S`／`A`／`B`）、`t=bill`＝通緝令分頁、`q`、`k`＝通緝令種類（配 `t=bill`） | 不帶＝地圖清單；不認得的 `m` 退回清單、不認得的 `r` 當成全部。命令面板的「狩獵目標」帶 `?m=&r=`。加入的通緝令存 `ffxiv_hunts_bills`，不寫網址 |
 | NPC 商店目錄 `/tools/npc-shops/` | `m`＝地圖 mapId、`q`、`c`＝收藏（`has`／`need`，同副本圖鑑） | 命令面板的「商店 NPC」帶 `?m=&q=`（§2 的 qs 類別） |
 | 製作模擬器 `/tools/crafting-sim/` | `#r=<recipeId>` | 市場頁的「🔨 試做」連這裡 |
 | 園藝配種 `/tools/gardening/` | hash 帶目標作物 | |

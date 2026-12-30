@@ -135,7 +135,6 @@
   }
   function esc(s) { return window.SGT_esc(s); }
   /* 中點摺疊：台服 7.25 把物品名的「·」改成「・」，使用者打字常是「·」或注音的「‧」；比對前換成同一個字 */
-  function foldDots(s) { return String(s).replace(/[·・‧•]/g, '・'); }
   function relTime(ms) {
     if (!ms) return '';
     var d = Date.now() - ms, m = Math.round(d / 60000);
@@ -589,15 +588,15 @@
   /* 用名稱找物品：完全相同 → 開頭相同 → 中間含有；同一級裡能買賣的先、名稱短的先（越短越接近打的字）。
      物品查詢與製作清單的加入框共用。q 空的＝不比名稱，只套 test。 */
   function findItems(q, test) {
-    var f = foldDots(q), out = [];
+    var f = window.SGT_fold(q), out = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       if (!it.name || !PatchGate.released(it.patch, gamePatch)) continue;
       var rank = 0;
       if (f) {
         // 摺疊後的名字快取在物件上，4.5 萬件不必每次搜尋都重算
-        var nm = it._fold || (it._fold = foldDots(it.name)), at = nm.indexOf(f);
-        if (at < 0) continue;
+        var nm = it._fold || (it._fold = window.SGT_fold(it.name)), at = nm.indexOf(f);
+        if (at < 0 && !window.SGT_match(nm, f)) continue;
         rank = nm === f ? 0 : at === 0 ? 1 : 2;
       }
       if (test && !test(it)) continue;
@@ -660,11 +659,44 @@
   var searchTimer = 0;
   function searchSoon() { clearTimeout(searchTimer); searchTimer = setTimeout(executeSearch, 160); }
 
+  /* 條件記進網址：重新整理、把網址傳給別人，條件都還在（2026-12-30）。?q= 本來就是站內搜尋面板連過來的參數 */
+  var RANGES = { cl: ['craftMin', 'craftMax'], el: ['equipMin', 'equipMax'] }, PICKS = { ej: 'equipJob', cat: 'catSel', src: 'srcSel', s: 'sortSel' };
+  function syncConds() {
+    var p = new URLSearchParams(location.search), put = function (k, v) { if (v) p.set(k, v); else p.delete(k); };
+    put('q', $('#searchInput').value.trim());
+    put('job', Array.from(jobFilter).join(','));
+    put('mk', $('#onlyMarket').checked ? '1' : '');
+    Object.keys(RANGES).forEach(function (k) { var v = RANGES[k].map(function (i) { return $('#' + i).value; }); put(k, v[0] || v[1] ? v.join('-') : ''); });
+    Object.keys(PICKS).forEach(function (k) { var v = $('#' + PICKS[k]).value; put(k, k === 's' && v === 'auto' ? '' : v); });
+    window.SGT_query(p);
+  }
+  function restoreConds(p) {
+    if (p.get('q')) $('#searchInput').value = p.get('q');
+    (p.get('job') || '').split(',').forEach(function (j) {
+      document.querySelectorAll('#craftRow .job-chip').forEach(function (c) { if (c.getAttribute('data-job') === j) { jobFilter.add(j); markChip(c, true); } });
+    });
+    $('#onlyMarket').checked = p.get('mk') === '1';
+    Object.keys(RANGES).forEach(function (k) { var v = (p.get(k) || '').split('-'); RANGES[k].forEach(function (i, n) { if (/^\d+$/.test(v[n] || '')) $('#' + i).value = v[n]; }); });
+    Object.keys(PICKS).forEach(function (k) {
+      var sel = $('#' + PICKS[k]), v = p.get(k);
+      if (!v) return;
+      // 可裝備職業、取得方式的選項晚一點才載到：先放一個同值的，到時候整份換掉（fillPick）
+      if (k === 'src' || (k === 'ej' && /^[gj]:\w+$/.test(v))) sel.add(new Option(v, v));
+      sel.value = v;
+      if (sel.value !== v) sel.selectedIndex = 0;
+    });
+  }
+  function fillPick(sel, html) {
+    var v = sel.value; sel.innerHTML = html; sel.value = v;
+    if (sel.value !== v) { sel.selectedIndex = 0; executeSearch(); }
+  }
+
   async function executeSearch() {
     clearTimeout(searchTimer);
     var box = $('#searchResults'), head = $('#resHead');
     var q = $('#searchInput').value.trim(), C = readConds(), L = condList(C);
     var sort = $('#sortSel').value;
+    syncConds();
     searchOut = []; searchPage = 1;
     renderConds(L);
     var t = ++searchToken;
@@ -684,6 +716,7 @@
         return;
       }
       if (t !== searchToken) return;   // 期間又改了條件
+      renderConds(L = condList(C));    // 職業名在裝備資料裡，剛載到
     }
 
     var ejSet = C.ej ? equipJobIdxSet(C.ej) : null;
@@ -3867,15 +3900,14 @@
       if (qItem > 0) return { tab: 'search', detail: qItem, node: null };
       var qTab = qp.get('tab');
       if (['search', 'craft', 'profit', 'lists', 'collect'].indexOf(qTab) >= 0) return { tab: qTab, node: null };
-      // `?q=<關鍵字>`：全站搜尋面板的「到市場查價搜…」保底連結走這條
-      // （索引不收一般物品，打不到的一律導來這裡實搜）
-      var qs = qp.get('q');
-      if (qs) return { tab: 'search', detail: null, node: null, q: qs };
+      // `?q=<關鍵字>`（全站搜尋面板的「到市場查價搜…」）與其他條件由 restoreConds() 填
       return null;
     })();
 
-    // 瀏覽歷史：初始狀態 + 上一頁/下一頁
-    try { history.replaceState({ tab: 'search', detail: null, node: null }, '', location.pathname + location.search); } catch (e) {}
+    // 瀏覽歷史：初始狀態 + 上一頁/下一頁。item／tab／craft 已經讀進 pendingHash，拿掉才不會關掉物品頁之後重新整理又跳回去
+    var opened = new URLSearchParams(location.search), rest = new URLSearchParams(location.search);
+    ['item', 'tab', 'craft'].forEach(function (k) { rest.delete(k); });
+    try { history.replaceState({ tab: 'search', detail: null, node: null }, '', location.pathname + (String(rest) ? '?' + rest : '')); } catch (e) {}
     window.addEventListener('popstate', function (e) { applyNav(e.state || { tab: 'search', detail: null, node: null }); });
 
     // 賺錢排行：職業複選、售價品質、執行、表頭排序、點物品名開詳情
@@ -4185,14 +4217,12 @@
       ensureSrcTypes().then(function (st) {
         var sel = $('#srcSel');
         if (!sel) return;
-        sel.innerHTML = '<option value="">不限</option>' +
+        fillPick(sel, '<option value="">不限</option>' +
           st.types.slice().sort(function (x, y) { return x.localeCompare(y, 'zh-Hant'); })
-            .map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('');
+            .map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join(''));
       }).catch(function () { /* 載不到就維持「不限」，不影響其他篩選 */ });
       // 物品庫到位了，這時才套用深連結（見上面 pendingHash 的說明）
       if (pendingHash) {
-        // `?q=` 另外帶關鍵字：填進搜尋框並實際執行一次搜尋
-        var pq = pendingHash.q;
         // 先加進清單再切分頁：navTo 會 render，順序顛倒的話第一次畫出來是空的
         if (pendingHash.craftAdd) {
           var known = pendingHash.craftAdd.filter(function (x) { return itemById.get(x.itemId); });   // 台服未開放或 id 打錯，安靜略過
@@ -4203,8 +4233,8 @@
         }
         navTo({ tab: pendingHash.tab, detail: pendingHash.detail, node: pendingHash.node });
         pendingHash = null;
-        if (pq) $('#searchInput').value = pq;
       }
+      restoreConds(opened);
       executeSearch();                   // 物品庫到位：把剛才打的字查出來，沒打字就列最近看過的
       // 背景預載：配方（卡片職業列／製作清單零等待）＋裝備限制（填職業下拉）
       ensureRecipes().then(function () {
@@ -4225,7 +4255,7 @@
             return '<option value="j:' + a + '">' + esc(equipData.names[a]) + '</option>';
           }).join('') + '</optgroup>';
         });
-        $('#equipJob').innerHTML = html;
+        fillPick($('#equipJob'), html);
       }).catch(function () {});
     } catch (e) {
       $('#itemDetail').innerHTML = '<div class="error">物品資料載入失敗，請重新整理頁面。</div>';

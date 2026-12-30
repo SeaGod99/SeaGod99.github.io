@@ -58,7 +58,7 @@ const at = (r, m) => r[2].find((x) => x[0] === m);
   push("「誰要找牠」的每一條，目的頁都真的有", uses.length > 800 && !bad.length, `${uses.length} 條`);
   const drop = new Set(MON.data.flatMap((m) => (m.name ? m.drops.map((d) => d.itemId) : []))), miss = [...drop].filter((i) => !DB.items[i]);
   push("會掉的東西一種都沒少", !miss.length && Object.keys(DB.items).length >= 230, miss.length + " 種沒收");
-  push("每張圖的底圖都存在站上", DB.maps.every((m) => existsSync(join(ROOT, "assets/maps", m[3] + ".jpg"))), DB.maps.length + " 張");
+  push("每張圖的底圖都存在站上", DB.maps.every((m) => existsSync(join(ROOT, "assets/maps", m[3] + ".avif"))), DB.maps.length + " 張");
 }
 
 // ── ② 頁面 ────────────────────────────────────────

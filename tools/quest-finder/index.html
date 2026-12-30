@@ -101,7 +101,7 @@
 </div>
 
 <div class="status" id="status" role="status"></div>
-<div class="body-wrap" id="wrap"><div class="loading">載入任務清單中…</div></div>
+<div role="main" class="body-wrap" id="wrap"><div class="loading">載入任務清單中…</div></div>
 
 <p class="info-note">
   <b>台服還沒有中文名的任務不收</b>。同名的任務不合併（例如三個城市各有一份的開場任務），看區域分辨。<br>
@@ -114,7 +114,7 @@
 </footer>
 
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
   'use strict';
   var MAX = 50;
@@ -147,7 +147,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     IDX.data.forEach(function (r) {
       if (ex !== '' && String(expOf(r).id) !== ex) return;
       var n = sgtFold(r[1]);
-      var rank = !q ? 2 : n === q ? 0 : n.indexOf(q) === 0 ? 1 : n.indexOf(q) >= 0 ? 2 : -1;
+      var rank = !q ? 2 : n === q ? 0 : n.indexOf(q) === 0 ? 1 : window.SGT_match(n, q) ? 2 : -1;
       if (rank >= 0) hits.push([rank, r]);
     });
     hits.sort(function (a, b) { return a[0] - b[0] || a[1][2] - b[1][2] || a[1][0] - b[1][0]; });

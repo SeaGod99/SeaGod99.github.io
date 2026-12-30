@@ -4,10 +4,10 @@
  *   data/craft-actions.json      技能表（繁中名／CP／等級／效率）＋等級對照＋HQ 對照
  *   data/craft-recipes.json      配方（欄位名在 columns，數值壓成陣列列）＋ rlvl 除數表
  *   data/craft-consumables.json  料理／藥品的加成（百分比＋上限）
- *   data/items-lite.json         id → 繁中名（成品與材料名稱）
+ *   data/items-craft.json        id → 繁中名（成品與材料名稱）
  *   data/_meta.json              gamePatch（台服版本閘門，走共用的 patch-gate.js）
  *
- * 台服未開放的配方一律不顯示：patch > gamePatch，或成品在 items-lite 查無繁中名。
+ * 台服未開放的配方一律不顯示：patch > gamePatch，或成品在 items-craft 查無繁中名。
  *
  * ⚠ 引擎吃的是「吃補後」的數值 S.eff，不是使用者填的 S.stats。凡是要交給
  *   CraftEngine／CraftSolver 的地方一律傳 S.eff，混用會讓面板與模擬各說各話。
@@ -94,7 +94,7 @@
   Promise.all([
     loadJson("../../data/craft-actions.json"),
     loadJson("../../data/craft-recipes.json"),
-    loadJson("../../data/items-lite.json"),
+    loadJson("../../data/items-craft.json"),
     window.PatchGate ? PatchGate.loadGamePatch("../../data/_meta.json") : Promise.resolve(null),   // 沒有 PatchGate＝不擋（版本號只寫在 patch-gate.js）
     // 料理／藥品缺了不該讓整頁掛掉——它是加分項，不是必要資料
     loadJson("../../data/craft-consumables.json").catch(function () { return { data: [] }; }),
@@ -536,17 +536,17 @@
 
   var searchTimer = null;
   function search() {
-    var q = $("recipeSearch").value.trim();
+    var q = window.SGT_fold($("recipeSearch").value.trim());
     var minLv = parseInt($("levelMin").value, 10);
     var list = DB.index.filter(function (r) {
       if (S.job && r.jobId !== S.job) return false;
       if (!isNaN(minLv) && r.lvl < minLv) return false;
-      if (q && r.name.indexOf(q) < 0) return false;
+      if (q && !window.SGT_match(r.key || (r.key = window.SGT_fold(r.name)), q)) return false;
       return true;
     });
     // 名稱完全相符優先，其次等級高的在前（多數人找的是當前版本的東西）
     list.sort(function (a, b) {
-      var ea = a.name === q ? 0 : 1, eb = b.name === q ? 0 : 1;
+      var ea = a.key === q ? 0 : 1, eb = b.key === q ? 0 : 1;
       if (ea !== eb) return ea - eb;
       if (b.lvl !== a.lvl) return b.lvl - a.lvl;
       return b.stars - a.stars;
@@ -1270,7 +1270,7 @@
      **認不得的行逐行列出**——只報數量的話使用者不知道是哪幾行。匯入取代目前的循環，可以「復原」。 */
   var keyByActionName = null;
   function keyOfActionName(name) {
-    var fold = window.SGT_fold || function (s) { return String(s == null ? "" : s).toLowerCase(); };
+    var fold = window.SGT_fold;
     if (!keyByActionName) {
       keyByActionName = new Map();
       DB.actionList.forEach(function (a) {

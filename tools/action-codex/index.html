@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FF14 技能辭典 — 1,326 個玩家技能、668 個特性、4,052 個狀態的台服官方名稱與說明，可依職業與等級篩選">
+  <meta name="description" content="FF14 技能辭典 — 1,098 個玩家技能、668 個特性、4,193 個狀態的台服官方名稱與說明，可依職業與等級篩選">
   <title>技能辭典 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
@@ -113,7 +113,7 @@
   <p class="tool-subtitle">玩家技能、特性與狀態的台服名稱與說明，也能用英文或日文名找</p>
 </div>
 
-<div class="wrap">
+<div role="main" class="wrap">
   <div class="controls">
     <div class="seg" id="kindSeg" role="group" aria-label="種類">
       <button data-kind="actions" class="on" aria-pressed="true">技能</button>
@@ -160,7 +160,7 @@
 </footer>
 
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
   'use strict';
 
@@ -217,7 +217,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       if (lvR && isAct) { var ll = x.lv || 0; if (ll < lo || ll > hi) return false; }
       if (q) {
         var hay = sgtFold(x.name + ' ' + (x.desc || '') + ' ' + (x.job || '') + ' ' + (x.cat || ''));
-        if (hay.indexOf(q) < 0) return false;
+        if (!window.SGT_match(hay, q)) return false;
       }
       return true;
     });

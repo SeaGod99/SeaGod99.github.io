@@ -135,15 +135,15 @@
     <button id="tabMgp" class="active">&#x1FA99; 金碟幣</button>
     <button id="tabRep">&#x1F3C6; 金碟聲譽</button>
   </div>
-  <select class="sel" id="catSel"></select>
+  <select class="sel" id="catSel" aria-label="獎品類別"></select>
   <label class="chk"><input type="checkbox" id="onlyCollect"> 只看圖鑑收藏品</label>
   <label class="chk"><input type="checkbox" id="hideHave"> 隱藏已擁有</label>
-  <input class="search" id="searchInput" type="search" placeholder="搜尋獎品名稱…" autocomplete="off">
+  <input class="search" id="searchInput" aria-label="搜尋獎品名稱" type="search" placeholder="搜尋獎品名稱…" autocomplete="off">
 </div>
 
 <div class="budget" id="budget" data-fill style="--fill:432px;--fill-t:316px;--fill-d:206px"></div>
 <div class="status" id="statusLine"></div>
-<div class="table-wrap" id="tableWrap" data-fill><div class="loading">載入資料中…</div></div>
+<div role="main" class="table-wrap" id="tableWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
   同一件獎品常常好幾間店都換得到，<b>表上是最便宜的那一筆</b>。台服還沒開放的 39 件不列。<br>
@@ -158,7 +158,7 @@
 <script src="../../assets/js/unlock-banner.js"></script>
 <script src="../../assets/js/collection-owned.js"></script>
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
   var ICON_CDN = 'https://xivapi.com';
   var DB = [];              // [{key,id,name,items:[…]}]
@@ -185,9 +185,9 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       if (onlyCollect && !it.own) return false;
       if (hideHave && isOwned(it)) return false;
       if (cat !== '__all__' && (it.category || '（未分類）') !== cat) return false;
-      if (q && sgtFold(it.name || '').indexOf(q) < 0 &&
-          sgtFold(it.shop || '').indexOf(q) < 0 &&
-          sgtFold(it.npc && it.npc.name || '').indexOf(q) < 0) return false;
+      if (q && !window.SGT_match(sgtFold(it.name || ''), q) &&
+          !window.SGT_match(sgtFold(it.shop || ''), q) &&
+          !window.SGT_match(sgtFold(it.npc && it.npc.name || ''), q)) return false;
       return true;
     });
   }

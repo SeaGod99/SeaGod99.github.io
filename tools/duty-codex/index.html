@@ -154,10 +154,10 @@
 </p>
 <p class="note" id="ownNote" hidden>⚠ 本站沒有讀到任何收藏進度，「還缺」是<b>全部當成還沒有</b>算的。先到各收藏頁把已有的勾起來，這裡才會是你真正還缺的。</p>
 
-<div class="body-wrap" id="wrap" data-fill></div>
+<div role="main" class="body-wrap" id="wrap" data-fill></div>
 
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
   'use strict';
 
@@ -331,7 +331,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       if (q) {
         var hay = sgtFold(d.name + ' ' + (d.nameEn || '') + ' ' + (TYPE_LABEL[d.type] || '') +
           ' ' + ((d.unlock && d.unlock.questName) || ''));
-        if (hay.indexOf(q) < 0) return false;
+        if (!window.SGT_match(hay, q)) return false;
       }
       return true;
     });

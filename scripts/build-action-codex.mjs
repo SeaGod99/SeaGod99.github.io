@@ -27,6 +27,7 @@ import { gzipSync } from "node:zlib";
 import { xiv } from "./lib/xivapi.mjs";
 import { isTw, isTranslated } from "./lib/tw-text.mjs";
 import { officialDots, preferClient, logStats } from "./lib/client-names.mjs";
+import { loadTcSheet } from "./lib/tc-datamining.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -136,12 +137,19 @@ async function main() {
   };
 
   // ── 技能 ────────────────────────────────────────────
+  // 類別名（魔法／戰技／能力…）取自台服客戶端；XIVAPI 只有英文（Ability、Limit Break），先前直接印在畫面上
+  const client = new Map((await loadTcSheet("Action", { offline, require: ["ActionCategory", "ClassJobCategory"] })).map((r) => [r.id, r]));
+  const catName = new Map((await loadTcSheet("ActionCategory", { offline, require: ["Name"] })).map((r) => [r.id, r.Name]));
   const actions = [];
-  const stat = { notPlayer: 0, noTw: 0, noDesc: 0 };
+  const stat = { notPlayer: 0, noTw: 0, noDesc: 0, retired: 0 };
   for (const a of acts) {
     if (!a.f.IsPlayerAction) { stat.notPlayer++; continue; }
     const name = twOf(twAct, a.id);
     if (!isTw(name)) { stat.noTw++; continue; }        // 台服未開放＝整筆不收
+    /* 已經移除的技能（4.x～5.x 的 PvP 版為主，228 個）：客戶端還留著列、也還標著 IsPlayerAction，但沒有任何職業用得到
+       （ClassJobCategory 0、沒有職業、沒有等級）。它們因為沒有職業會排在整份清單最前面，數值又是舊的。 */
+    const c = client.get(a.id);
+    if (c && !a.f.IsPvP && !a.f.ClassJobLevel && !jobById.get(a.f["ClassJob@as(raw)"]) && (!+c.ClassJobCategory || a.id === 1584)) { stat.retired++; continue; }   // 1584 淨化（舊）：掛著全職業，現役的是 29056
     /* ⚠ **名字過了守門不代表說明也過**。上游有一批條目名字翻了、說明還是日文原文
        （例：狀態說明仍是日文原文）。validate-data 的掃描抓到了——說明也要各自驗，
        查不到就留 null（名字仍然可用），不要把日文放行到畫面上。 */
@@ -154,7 +162,7 @@ async function main() {
       job: jobAbbr ? (jobNames[jobAbbr] || jobAbbr) : null,
       jobAbbr,
       lv: a.f.ClassJobLevel || 0,
-      cat: (a.f.ActionCategory && a.f.ActionCategory.fields && a.f.ActionCategory.fields.Name) || null,
+      cat: (c && catName.get(+c.ActionCategory)) || null,
       /* ⚠ **PvP 版與 PvE 版同名但威力差幾十倍**（火焰：PvE 180 / PvP 6000），
          而且 PvP 版的 ClassJob 掛在進階職（黑魔道士）、PvE 版掛在基礎職（咒術士），
          所以依職業篩選時 PvP 版會排在前面。不標出來的話黑魔會把 PvP 數值當成 PvE 的。
@@ -167,7 +175,8 @@ async function main() {
       icon,
     });
   }
-  actions.sort((a, b) => (a.jobAbbr || "").localeCompare(b.jobAbbr || "") || a.lv - b.lv || a.id - b.id);
+  const odd = (x) => +(!x.jobAbbr && !x.lv); // 沒職業也沒等級的（PvP 共用、探索任務專用）排最後
+  actions.sort((a, b) => odd(a) - odd(b) || (a.jobAbbr || "").localeCompare(b.jobAbbr || "") || a.lv - b.lv || a.id - b.id);
 
   // ── 特性 ────────────────────────────────────────────
   const traits = [];
@@ -202,7 +211,7 @@ async function main() {
     return [n, s, s.length, gzipSync(s).length];
   });
 
-  console.log(`\n技能 ${actions.length}（非玩家技能略過 ${stat.notPlayer}、無台服名 ${stat.noTw}、無說明 ${stat.noDesc}）`);
+  console.log(`\n技能 ${actions.length}（非玩家技能略過 ${stat.notPlayer}、無台服名 ${stat.noTw}、已移除 ${stat.retired}、無說明 ${stat.noDesc}）`);
   console.log(`  有職業的 ${actions.filter((a) => a.job).length}／有說明的 ${actions.filter((a) => a.desc).length}`);
   console.log(`  職業分佈（前 8）：${Object.entries(byJob).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([j, n]) => `${j} ${n}`).join("、")}`);
   console.log(`特性 ${traits.length}（有說明 ${traits.filter((t) => t.desc).length}）`);

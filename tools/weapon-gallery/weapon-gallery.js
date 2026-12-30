@@ -47,7 +47,7 @@
   function filtered() {
     var q = fold(S.q.trim()), seen = [];
     return byJob[S.job].filter(function (l) {
-      if (S.k && l.cat !== S.k || S.s && l.ser.indexOf(S.s) < 0 || S.lv && band(l) !== +S.lv || q && l.f.indexOf(q) < 0) return false;
+      if (S.k && l.cat !== S.k || S.s && l.ser.indexOf(S.s) < 0 || S.lv && band(l) !== +S.lv || q && !window.SGT_match(l.f, q)) return false;
       if (S.dye && !l.items.some(function (x) { return x.dye; }) || S.mk && !l.items.some(function (x) { return x.mk; })) return false;
       if (S.one) { if (seen.indexOf(l.sibs) >= 0) return false; seen.push(l.sibs); }
       return true;
@@ -111,7 +111,7 @@
     $('dye').checked = S.dye; $('mk').checked = S.mk; $('one').checked = S.one;
     $('cnt').textContent = shown.length + ' 種' + (shown.length < all.length ? '（' + OT.jobName(S.job) + '共 ' + all.length + ' 種）' : '');
     $('out').innerHTML = shown.length ? '<ul class="cards">' + shown.slice(0, n).map(card).join('') + '</ul>' + (shown.length > n ? '<button type="button" class="chip more" id="more">再顯示 ' + Math.min(PAGE, shown.length - n) + ' 種（還有 ' + (shown.length - n) + ' 種）</button>' : '') :
-      '<p class="empty">' + (S.q.trim() && !all.some(function (l) { return l.f.indexOf(fold(S.q.trim())) >= 0; }) ? OT.jobName(S.job) + '沒有名稱含「' + esc(S.q.trim()) + '」的武器。' : '沒有符合這些條件的，放寬一個條件試試。') + '</p>';
+      '<p class="empty">' + (S.q.trim() && !all.some(function (l) { return window.SGT_match(l.f, fold(S.q.trim())); }) ? OT.jobName(S.job) + '沒有名稱含「' + esc(S.q.trim()) + '」的武器。' : '沒有符合這些條件的，放寬一個條件試試。') + '</p>';
     $('from').innerHTML = 'Final Fantasy XIV Online Wiki 的 ' + credit(S.k ? [S.k] : ks);
   }
   function change() { n = PAGE; render(); url(); }

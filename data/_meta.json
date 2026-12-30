@@ -2,7 +2,7 @@
   "project": "水神的工具箱 統一資料庫",
   "schemaDoc": "/data/SCHEMA.md",
   "gamePatch": "7.3",
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "idConventions": {
     "mapId": "遊戲 Map sheet row id（XIVAPI v2 /sheet/Map 的 row_id），全站統一；2026-06-11 起 maps.json 主鍵即此 id",
     "territoryId": "TerritoryType row id，僅輔助欄位（fishing-spots、gathering.coords.zoneId），顯示/連結一律用 mapId"
@@ -64,9 +64,9 @@
     {
       "name": "技能辭典",
       "file": "action-codex/actions.json",
-      "count": 1326,
+      "count": 1098,
       "updated": "2026-09-26",
-      "desc": "玩家技能 1326＋特性 668＋狀態 4052 的台服名與官方說明（說明已洗掉 UI 顏色標記）"
+      "desc": "玩家技能 1098＋特性 668＋狀態 4193 的台服名與官方說明（說明已洗掉 UI 顏色標記）"
     },
     {
       "schema": "aether-currents",
@@ -335,7 +335,7 @@
       "name": "物品精簡表（採集頁）",
       "source": "data/items.json（scripts/build-items-lite.mjs 精簡）",
       "status": "used",
-      "updated": "2026-11-17",
+      "updated": "2026-12-30",
       "count": 47071
     },
     {
@@ -498,8 +498,8 @@
       "name": "全站搜尋索引（命令面板用）",
       "source": "各收藏／工具資料檔；key 為該頁 keyOf",
       "status": "used",
-      "count": 16195,
-      "updated": "2026-12-27"
+      "count": 16152,
+      "updated": "2026-12-30"
     },
     {
       "schema": "squadron",
@@ -631,8 +631,16 @@
       "file": "items-gathering.json",
       "desc": "限時採集與採集紀錄兩頁用的物品精簡表",
       "source": "scripts/build-items-lite.mjs",
-      "updated": "2026-11-17",
+      "updated": "2026-12-30",
       "count": 1358
+    },
+    {
+      "name": "物品精簡表（製作模擬器）",
+      "file": "items-craft.json",
+      "count": 10862,
+      "updated": "2026-12-30",
+      "desc": "配方成品與會影響品質的材料，只存 id 與繁中名",
+      "source": "scripts/build-items-lite.mjs"
     },
     {
       "name": "無人島",
@@ -672,7 +680,7 @@
       "file": "npc-shops/_index.json",
       "desc": "依 mapId 分片的 NPC 商店與交易品項",
       "source": "scripts/build-npc-shops.mjs",
-      "updated": "2026-12-26",
+      "updated": "2026-12-30",
       "count": 97
     },
     {
@@ -680,7 +688,7 @@
       "file": "leveling-gear/_index.json",
       "desc": "43 個職業各自的等級門檻前緣",
       "source": "scripts/build-leveling-gear.mjs",
-      "updated": "2026-12-26",
+      "updated": "2026-12-30",
       "count": 43
     },
     {
@@ -828,7 +836,7 @@
       "name": "places",
       "file": "places.json",
       "count": 3843,
-      "updated": "2026-12-26",
+      "updated": "2026-12-30",
       "desc": "小地名與傳送點：每張地圖的地名、傳送點、都市傳送網、設施與座標",
       "source": "台服客戶端 MapMarker／Aetheryte／Map"
     },

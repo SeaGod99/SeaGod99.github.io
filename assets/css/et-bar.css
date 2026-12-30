@@ -103,5 +103,6 @@
 }
 
 /* 還沒長出來之前先佔位置，下面的內容才不會往下跳（手機三欄疊成三列） */
-#etBar:empty { min-height: 239px; margin-bottom: 24px; }
+#etBar:empty { min-height: 249px; margin-bottom: 24px; }
 @media (min-width: 621px) { #etBar:empty { min-height: 104px; } }
+@media (min-width: 621px) and (pointer: coarse) { #etBar:empty { min-height: 117px; } }   /* 觸控時小窗鈕有 44px 高 */

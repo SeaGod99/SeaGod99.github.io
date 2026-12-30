@@ -19,7 +19,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function warn(t) { if (window.Toast) window.Toast.show(t); }
   function readList(key) { try { var a = JSON.parse(localStorage.getItem(key)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 

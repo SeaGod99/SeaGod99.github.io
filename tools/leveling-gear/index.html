@@ -91,7 +91,7 @@
   <p class="tool-subtitle">選職業與等級，列出每個部位現在穿得起的最高品級裝備，以及它們從哪來</p>
 </div>
 
-<div class="wrap">
+<div role="main" class="wrap">
   <div class="panel">
     <div class="fields">
       <div class="f">
@@ -179,7 +179,7 @@
         cands.map(function (x, i) {
           ids.push(x.id);
           return '<div class="cand' + (i === 0 ? ' best' : '') + '" data-id="' + x.id + '">' +
-            '<img class="ic" src="" alt="" loading="lazy" data-icon="' + x.id + '">' +
+            (x.ic ? '<img class="ic" src="' + window.SGT_icon(x.ic) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
             '<span class="nm">' + esc(x.name) + '</span>' +
             '<span class="meta">Lv' + x.lv + '　<span class="ilvl">i' + x.ilvl + '</span>' +
               (x.patch ? '　' + esc(x.patch) : '') + '</span>' +
@@ -200,32 +200,7 @@
     // 記錄的等級（冒險者沒有等級可以記）
     if (MJ) MJ.note($('mine'), JOB.job === 'ADV' ? '' : JOB.job, parseInt($('lvIn').value, 10) || 0, function (v) { $('lvIn').value = v; render(); });
     syncURL();
-    fillIcons();
     fillSources(ids);
-  }
-
-  // 圖示走 items.json 太重；改用 XIVAPI 的圖示 CDN，路徑由 id 反查不到，所以從 item-sources 之外另抓
-  function fillIcons() {
-    // 這頁的資料沒帶 icon 路徑（省空間），改用市場頁那份精簡表
-    if (!fillIcons._p) {
-      fillIcons._p = fetch('../../data/items-market.json')
-        .then(function (r) { return r.json(); })
-        .then(function (db) {
-          var m = new Map();
-          // 列格式見 build-items-market.mjs：[id, name, categoryIndex, iconNo, marketable, patch]
-          db.data.forEach(function (r) { m.set(r[0], r[3]); });
-          return m;
-        })
-        .catch(function () { return new Map(); });
-    }
-    fillIcons._p.then(function (m) {
-      document.querySelectorAll('img[data-icon]').forEach(function (img) {
-        var no = m.get(+img.dataset.icon);
-        if (no == null) { img.remove(); return; }
-        img.src = window.SGT_icon(no);
-        img.onerror = function () { img.remove(); };
-      });
-    });
   }
 
   /* 取得管道走站內的分片層（`assets/js/item-sources.js`），按需載入。

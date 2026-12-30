@@ -88,7 +88,7 @@
   <p class="tool-subtitle">每個禁忌孔平均要幾顆、備幾顆才保險，用現在的市價算總花費</p>
 </div>
 
-<div class="wrap">
+<div role="main" class="wrap">
   <div class="panel">
     <div class="fields" data-fill style="--fill:419px;--fill-t:147px;--fill-d:116px">
       <div class="f">
@@ -293,7 +293,7 @@
   }
 
   $('calcBtn').addEventListener('click', function () { calc(); });
-  $('statSel').addEventListener('change', function () { fillGrades(); syncSlots(); });
+  $('statSel').addEventListener('change', function () { fillGrades(); syncSlots(); $('gradeSel').dispatchEvent(new Event('change')); });
   $('gradeSel').addEventListener('change', syncSlots);
   $('hqSel').addEventListener('change', syncSlots);
   $('toMarketBtn').addEventListener('click', function () {
@@ -329,6 +329,7 @@
         o.value = Universalis.WORLDS[id]; o.textContent = Universalis.WORLDS[id];
         w.appendChild(o);
       });
+      window.SGT_keep({ stat: 'statSel', g: 'gradeSel', q: 'hqSel', n: 'slotsSel', w: 'worldSel', pcs: 'piecesIn' });
     })
     .catch(function (e) {
       $('tbody').innerHTML = '<tr><td colspan="7" class="dim">載入失敗：' + esc(e.message) + '</td></tr>';

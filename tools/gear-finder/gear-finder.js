@@ -15,7 +15,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function img(x, s) { return '<img src="' + window.LookData.iconUrl(x.icon) + '" alt="" width="' + s + '" height="' + s + '" loading="lazy">'; }
   function links(x) { return '<div class="xl xl-s" data-xl="item" data-id="' + x.id + '" data-here="gear" data-name="' + esc(x.name) + '"></div>'; }

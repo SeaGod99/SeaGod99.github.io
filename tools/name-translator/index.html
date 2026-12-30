@@ -82,7 +82,7 @@
   <div class="header-divider"></div>
 </div>
 
-<div class="wrap">
+<div role="main" class="wrap">
   <div class="io">
     <div>
       <div class="pane-head">
@@ -96,7 +96,7 @@
         </select>
         <span class="pane-hint">一行一個，英／日／簡中／繁中都可以混著貼</span>
       </div>
-      <textarea id="input" spellcheck="false" placeholder="Iron Ingot&#10;アイアンインゴット&#10;Soul of the Paladin&#10;黑鐵錠"></textarea>
+      <textarea id="input" aria-label="要翻譯的名稱，一行一個" spellcheck="false" placeholder="Iron Ingot&#10;アイアンインゴット&#10;Soul of the Paladin&#10;黑鐵錠"></textarea>
       <div class="actions">
         <button class="btn primary" id="goBtn">翻譯</button>
         <button class="btn" id="sampleBtn">放入範例</button>

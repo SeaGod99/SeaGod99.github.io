@@ -130,8 +130,7 @@
 
   function hrefOf(t) { return t.ext ? t.u : (t.p ? ROOT + t.p : 'javascript:void 0'); }
   /* 中點摺疊（同 collection-tracker.js）：台服 7.25 起物品名用「・」，其他來源還有「·」，注音輸入常打出「‧」 */
-  function foldDots(s) { return String(s).replace(/[·・‧•]/g, '・'); }
-  function searchStr(t) { return foldDots((t.n + ' ' + (t.k || '')).toLowerCase()); }
+  function searchStr(t) { return window.SGT_fold(t.n + ' ' + (t.k || '')); }
 
   var overlay, input, listEl, items = [], sel = 0, filtered = TOOLS.slice();
 
@@ -339,10 +338,11 @@
   }
 
   function filter(q) {
-    q = foldDots((q || '').trim().toLowerCase());
+    q = window.SGT_fold((q || '').trim());
     if (!q) { filtered = TOOLS.slice(); sel = 0; render(); return; }
 
-    var tools = TOOLS.filter(function (t) { return searchStr(t).indexOf(q) >= 0; });
+    var tools = TOOLS.filter(function (t) { return window.SGT_match(searchStr(t), q); });
+    var at = function (h) { var p = h.indexOf(q); return p >= 0 ? p : window.SGT_match(h, q) ? 99 : -1; };   // 99＝不是連在一起，但每個詞都有
     var content = [];
     if (idxState === 'idle') loadIndex();
     var more = 0;
@@ -354,11 +354,11 @@
       var seen = {}, hits = [];
       for (var i = 0; i < idx.data.length; i++) {
         var r = idx.data[i];
-        var nm = foldDots(r[0].toLowerCase()), pos = nm.indexOf(q), rank = nm === q ? 0 : pos === 0 ? 1 : 2;
+        var nm = window.SGT_fold(r[0]), pos = at(nm), rank = nm === q ? 0 : pos === 0 ? 1 : 2;
         /* 第 4 欄是別名（社群舊譯名、上一版的官方名）：比對也看它，顯示的仍是現名 */
         if (pos < 0 && r[3]) {
           for (var a = 0; a < r[3].length; a++) {
-            var al = foldDots(String(r[3][a]).toLowerCase()), ap = al.indexOf(q);
+            var al = window.SGT_fold(r[3][a]), ap = at(al);
             if (ap < 0) continue;
             rank = Math.min(pos < 0 ? 9 : rank, al === q ? 0 : ap === 0 ? 1 : 2);
             pos = ap;

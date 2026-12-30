@@ -11,7 +11,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function num(n) { return n.toLocaleString('en-US'); }
 
   // ── 收藏 ───────────────────────────────────────────
@@ -25,11 +25,11 @@
     var l = DB.boxes.filter(function (b) {
       if (S.m && !lacks(b).length) return false;
       if (!q) return DB.kinds[b[1]][0] === S.k;
-      return fold(DB.names[b[0]]).indexOf(q) >= 0 || b[2].some(function (i) { return fold(DB.names[i]).indexOf(q) >= 0; });
+      return window.SGT_match(fold(DB.names[b[0]]), q) || b[2].some(function (i) { return window.SGT_match(fold(DB.names[i]), q); });
     });
     if (!q) return l;
     // 箱子本身就叫這個名字的排前面
-    var hit = function (b) { var n = fold(DB.names[b[0]]); return n === q ? 0 : n.indexOf(q) >= 0 ? 1 : 2; };
+    var hit = function (b) { var n = fold(DB.names[b[0]]); return n === q ? 0 : window.SGT_match(n, q) ? 1 : 2; };
     return l.map(function (b, i) { return [hit(b), i, b]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
   }
 
@@ -56,7 +56,7 @@
   function bodyHtml(b) {
     var q = fold(S.q).trim(), sellable = b[2].filter(function (i) { return MK.has(i); }).length, done = priced(b), l = b[2].slice();
     if (done && sellable) l.sort(function (x, y) { return (prices[y] || 0) - (prices[x] || 0); });
-    if (q) l.sort(function (x, y) { return (fold(DB.names[y]).indexOf(q) >= 0) - (fold(DB.names[x]).indexOf(q) >= 0); });
+    if (q) l.sort(function (x, y) { return (window.SGT_match(fold(DB.names[y]), q)) - (window.SGT_match(fold(DB.names[x]), q)); });
     var h = '<div class="src" data-src="' + b[0] + '"></div>';
     if (sellable || MK.has(b[0])) {
       h += '<p class="pr">' + (busy === b[0] ? '查價中…' : failed === b[0] ? '查不到價格，市場資料暫時連不上。<button type="button" class="link" data-price="' + b[0] + '">再試一次</button>' :
@@ -64,12 +64,12 @@
           '<button type="button" class="chip" data-price="' + b[0] + '">查這些東西的市價</button>') + '</p>';
     }
     return h + '<ul class="in-l">' + l.map(function (i) {
-      return '<li' + (q && fold(DB.names[i]).indexOf(q) >= 0 ? ' class="hit"' : '') + '><a href="../market/?item=' + i + '">' + esc(DB.names[i]) + '</a>' + mark(i) + (done && sellable ? '<span class="g">' + priceText(i) + '</span>' : '') + '</li>';
+      return '<li' + (q && window.SGT_match(fold(DB.names[i]), q) ? ' class="hit"' : '') + '><a href="../market/?item=' + i + '">' + esc(DB.names[i]) + '</a>' + mark(i) + (done && sellable ? '<span class="g">' + priceText(i) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
   }
   function boxHtml(b) {
     var open = S.id === b[0], q = fold(S.q).trim(), miss = lacks(b).length, all = b[2].filter(function (i) { return DB.own[i]; }).length;
-    var found = q && fold(DB.names[b[0]]).indexOf(q) < 0 ? b[2].filter(function (i) { return fold(DB.names[i]).indexOf(q) >= 0; }) : [];
+    var found = q && !window.SGT_match(fold(DB.names[b[0]]), q) ? b[2].filter(function (i) { return window.SGT_match(fold(DB.names[i]), q); }) : [];
     return '<section class="bx" data-id="' + b[0] + '"><h3><button type="button" class="hd" aria-expanded="' + open + '" aria-controls="b' + b[0] + '"><span class="nm">' + esc(DB.names[b[0]]) + '</span>' +
       '<span class="ct">' + b[2].length + ' 種' + (all ? '・收藏品' + (miss ? '<b class="miss">還缺 ' + miss + '</b>／' + all : ' ' + all + ' 件都有了') : '') + '</span></button></h3>' +
       (found.length && !open ? '<p class="fd">有 ' + found.slice(0, 4).map(function (i) { return esc(DB.names[i]); }).join('、') + (found.length > 4 ? ' 等 ' + found.length + ' 種' : '') + '</p>' : '') +

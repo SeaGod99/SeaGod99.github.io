@@ -52,7 +52,7 @@
       text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap;
     }
     tbody tr:hover { background: var(--bg-card-hover); }
-    tbody tr.locked td { color: var(--text-muted); opacity: 0.55; }
+    tbody tr.locked td, tbody tr.locked :is(.dn, .per, .star) { color: var(--text-muted); font-weight: 400; }
     .dn { font-weight: 600; color: var(--text); }
     .star { color: var(--gold); font-size: 0.72rem; }
     .per { color: var(--green); font-weight: 700; }
@@ -104,7 +104,7 @@
   <p class="tool-subtitle">四個部位的部件數值合計，以及各航點的階級需求、桶數、時間與經驗（潛水艇／飛空艇）</p>
 </div>
 
-<div class="wrap">
+<div role="main" class="wrap">
   <div class="modes" role="group" aria-label="潛水艇或飛空艇">
     <button type="button" class="mode" id="modeSub" aria-pressed="true">&#x1F6A2; 潛水艇</button>
     <button type="button" class="mode" id="modeAir" aria-pressed="false">&#x1F6E9;&#xFE0F; 飛空艇</button>

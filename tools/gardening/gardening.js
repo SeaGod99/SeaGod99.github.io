@@ -27,7 +27,7 @@
  */
 (function () {
   'use strict';
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 
   var DATA_URL = '../../data/gardening.json';
   var META_URL = '../../data/_meta.json';
@@ -440,9 +440,9 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     var scored = [];
     ROWS.forEach(function (p) {
       var name = sgtFold(p.name);
-      if (searchHay(p).indexOf(s) < 0) return;
+      if (!window.SGT_match(searchHay(p), s)) return;
       // 作物名開頭命中最相關，其次作物名內含，最後才是靠種子名／英文名撈到的
-      scored.push({ p: p, rank: name.indexOf(s) === 0 ? 0 : (name.indexOf(s) >= 0 ? 1 : 2) });
+      scored.push({ p: p, rank: name.indexOf(s) === 0 ? 0 : (window.SGT_match(name, s) ? 1 : 2) });
     });
     scored.sort(function (a, b) {
       return a.rank - b.rank || totalEffort(b.p) - totalEffort(a.p) || a.p.name.localeCompare(b.p.name, 'zh-TW');
@@ -1171,7 +1171,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       else if (STATE.kind === 'minion') { if (!p.minion) return false; }
       else if (STATE.kind !== 'all' && p.kind !== STATE.kind) return false;
       if (!STATE.q) return true;
-      return searchHay(p).indexOf(STATE.q) >= 0;
+      return window.SGT_match(searchHay(p), STATE.q);
     });
     list.sort(function (a, b) {
       if (STATE.sort === 'duration') return a.duration - b.duration || a.name.localeCompare(b.name, 'zh-TW');

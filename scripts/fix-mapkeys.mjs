@@ -21,7 +21,7 @@ const API = "https://v2.xivapi.com/api/sheet/Map";
 function mkImage(key) {
   return {
     key,
-    local: `/assets/maps/${key.replace("/", "_")}.jpg`,
+    local: `/assets/maps/${key.replace("/", "_")}.avif`,
     url: `https://v2.xivapi.com/api/asset/map/${key}`,
   };
 }

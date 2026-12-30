@@ -8,7 +8,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function xy(p) { return 'X ' + p[0].toFixed(1) + '　Y ' + p[1].toFixed(1); }
   function gap(a, b) { return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2)); }
   /** 這張圖的傳送點（城市連都市傳送網），由近到遠 */
@@ -47,11 +47,11 @@
   function searchHtml() {
     var c = parse(S.q);
     if (c && !c.m) {
-      var want = c.rest ? Object.keys(MAPS).filter(function (id) { return fold(MAPS[id].name).indexOf(c.rest) >= 0; }) : [];
+      var want = c.rest ? Object.keys(MAPS).filter(function (id) { return window.SGT_match(fold(MAPS[id].name), c.rest); }) : [];
       return '<h2>' + xy(c.p) + ' 在哪張地圖？</h2>' + (c.rest && !want.length ? '<p class="sub">沒有叫「' + esc(c.rest) + '」的地圖。</p>' : '') + tilesHtml(want.length ? want : null, c.p);
     }
-    var q = fold(S.q.trim()), maps = Object.keys(MAPS).filter(function (id) { return fold(MAPS[id].full).indexOf(q) >= 0; });
-    var l = LIST.filter(function (x) { return x.f.indexOf(q) >= 0; }).sort(function (a, b) {
+    var q = fold(S.q.trim()), maps = Object.keys(MAPS).filter(function (id) { return window.SGT_match(fold(MAPS[id].full), q); });
+    var l = LIST.filter(function (x) { return window.SGT_match(x.f, q); }).sort(function (a, b) {
       return (b.f === q) - (a.f === q) || (a.k === 3) - (b.k === 3) || (a.k === 4) - (b.k === 4) || ORDER.indexOf(MAPS[a.m].type) - ORDER.indexOf(MAPS[b.m].type) || (b.f.indexOf(q) === 0) - (a.f.indexOf(q) === 0) || a.m - b.m;
     });
     if (!l.length && !maps.length) return '<p class="empty">地圖上沒有名稱含「' + esc(S.q.trim()) + '」的地方。劇情和任務提到的地名，不一定會標在地圖上。</p>';
@@ -83,7 +83,7 @@
     var spot = S.p ? '<div class="spot"><p><b>' + (here ? esc(here.n) : close && close.d < 4 ? '在「' + esc(close.x.n) + '」附近' : '標出的位置') + '</b> ' + coordBtn(S.m, S.p) + '</p>' +
       (near1.length ? '<p class="sub">最近的傳送點</p><ol>' + near1.slice(0, 4).map(function (r, i) { return '<li' + (i ? '' : ' class="first"') + '>' + esc(r.x.n) + (r.x.k === 2 ? '（都市傳送網）' : '') + '<span>' + (r.d < 0.06 ? '就是這裡' : '差 ' + r.d.toFixed(1)) + '</span></li>'; }).join('') + '</ol><p class="sub">數字是座標的直線距離，沒有算高低差和繞路。</p>' :
         m.type === 'dungeon' || m.type === 'instance' ? '' : '<p class="sub">這張圖沒有傳送點，要從' + (exits(S.m).map(function (x) { return '「' + esc((MAPS[x.extra] || { full: x.n }).full) + '」'; }).join('、') || '別張圖') + '走過去。</p>') + '</div>' : '';
-    var canvas = '<div class="mapcol"><div class="canvas" id="cv"><img src="' + esc(m.local ? '../../assets/maps/' + m.key.replace('/', '_') + '.jpg' : m.url) + '" alt="' + esc(m.name) + '的地圖" width="1024" height="1024">' + shown.map(function (x) {
+    var canvas = '<div class="mapcol"><div class="canvas" id="cv"><img src="' + esc(m.local ? '../../assets/maps/' + m.key.replace('/', '_') + '.avif' : m.url) + '" alt="' + esc(m.name) + '的地圖" width="1024" height="1024">' + shown.map(function (x) {
       return '<span aria-hidden="true" class="pin k' + x.k + (here === x ? ' hot' : '') + '" data-i="' + x.i + '" style="' + pos(x.at) + '" title="' + esc(x.n) + '"></span>';
     }).join('') + (S.p ? '<span class="mark" style="' + pos(S.p) + '"></span>' : '') + '</div><p class="sub">點地圖上任何地方，就會算離哪個傳送點最近。</p></div>';
     var order = [1, 2, 0, 5, 3], title = { 1: '傳送點', 2: '都市傳送網', 0: '地點', 5: '區域', 3: '出入口' }, side = '';

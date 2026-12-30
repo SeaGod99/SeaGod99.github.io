@@ -283,7 +283,7 @@ ARR 2.x / HW 3.x / SB 4.x / ShB 5.x / EW 6.x / DT 7.x
   "weatherRates": [{ "weather": "晴朗", "rate": 40 }],
   "image": {
     "key": "s1f1/00",
-    "local": "/assets/maps/s1f1_00.jpg",
+    "local": "/assets/maps/s1f1_00.avif",
     "url": "https://v2.xivapi.com/api/asset/map/s1f1/00"
   },
   "patch": "2.0"
@@ -298,7 +298,7 @@ ARR 2.x / HW 3.x / SB 4.x / ShB 5.x / EW 6.x / DT 7.x
 地名繁中來源優先序：本機 `out_data/places.msgpack`（台服官方）→ Teamcraft `tw/tw-places.json` → 中國服 PlaceName.csv + OpenCC → `nameEn` + `nameMissing: true`（地名不適用 tw-items 的「對不到即隱藏」原則，那是物品專屬）。
 **圖片下載**（本機執行，需 Node 18+）：
 1. `node scripts/fix-mapkeys.mjs` — 從 XIVAPI 撈每張地圖正確的 `mapKey` 回填 maps.json（手動推測的 key 多會 404，這步修正）。
-2. `node scripts/download-maps.mjs` — 抓底圖進 `/assets/maps/`，略過已存在檔案、可重複執行補檔。
+2. `node scripts/download-maps.mjs` — 抓底圖、轉成 AVIF 存進 `/assets/maps/`，略過已存在檔案、可重複執行補檔。
 
 前端用 `image.local` 當 `<img src>`。
 
@@ -951,7 +951,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 
 **只收八大製作職（jobId 8–15）**：工會工坊（`fc*`）與無人島配方不是用製作技能做的，沒有 rlvl 與除數。
 **版本閘門不在建置期做**：`patch` 照樣輸出，前端用 `patch-gate.js` 依 `_meta.json` 的 gamePatch 過濾，
-再加上「成品在 items-lite 查無繁中名就不顯示」。
+再加上「成品在 `items-craft.json` 查無繁中名就不顯示」（`build-items-lite.mjs` 產，欄位同 items-lite，只收成品與可 HQ 的材料；**重建 craft-recipes 後要重跑**）。
 #### craft-consumables.json
 
 料理與藥品的加成。**加成是「百分比 ＋ 上限」兩段**，而且料理與藥品**各自從基礎值算**再相加
@@ -1205,7 +1205,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 | `tr[].c` / `tr[].g` | 付出／獲得，各為 `[itemId, 數量]` 陣列 |
 | `tr[].r` | 需要的軍階（只有軍需品店有）|
 
-**品項只存 id，不存名字**——39,000 筆交易每筆都帶名字檔案會爆，前端查既有的 `items-market.json`。
+**每筆交易只存 id**，名稱另放在同一張圖的 `nm`（`{ itemId: 名稱 }`，每件只寫一次；2026-12-31 起）——以前要多載整份 `items-market.json`（509KB）。
 **金幣（id 1）刻意豁免台服名鐵則**：`items.json` 與 `tw-items.msgpack` 裡它都叫 `"Gil"`，
 擋掉會丟掉 16,237 筆交易（知識庫 §4.67），前端顯示「金幣」——那是我們自己的 UI 標籤，不是放行英文。
 

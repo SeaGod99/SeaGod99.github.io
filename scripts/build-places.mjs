@@ -68,7 +68,7 @@ for (const m of site) {
     const id = e.join("|"); if (dup.has(id)) continue; dup.add(id);
     list.push(e); n[kind]++;
   }
-  if (list.length) info[m.id] = [m.name, sub, TYPES.indexOf(m.type), +row.SizeFactor, row.Id, existsSync(join(ROOT, "assets/maps", row.Id.replace("/", "_") + ".jpg")) ? 1 : 0], out[m.id] = list.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], "zh-Hant") || a[2] - b[2]);
+  if (list.length) info[m.id] = [m.name, sub, TYPES.indexOf(m.type), +row.SizeFactor, row.Id, existsSync(join(ROOT, "assets/maps", row.Id.replace("/", "_") + ".avif")) ? 1 : 0], out[m.id] = list.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], "zh-Hant") || a[2] - b[2]);
 }
 const all = Object.entries(out).flatMap(([m, l]) => l.map((x) => [+m, ...x]));
 const twin = Object.values(info).map((x) => x[0] + x[1]), same = twin.filter((x, i) => twin.indexOf(x) !== i);

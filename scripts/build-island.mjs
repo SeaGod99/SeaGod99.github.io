@@ -145,7 +145,7 @@ const ICONS = new Map(
 const twIcon = (itemId) => (itemId ? ICONS.get(itemId) || null : null);
 
 /* ── 無人島地圖與座標換算 ──
-   maps.json id 772「無名島」（nameEn: Unnamed Island）即無人島，底圖 assets/maps/h1m2_01.jpg
+   maps.json id 772「無名島」（nameEn: Unnamed Island）即無人島，底圖 assets/maps/h1m2_01.avif
    （XIVAPI h1m2/01；02、03 是未開拓地形，01 才是含村莊建設的完整版）。
    MJIGatheringItem 的 X/Y 是**世界座標**（實測 X −248~765、Y −694~246），非遊戲內地圖座標。
    換算走 FFXIV 標準式：frac = ((world + offset) * c + 1024) / 2048，c = sizeFactor/100，

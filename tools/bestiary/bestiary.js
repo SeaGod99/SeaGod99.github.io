@@ -4,7 +4,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   var FATE = 1, NOPOS = 2, ONCE = 4, HITS = 60, NEAR = 2.5;
   var DB = null, MAPS = new Map(), BY = new Map(), ON = new Map(), DROP = new Map(), PTS = {}, st = { m: 0, n: '', i: 0, q: '' };
 
@@ -91,7 +91,7 @@
     $('main').innerHTML = '<div class="hd"><a class="back" href="?" data-go>← 所有地圖</a><h2 tabindex="-1">' + esc(m.name) + '<span>' + [g.usual.length + ' 種', range(g.usual, st.m)].filter(Boolean).join('・') + '</span></h2><select id="mapSel" aria-label="換一張地圖">' + options() + '</select></div>' +
       '<nav class="xl" data-xl="map" data-id="' + st.m + '" data-here="mobs"></nav>' +
       (g.elite.length ? '<p class="elite">狩獵的精英：' + g.elite.sort(function (x, y) { return rank.indexOf(x[1]) - rank.indexOf(y[1]); }).map(function (r) { return r[1] + ' 級 <b>' + esc(r[0]) + '</b>'; }).join('、') + '<a href="../hunts/?m=' + st.m + '">看出現點</a></p>' : '') +
-      '<div class="cols"><div class="mapcol"><div class="canvas' + (a ? ' picked' : '') + '"><img src="../../assets/maps/' + m.key + '.jpg" alt="' + esc(m.name) + '的地圖" width="1024" height="1024">' +
+      '<div class="cols"><div class="mapcol"><div class="canvas' + (a ? ' picked' : '') + '"><img src="../../assets/maps/' + m.key + '.avif" alt="' + esc(m.name) + '的地圖" width="1024" height="1024">' +
         usual.map(function (p) { return '<span class="dot" style="' + pos(p) + '"></span>'; }).join('') + fate.map(function (p) { return '<span class="dot f" style="' + pos(p) + '"></span>'; }).join('') +
         pins.map(function (p) { return '<span class="pin' + (p[2] === st.n ? ' hot' : '') + '" data-pick="' + esc(p[2]) + '" style="' + pos(p[1]) + '" title="' + p[0] + '　' + esc(p[2]) + '">' + p[0] + '</span>'; }).join('') + '</div>' +
         '<p class="key">' + (!a ? '點一種怪，看牠出現過的每個位置' : (usual.length ? '<i></i>' + esc(st.n) + '出現過的位置' : '') + (fate.length ? '<i class="f"></i>只在 FATE 期間' : '')) + '</p></div>' +
@@ -126,8 +126,8 @@
   function drawList() {
     var q = fold(st.q).trim();
     if (q) {
-      var mp = DB.maps.filter(function (x) { return fold(x[1]).indexOf(q) >= 0; }), it = Object.keys(DB.items).filter(function (i) { return fold(DB.items[i][0]).indexOf(q) >= 0; });
-      var l = DB.data.filter(function (r) { return fold(r[0]).indexOf(q) >= 0; }).sort(function (a, b) { return (fold(b[0]) === q) - (fold(a[0]) === q) || !a[2].length - !b[2].length || low(a) - low(b); });
+      var mp = DB.maps.filter(function (x) { return window.SGT_match(fold(x[1]), q); }), it = Object.keys(DB.items).filter(function (i) { return window.SGT_match(fold(DB.items[i][0]), q); });
+      var l = DB.data.filter(function (r) { return window.SGT_match(fold(r[0]), q); }).sort(function (a, b) { return (fold(b[0]) === q) - (fold(a[0]) === q) || !a[2].length - !b[2].length || low(a) - low(b); });
       $('main').innerHTML = (mp.length ? '<div class="tiles">' + mp.map(tile).join('') + '</div>' : '') + (it.length ? '<h3>會掉的材料</h3><div class="mats">' + it.slice(0, 24).map(mat).join('') + '</div>' : '') + (l.length ? '<h3>' + l.length + ' 種怪</h3>' + hits(l) : '') +
         (mp.length || it.length || l.length ? '' : '<p class="empty">沒有叫「' + esc(st.q) + '」的怪物、材料或地圖。副本裡的怪沒有收；材料只收已知會從怪身上掉的。</p>');
       return;

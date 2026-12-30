@@ -15,7 +15,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function num(n) { return n.toLocaleString('en-US'); }
 
   function readStats() {

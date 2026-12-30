@@ -8,7 +8,7 @@
 //   · 點右邊的列  → 地圖切到該張、圓點高亮
 //   · 搜尋框跨地圖搜尋：地圖名／地區名／地點名／該點的產物名都吃
 //
-// 底圖：data/maps.json 的 image.local（assets/maps/*.jpg），本地缺圖時改抓 image.url。
+// 底圖：data/maps.json 的 image.local（assets/maps/*.avif），本地缺圖時改抓 image.url。
 // 座標換算：遊戲座標 c → 圖面百分比 = (c - 1) * sizeFactor / 41
 //   （與 map-modal.js／無人島採集地圖同一條 FFXIV 標準式）
 //
@@ -39,7 +39,7 @@ function injectStyle() {
   .mx-mapmeta { font-size:0.78rem; color:var(--text-muted,#717c91); }
   .mx-canvas { position:relative; border:1px solid var(--border,rgba(255,255,255,0.08));
     border-radius:var(--radius-md,10px); overflow:hidden; background:rgba(128,128,128,0.05); }
-  .mx-canvas img { display:block; width:100%; height:auto; user-select:none; }
+  .mx-canvas img { display:block; width:100%; height:auto; aspect-ratio:1; user-select:none; }
   .mx-dots { position:absolute; inset:0; }
   .mx-empty { display:flex; align-items:center; justify-content:center; min-height:220px;
     padding:1rem; text-align:center; font-size:0.85rem; color:var(--text-muted,#717c91); }
@@ -95,6 +95,7 @@ function injectStyle() {
   .mx-gregion { font-size:0.7rem; color:var(--text-secondary,#8892a4); flex-shrink:0; }
   .mx-gcount { font-size:0.72rem; font-variant-numeric:tabular-nums; flex-shrink:0;
     padding:1px 7px; border-radius:9px; background:var(--raise,rgba(255,255,255,0.05)); }
+  .mx-group.open > .mx-ghead .mx-gcount { background:none; }
 
   .mx-points { border-top:1px solid var(--border,rgba(255,255,255,0.06)); }
   .mx-point { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box;
@@ -172,7 +173,7 @@ export function createMapExplorer(cfg) {
       <div class="mx-listcol">
         <div class="mx-searchwrap">
           <span class="mx-si">🔍</span>
-          <input class="mx-search" type="search" autocomplete="off"
+          <input class="mx-search" type="search" aria-label="搜尋地圖與地點" autocomplete="off"
                  placeholder="${esc(cfg.searchPlaceholder || `搜尋地圖、地區或${unit}…`)}">
           <button class="mx-clear" type="button" title="清除搜尋" hidden>✕</button>
         </div>
@@ -204,7 +205,7 @@ export function createMapExplorer(cfg) {
 
   /* ── 篩選：地圖名／地區命中就整張留下，否則只留命中的地點 ── */
   function build() {
-    const q = query.trim().toLowerCase();
+    const q = window.SGT_fold(query.trim());
     const all = cfg.points() || [];
     byId = new Map();
 
@@ -221,10 +222,10 @@ export function createMapExplorer(cfg) {
     for (const g of buckets.values()) {
       if (!q) { groups.push(g); continue; }
       const mapHit = [g.map.name, g.map.nameEn, g.map.region, g.map.zone]
-        .some((s) => s && String(s).toLowerCase().includes(q));
+        .some((s) => s && window.SGT_match(window.SGT_fold(s), q));
       if (mapHit) { groups.push(g); continue; }
       const pts = g.pts.filter((p) =>
-        [p.name, p.meta, p.search].some((s) => s && String(s).toLowerCase().includes(q)));
+        [p.name, p.meta, p.search].some((s) => s && window.SGT_match(window.SGT_fold(s), q)));
       if (pts.length) groups.push({ map: g.map, pts });
     }
     // 順序：地點順序＝頁面 points() 給的順序（＝工具列選的排序），不再自己重排；
@@ -328,9 +329,7 @@ export function createMapExplorer(cfg) {
           // 本地缺圖 → 改抓 XIVAPI 遠端圖 → 再失敗才顯示提示
           img.addEventListener('error', () => {
             if (img.dataset.retry) {
-              elCanvas.innerHTML = `<div class="mx-empty">「${esc(m.name)}」的底圖尚未下載。<br>`
-                + `於本機執行 <code>node scripts/download-maps.mjs --id ${m.id}</code> 可補齊；`
-                + `目前仍可用下方座標前往。</div>`;
+              elCanvas.innerHTML = `<div class="mx-empty">「${esc(m.name)}」的地圖載不到，<br>請照清單上的座標前往。</div>`;
               imgMap = null;
             } else { img.dataset.retry = '1'; img.src = m.image.url; }
           });

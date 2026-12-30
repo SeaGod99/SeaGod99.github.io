@@ -17,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 const esc = function (s) { return window.SGT_esc(s); };
 const readCfg = () => { try { return cleanCfg(JSON.parse(localStorage.getItem(LS) || 'null')); } catch (e) { return cleanCfg(null); } };
 
-let cfg = readCfg(), items = [], ready = false, routine = readRoutine(localStorage), mapName = new Map(), pop = null;
+let cfg = readCfg(), items = [], ready = false, failed = '', routine = readRoutine(localStorage), mapName = new Map(), pop = null;
 const alarm = window.ETAlarm.create({ scope: 'overlay', onFire: () => null });      // 只出聲；要看的東西已經在小窗上了
 
 mountEtBar('#etBar', { metric: 'weather', link: false });
@@ -31,7 +31,7 @@ function say(t) { $('msg').textContent = t; }
 const shown = () => items.filter((it) => !cfg.off.includes(kindOf(it)));
 function paint(prime) {
   const now = Date.now(), list = shown(), rows = rowsOf(list, now);
-  const html = ready ? widgetHtml({ cfg, rows, total: list.length, mapName, routine }, now) : '<p class="w-more">載入中…</p>';
+  const html = ready ? widgetHtml({ cfg, rows, total: list.length, mapName, routine }, now) : `<p class="w-more">${failed ? '資料載入失敗：' + esc(failed) : '載入中…'}</p>`;
   for (const el of [$('demo'), pop && pop.root]) if (el) { el.dataset.size = cfg.size; el.innerHTML = html; }
   if (pop) pop.win.document.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
   // 只有小窗開著才出聲。第一次登記不響，否則一打開就被本來就開著的窗吵一輪
@@ -137,7 +137,7 @@ async function reload() {
   items = l; mapName = new Map((getMapsData() || []).map((m) => [m.id, m.name]));
 }
 fetch('../../data/_meta.json').then((r) => r.json()).then((m) => { wxOptions.gp = m.gamePatch; }).catch(() => {}).then(reload).then(() => { ready = true; form(); paint(true); })
-  .catch((e) => { $('demo').innerHTML = `<p class="w-more">資料載入失敗：${esc(e.message)}</p>`; });
+  .catch((e) => { failed = e.message; paint(); });
 form(); state(); paint(true);
 setInterval(() => { if (!pop || !document.hidden) paint(); }, 1000);
 

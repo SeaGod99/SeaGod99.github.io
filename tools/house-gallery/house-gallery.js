@@ -47,7 +47,7 @@
 
   function match(x, skip) {
     return (skip === 'c' || !S.c || x.cat.n === S.c) && (skip === 'k' || !S.k || x.sub === S.k) && (skip === 't' || !S.t || x.t.indexOf(S.t) >= 0) && (skip === 'z' || !S.sz || !x.sz || x.sz === S.sz) &&
-      (!S.dye || x.items.some(function (r) { return r[5] & 1; })) && (!S.mk || x.items.some(function (r) { return r[5] & 2; })) && (!S.q.trim() || x.f.indexOf(fold(S.q.trim())) >= 0);
+      (!S.dye || x.items.some(function (r) { return r[5] & 1; })) && (!S.mk || x.items.some(function (r) { return r[5] & 2; })) && (!S.q.trim() || window.SGT_match(x.f, fold(S.q.trim())));
   }
   function pool(skip) { return ALL.filter(function (x) { return match(x, skip); }); }
 

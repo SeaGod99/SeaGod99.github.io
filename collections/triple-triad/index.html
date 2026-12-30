@@ -181,7 +181,7 @@
     .tt-tab:hover:not(:disabled):not(.active),
     .tt-nav:hover:not(:disabled) { color: var(--text-primary); border-color: rgba(255,255,255,0.2); }
     .tt-tab.active {
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      background: color-mix(in srgb, var(--accent) 9%, transparent);
       border-color: color-mix(in srgb, var(--accent) 55%, transparent);
       color: var(--accent);
     }
@@ -357,7 +357,7 @@
 </head>
 <body>
 
-<div class="container">
+<div role="main" class="container">
 
   <!-- Header -->
   <div class="tool-header">
@@ -369,7 +369,7 @@
 
   <!-- 控制面（進度／工具列／篩選／分頁狀態）由 collection-tracker.js 渲染。
        這頁只有手帳一種呈現，所以引擎的卡片格線與分頁列都用 CSS 收起（見 style 內註解）。 -->
-  <div id="ct-root" data-fill style="--fill:283px;--fill-t:644px;--fill-d:486px"></div>
+  <div id="ct-root" data-fill style="--fill:283px;--fill-t:627px;--fill-d:356px"></div>
 
   <!-- 檢視切換：手帳（預設）／缺卡跑圖 -->
   <div class="tt-view-switch" role="group" aria-label="檢視切換">

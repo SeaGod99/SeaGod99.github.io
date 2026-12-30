@@ -55,7 +55,7 @@ console.log(`被引用 mapId：${refIds.size}`);
 function mkImage(key) {
   return {
     key,
-    local: `/assets/maps/${key.replace("/", "_")}.jpg`,
+    local: `/assets/maps/${key.replace("/", "_")}.avif`,
     url: `https://v2.xivapi.com/api/asset/map/${key}`,
   };
 }

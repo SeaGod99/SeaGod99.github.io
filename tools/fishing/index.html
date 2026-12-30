@@ -55,12 +55,6 @@
     .fish-name { font-size: 0.9rem; font-weight: 600; }
     .fish-name-en { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
 
-    /* 這頁有 6 組篩選，直排會吃掉近 470px。改成橫向流排：
-       選項多的（地區 17 顆）自然獨佔一列，短的（稀有度／種類／魚餌／目標魚／版本）並排收在一列。
-       手機寬度下每組還是會各自換行，不必另外寫斷點。 */
-    #ct-filters { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 56px; }
-    #ct-filters .filter-section { margin-bottom: 20px; }
-
     .fish-tags { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.4rem; }
     .tag {
       font-size: 0.65rem; padding: 0.1rem 0.4rem; border-radius: 3px;
@@ -321,7 +315,7 @@
   <div class="header-divider"></div>
 </div>
 
-<div class="container">
+<div role="main" class="container">
 
 <!-- ET 時鐘列（共用元件 assets/js/et-bar.js） -->
 <div id="etBar"></div>
@@ -356,7 +350,7 @@
   </div>
 
   <!-- 控制面（進度／工具列／篩選／魚卡格線／分頁）由 collection-tracker.js 渲染 -->
-  <div id="ct-root" data-fill style="--fill:283px;--fill-t:775px;--fill-d:431px"></div>
+  <div id="ct-root" data-fill style="--fill:283px;--fill-t:735px;--fill-d:398px"></div>
 
 <!-- 地圖檢視：內容由共用元件 map-explorer.js 掛載（左底圖標點、右搜尋＋釣場清單） -->
 <div class="map-view" id="mapView" style="display:none"></div>

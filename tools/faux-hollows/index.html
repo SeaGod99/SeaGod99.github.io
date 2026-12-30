@@ -36,8 +36,8 @@
     .steps { display: flex; gap: 0.5rem; align-items: center; font-size: 0.8rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
     .step { display: flex; align-items: center; gap: 0.4rem; padding: 0.32rem 0.8rem; border-radius: 20px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg-surface); }
     .step.on { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); font-weight: 700; }
-    .step .num { width: 18px; height: 18px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; }
-    .step.on .num { background: var(--gold); color: #000; }
+    .step .num { width: 18px; height: 18px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--text-secondary); }
+    .step.on .num { background: var(--gold); color: var(--on-gold); }
     .steps .arr { color: var(--text-muted); }
     .reset-btn {
       margin-left: auto; font-size: 0.75rem; padding: 0.32rem 0.8rem; border-radius: 6px; cursor: pointer;
@@ -178,7 +178,7 @@
   </div>
 </div>
 
-<div class="wrap centered" id="wrap">
+<div role="main" class="wrap centered" id="wrap">
   <div class="board-col">
     <div class="steps">
       <span class="step on" id="step1"><span class="num">1</span>標封鎖格</span>

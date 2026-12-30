@@ -116,7 +116,7 @@
     .mission-tab:hover { color:var(--text); }
     .mission-tab.active { color:var(--gold); border-bottom-color:var(--gold); }
     .mission-tab .tab-count { font-size:.7rem; color:var(--text-muted); margin-left:.3rem; }
-    .mission-tab.active .tab-count { color:var(--gold); opacity:.75; }
+    .mission-tab.active .tab-count { color:var(--gold); }
 
     /* MISSION TABLE */
     .mission-list { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); overflow-x:auto; }
@@ -233,7 +233,7 @@
 </div>
 <div class="sgt-unlock-slot" style="--fill:173px;--fill-t:103px;--fill-d:80px"></div>
 
-<div class="main">
+<div role="main" class="main">
 
   <!-- 分隊設定 -->
   <div class="section">
@@ -288,15 +288,15 @@
         <div class="pool-stats">
           <div class="pool-stat">
             <label class="stat-ph">體能</label>
-            <input type="number" id="poolPhInput" min="0" step="20" value="0" oninput="onPoolChange()">
+            <input type="number" id="poolPhInput" aria-label="訓練體能" min="0" step="20" value="0" oninput="onPoolChange()">
           </div>
           <div class="pool-stat">
             <label class="stat-me">心智</label>
-            <input type="number" id="poolMeInput" min="0" step="20" value="0" oninput="onPoolChange()">
+            <input type="number" id="poolMeInput" aria-label="訓練心智" min="0" step="20" value="0" oninput="onPoolChange()">
           </div>
           <div class="pool-stat">
             <label class="stat-ta">戰術</label>
-            <input type="number" id="poolTaInput" min="0" step="20" value="0" oninput="onPoolChange()">
+            <input type="number" id="poolTaInput" aria-label="訓練戰術" min="0" step="20" value="0" oninput="onPoolChange()">
           </div>
         </div>
         <div class="pool-total">
@@ -320,7 +320,7 @@
       <div class="mission-controls">
         <div class="variant-sel">
           <span>當週配置：</span>
-          <select id="variantSel" onchange="renderMissions()">
+          <select id="variantSel" aria-label="當週配置" onchange="renderMissions()">
             <option value="0">配置 1</option>
             <option value="1">配置 2</option>
             <option value="2">配置 3</option>
@@ -338,11 +338,11 @@
         <div class="vf-row">
           <div class="vf-field" style="flex:1;min-width:180px">
             <label>來源任務</label>
-            <select id="vfMission"><option value="any">不指定（比對全部任務）</option></select>
+            <select id="vfMission" aria-label="來源任務"><option value="any">不指定（比對全部任務）</option></select>
           </div>
-          <div class="vf-field"><label class="stat-ph">體能門檻</label><input type="number" id="vfPh" min="0" placeholder="—"></div>
-          <div class="vf-field"><label class="stat-me">心智門檻</label><input type="number" id="vfMe" min="0" placeholder="—"></div>
-          <div class="vf-field"><label class="stat-ta">戰術門檻</label><input type="number" id="vfTa" min="0" placeholder="—"></div>
+          <div class="vf-field"><label class="stat-ph">體能門檻</label><input type="number" id="vfPh" aria-label="體能門檻" min="0" placeholder="—"></div>
+          <div class="vf-field"><label class="stat-me">心智門檻</label><input type="number" id="vfMe" aria-label="心智門檻" min="0" placeholder="—"></div>
+          <div class="vf-field"><label class="stat-ta">戰術門檻</label><input type="number" id="vfTa" aria-label="戰術門檻" min="0" placeholder="—"></div>
           <button class="btn" onclick="findVariant()">反推配置</button>
         </div>
         <div class="vf-result" id="vfResult"></div>
@@ -412,7 +412,7 @@
 </div>
 
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 // ─── STATE ───────────────────────────────────────────────────────────────────
 let DB = { recruits:[], missions:[], chemistry:[], chemCond:[], growths:[], trainings:[], tactics:[], books:[] };
 // roster: selected NPCs with per-member settings
@@ -460,7 +460,7 @@ async function loadData() {
   if (!json || !json.data) {
     console.error('squadron.json load failed or empty');
     document.getElementById('memberGrid').innerHTML =
-      '<div style="color:var(--red);padding:1rem;font-size:.85rem;">&#9888; 資料載入失敗，請確認 data/squadron.json 存在且可讀取。</div>';
+      '<div style="color:var(--red);padding:1rem;font-size:.85rem;">&#9888; 資料載入失敗，請重新整理。</div>';
     return;
   }
   const data = json.data;
@@ -478,6 +478,7 @@ async function loadData() {
   buildTrainingBtns();
   buildModalFilters();
   buildVariantFinderOptions();
+  window.SGT_keep({ v: 'variantSel', vm: 'vfMission' });
   buildMissionTabs();
   buildReferencePanels();
   renderAll();
@@ -885,6 +886,7 @@ function renderRoster() {
     const empty = document.createElement('div');
     empty.className = 'member-card member-empty';
     empty.onclick = openModal;
+    empty.setAttribute('role', 'button'); empty.tabIndex = 0;
     empty.innerHTML = `<div class="member-empty-icon">＋</div><div class="member-empty-text">空位 ${i+1}</div>`;
     grid.appendChild(empty);
   }
@@ -1145,7 +1147,7 @@ function renderMissions() {
     const on = missionSort.key === c.key;
     const arrow = on ? `<span class="arrow">${missionSort.dir === 'asc' ? '▲' : '▼'}</span>` : '';
     return c.sortable
-      ? `<th class="sortable ${c.cls||''}" onclick="setSort('${c.key}')" title="點擊排序">${c.label}${arrow}</th>`
+      ? `<th class="sortable ${c.cls||''}" aria-sort="${on ? (missionSort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}" onclick="setSort('${c.key}')" title="點擊排序"><span role="button" tabindex="0">${c.label}${arrow}</span></th>`
       : `<th class="${c.cls||''}">${c.label}</th>`;
   }).join('');
 
@@ -1264,8 +1266,9 @@ function findVariant() {
   const variants = [...new Set(hits.map(h => h.variant))];
   if (variants.length === 1) {
     const v = variants[0];
-    document.getElementById('variantSel').value = String(v);
-    renderMissions();
+    const vs = document.getElementById('variantSel');
+    vs.value = String(v);
+    vs.dispatchEvent(new Event('change'));      // 重畫任務，也記進網址
     out.className = 'vf-result vf-ok';
     out.textContent = `對到「${hits[0].mission.name}」→ 本週是配置 ${v+1}，已幫你切過去。`;
     return;
@@ -1355,7 +1358,7 @@ function renderNpcList() {
   let npcs = DB.recruits;
   if (modalRaceFilter !== 'all') npcs = npcs.filter(n => n.race === modalRaceFilter);
   if (modalJobFilter !== 'all') npcs = npcs.filter(n => n.job === modalJobFilter);
-  if (q) npcs = npcs.filter(n => sgtFold(n.name).includes(q) || sgtFold(n.nameEn).includes(q));
+  if (q) npcs = npcs.filter(n => window.SGT_match(sgtFold(n.name), q) || window.SGT_match(sgtFold(n.nameEn), q));
 
   if (!npcs.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text-muted)">沒有符合條件的隊員</td></tr>'; return; }
 

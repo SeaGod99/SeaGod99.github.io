@@ -16,7 +16,7 @@ export class JSDOM extends Base {
       else new Function('window', 'navigator', 'document', 'history', 'location', 'URLSearchParams', KIT)(w, w.navigator, w.document, w.history, w.location, w.URLSearchParams);
       // 頁面是 ES module、由回歸在 node 裡直接 import 的（route.js、zone.js…）：模組裡的 window 是 node 的全域
       const g = (globalThis.window ??= {});
-      if (g !== w) for (const k of ['SGT_esc', 'SGT_fold', 'SGT_copy', 'SGT_icon', 'SGT_query', 'SGT_item', 'SGT_quest', 'SGT_ref']) g[k] = w[k];
+      if (g !== w) for (const k of ['SGT_esc', 'SGT_fold', 'SGT_match', 'SGT_copy', 'SGT_icon', 'SGT_query', 'SGT_item', 'SGT_quest', 'SGT_ref']) g[k] = w[k];
       opts.beforeParse?.(w);
     } });
   }

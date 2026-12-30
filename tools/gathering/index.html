@@ -223,14 +223,14 @@
     .mx-point.mx-s-open   .mx-live  { color:var(--green); font-weight:600; }
     .mx-point.mx-s-soon   { background:var(--yellow-dim); }
     .mx-point.mx-s-soon   .mx-live  { color:var(--yellow); font-weight:600; }
-    .mx-point.mx-s-closed .mx-pname { opacity:.72; }
-    .mx-point.mx-s-closed .mx-live  { opacity:.72; }
+    .mx-point.mx-s-closed .mx-pname,
+    .mx-point.mx-s-closed .mx-live { color:var(--text-muted); }
     /* hover／選中仍要看得出來，壓過狀態底色 */
     .mx-point.mx-s-open:hover, .mx-point.mx-s-soon:hover { background:var(--bg-card-hover); }
     .mx-point.sel { background:var(--raise); }
     .gnp { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; }
     .gnp-name { font-weight:700; width:100%; }
-    .gnp-meta { opacity:.75; }
+    .gnp-meta { color:var(--text-secondary); }
     .gnp .windows { width:100%; margin-top:2px; }
     /* 產物名連到市場頁（行情；不可交易的會顯示取得管道） */
   .item-link { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--border-hover, var(--border)); }
@@ -244,7 +244,7 @@
   <script src="../../assets/js/official-terms.js"></script>
 </head>
 <body>
-<div class="container">
+<div role="main" class="container">
 
   <div class="tool-header">
     <h1 class="tool-title">⛏️ 限時採集節點查詢</h1>
@@ -267,20 +267,20 @@
        上排工具列（搜尋／地圖／排序／只看追蹤），下方才是分組標籤的篩選 chips。
        本頁沒有「已採集」進度的概念（⭐ 是待辦清單＋鬧鐘，不是進度），
        所以不套引擎，只沿用它的 .toolbar／.filter-section／.filter-tag 樣式。 -->
-  <div class="toolbar" data-fill style="--fill:179px;--fill-t:98px;--fill-d:39px">
+  <div class="toolbar" data-fill style="--fill:179px;--fill-t:111px;--fill-d:39px">
     <div class="search-wrap">
       <span class="search-icon">🔍</span>
-      <input class="search-input" type="text" id="search" placeholder="搜尋物品名稱或地點…" autocomplete="off">
+      <input class="search-input" type="text" id="search" aria-label="搜尋物品名稱或地點" placeholder="搜尋物品名稱或地點…" autocomplete="off">
     </div>
-    <select class="sort-select" id="mapSel" style="min-width:146px" title="只看某張地圖"><option value="all">全部地圖</option></select>
-    <select class="sort-select" id="sortSel" title="排序方式">
+    <select class="sort-select" id="mapSel" aria-label="地圖" style="min-width:146px" title="只看某張地圖"><option value="all">全部地圖</option></select>
+    <select class="sort-select" id="sortSel" aria-label="排序方式" title="排序方式">
       <option value="ver">排序：版本新→舊＞等級（順序固定）</option>
       <option value="time">排序：開放狀態＞倒數（會隨時間重排）</option>
     </select>
     <button type="button" class="icon-btn" id="trackOnly">⭐ 只看追蹤</button>
   </div>
 
-  <div id="gFilters" data-fill style="--fill:354px;--fill-t:393px;--fill-d:280px">
+  <div id="gFilters" class="filter-set" data-fill style="--fill:436px;--fill-t:150px;--fill-d:74px">
     <div class="filter-section">
       <div class="filter-label">職業</div>
       <div class="filter-tags" data-fid="job">
@@ -303,9 +303,9 @@
         <button type="button" class="filter-tag" data-v="material">素材</button>
       </div>
     </div>
-    <div class="filter-section">
+    <div class="filter-section" style="flex-basis:100%">
       <div class="filter-label">版本</div>
-      <div class="filter-tags" data-fid="ver" id="verTags" data-fill style="--fill:105px;--fill-d:31px"></div>
+      <div class="filter-tags" data-fid="ver" id="verTags" data-fill style="--fill:148px;--fill-t:96px;--fill-d:31px"></div>
     </div>
   </div>
 
@@ -358,7 +358,7 @@
 </footer>
 
 <script type="module">
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 import { initMapModal, openMapModal } from '../../assets/js/map-modal.js';
 import { createMapExplorer } from '../../assets/js/map-explorer.js';
 import { mountEtBar } from '../../assets/js/et-bar.js';
@@ -521,7 +521,7 @@ function passesFilter(node){
   if (trackOnly && !trackedIds.has(node.id)) return false;
   if (searchTerm) {
     const hay = sgtFold(`${node.itemNames.join(' ')} ${node.mapName||''} ${node.region||''}`);
-    if (!hay.includes(searchTerm)) return false;
+    if (!window.SGT_match(hay, searchTerm)) return false;
   }
   return true;
 }
@@ -886,10 +886,30 @@ document.getElementById('gFilters').addEventListener('click', e=>{
   const fid = tag.parentElement.dataset.fid;
   const v = tag.dataset.v;
   filterState[fid] = filterState[fid] === v ? null : v;
-  tag.parentElement.querySelectorAll('.filter-tag').forEach(t=>
-    t.classList.toggle('active', t.dataset.v === filterState[fid]));
+  paintTags(fid);
+  syncTags();
   render();
 });
+function paintTags(fid){
+  document.querySelectorAll(`#gFilters [data-fid="${fid}"] .filter-tag`).forEach(t=>
+    t.classList.toggle('active', t.dataset.v === filterState[fid]));
+}
+// 籤片與「只看追蹤」記進網址（搜尋與地圖走 SGT_keep）
+function syncTags(){
+  const p = new URLSearchParams(location.search);
+  for (const fid of Object.keys(filterState)) { if (filterState[fid]) p.set(fid, filterState[fid]); else p.delete(fid); }
+  if (trackOnly) p.set('star', '1'); else p.delete('star');
+  window.SGT_query(p);
+}
+function restoreFilters(){
+  const p = new URLSearchParams(location.search);
+  for (const fid of Object.keys(filterState)) {
+    const v = p.get(fid);
+    if (v && document.querySelector(`#gFilters [data-fid="${fid}"] [data-v="${CSS.escape(v)}"]`)) { filterState[fid] = v; paintTags(fid); }
+  }
+  if (p.get('star') && !trackOnly) document.getElementById('trackOnly').click();
+  window.SGT_keep({ q: 'search', m: 'mapSel' });
+}
 document.getElementById('mapSel').addEventListener('change', e=>{
   filterMap = e.target.value; render();
 });
@@ -903,6 +923,7 @@ document.getElementById('trackOnly').addEventListener('click', e=>{
   trackOnly = !trackOnly;
   e.currentTarget.classList.toggle('on', trackOnly);
   e.currentTarget.setAttribute('aria-pressed', trackOnly ? 'true' : 'false');
+  syncTags();
   render();
 });
 function copyText(text) { return window.SGT_copy(text); }
@@ -980,6 +1001,7 @@ document.getElementById('alarmTest').addEventListener('click', ()=>{
   // 開頁預設地圖一覽：「現在能採的節點在哪」才是這頁的主要用途，清單隨時可切回去
   //（setGView 內部就會 render()，不必再多叫一次）
   setGView('map');
+  restoreFilters();
   setInterval(render, 1000); // 每秒更新倒數與排序
 })();
 </script>

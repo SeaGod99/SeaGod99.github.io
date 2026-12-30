@@ -14,7 +14,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
 
   // ── 篩選 ───────────────────────────────────────────
@@ -28,7 +28,7 @@
 
   function search() {
     var q = fold(S.q.trim());
-    return ALL.filter(function (x) { return (x.f || (x.f = fold(x.name))).indexOf(q) >= 0; }).sort(function (a, b) {
+    return ALL.filter(function (x) { return window.SGT_match(x.f || (x.f = fold(x.name)), q); }).sort(function (a, b) {
       return (b.f === q) - (a.f === q) || (b.f.indexOf(q) === 0) - (a.f.indexOf(q) === 0) || b.lv - a.lv || a.id - b.id;
     });
   }

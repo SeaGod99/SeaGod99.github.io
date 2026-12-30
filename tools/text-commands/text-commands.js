@@ -4,7 +4,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
 
   var DB = null, HAY = [], EMOTE = -1, open = {}, state = { q: '', c: '', id: 0 };
   var FLAG = { 1: '巨集用', 2: '只能在對話欄輸入', 3: '已無法使用' };
@@ -39,7 +39,7 @@
 
   function pronouns(q) {
     return DB.pronouns.map(function (list, i) {
-      var l = list.filter(function (p) { return !q || fold(p.join(' ')).indexOf(q) >= 0; });
+      var l = list.filter(function (p) { return !q || window.SGT_match(fold(p.join(' ')), q); });
       return l.length ? '<h3>' + KIND[i] + '</h3><ul class="prs">' + l.map(function (p) {
         return '<li><code class="zh">' + esc(p[0]) + '</code>' + (p[1] !== p[0] ? '<code>' + esc(p[1]) + '</code>' : '<span></span>') + copyBtn(p[2] ? p[1] : p[0]) + (p[2] ? '<small>' + esc(p[2]) + '</small>' : '') + '</li>';
       }).join('') + '</ul>' : '';

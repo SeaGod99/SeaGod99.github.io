@@ -6,7 +6,7 @@
   var LS = 'ffxiv_crafting_log', LS_JOB = 'ffxiv_crafting_log_job', MJ = window.MyJobs;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function icon(n) { return window.SGT_icon(n); }
   function toast(m, k) { if (window.Toast) window.Toast.show(m, k); }
 
@@ -90,7 +90,7 @@
   function current(d) {
     if (!st.q) return (d.of[st.page] || []).map(function (r) { return [r, '']; });
     var q = fold(st.q), out = [];
-    d.pages.forEach(function (p) { d.of[p[0]].forEach(function (r) { if (fold(d.item[r[1]][0]).indexOf(q) >= 0) out.push([r, pageName(p[0])]); }); });
+    d.pages.forEach(function (p) { d.of[p[0]].forEach(function (r) { if (window.SGT_match(fold(d.item[r[1]][0]), q)) out.push([r, pageName(p[0])]); }); });
     return out;
   }
 

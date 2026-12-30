@@ -12,7 +12,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function num(n) { return n.toLocaleString('en-US'); }
   function toast(t) { if (window.Toast) window.Toast.show(t); }
   function icon(n) { return window.SGT_icon(n).replace('.png', '_hr1.png'); }
@@ -42,7 +42,7 @@
     var q = fold(S.q).trim();
     if (S.a === 'list' && !q) return listed().map(function (i) { return byId.get(i); });
     var l = S.a === 'fish' ? DB.fish : q ? DB.data : DB.data.filter(function (x) { return x[2] === +S.a; });
-    return l.filter(function (x) { return !q || fold(x[1]).indexOf(q) >= 0; });
+    return l.filter(function (x) { return !q || window.SGT_match(fold(x[1]), q); });
   }
   function match(x, skip) {
     if (S.d && skip !== 'd' && !(x[5] & 1) && !isFish(x)) return false;

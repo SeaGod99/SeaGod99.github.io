@@ -130,7 +130,7 @@
 </head>
 <body>
 
-<div class="container">
+<div role="main" class="container">
 
   <!-- Header -->
   <div class="tool-header">
@@ -207,8 +207,9 @@
     ],
     card: function (h) {
       var esc = function (s) { return window.SGT_esc(s); };
+      // 44 件都以「髮型樣式：」開頭，卡片上拿掉，不然長一點的名字會被截斷；搜尋與道具連結仍用全名
       var nameHtml = h.name
-        ? '<div class="hs-name">' + esc(h.name) + '</div><div class="hs-name-en">' + esc(h.nameEn) + '</div>'
+        ? '<div class="hs-name">' + esc(h.name.replace(/^髮型樣式：/, '')) + '</div><div class="hs-name-en">' + esc(h.nameEn) + '</div>'
         : '<div class="hs-name">' + esc(h.nameEn) + '</div>';
       var patchTag = h.patch ? '<span class="hs-tag tag-patch ' + patchClass(h.patch) + '">' + esc(h.patch) + '</span>' : '';
       var sourceTags = (h.sources || []).map(function (s) { return '<span class="hs-tag ' + sourceClass(s) + '">' + esc(s) + '</span>'; }).join('');

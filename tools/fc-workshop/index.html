@@ -86,7 +86,7 @@
   <p class="tool-subtitle">房屋外牆、乙太轉輪、潛水艇與飛空艇部件，每個階段要交哪些素材</p>
 </div>
 
-<div class="wrap">
+<div role="main" class="wrap">
   <p class="note">
     遊戲裡一次只看得到一個階段，這裡把整件要交的素材都列出來，附合計。數量＝<b>一次交幾個 × 要交幾次</b>。<br>
     標「另外取得」的素材沒有製作配方，要採集、向 NPC 買或從其他地方拿。潛水艇怎麼搭部件、有哪些航點，看<a href="../submarine/" style="color:var(--text-dim)">潛水艇航點查詢</a>。
@@ -123,7 +123,7 @@
   var state = { q: '', type: '', id: null };
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return window.SGT_esc(s); }
-  function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function sgtFold(s) { return window.SGT_fold(s); }
 
   // 「潛水艇：船體」→ 組「潛水艇部件」、細類「船體」；其餘的類型本身就是組
   function groupOf(t) { var i = String(t || '').indexOf('：'); return i > 0 ? t.slice(0, i) + '部件' : (t || '其他'); }
@@ -149,7 +149,7 @@
   function matHits(d, q) {
     if (!q) return [];
     var out = [];
-    d._names.forEach(function (info, id) { if (sgtFold(info.name).indexOf(q) >= 0) out.push(id); });
+    d._names.forEach(function (info, id) { if (window.SGT_match(sgtFold(info.name), q)) out.push(id); });
     return out;
   }
 
@@ -188,7 +188,7 @@
     return DATA.filter(function (d) {
       if (state.id != null) return d.itemId === state.id;
       if (state.type && d._group !== state.type) return false;
-      return !q || d._key.indexOf(q) >= 0;
+      return !q || window.SGT_match(d._key, q);
     });
   }
 

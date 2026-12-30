@@ -16,10 +16,26 @@
 /* 搜尋比對用的正規化：轉小寫＋把中點「·・‧•」摺成一種（2026-10-11）。
    台服客戶端的名稱一律用「・」，使用者手打的卻常是「·」或注音的「‧」——不摺的話打「雅·修朵拉」搜不到「雅・修朵拉」。
    **全站只有這一份**：theme.js 在每頁 <head> 同步載入，各頁的搜尋框取 `window.SGT_fold`。
-   頁面寫法 `var fold = window.SGT_fold || function (s) { return String(s == null ? '' : s).toLowerCase(); };`
-   ——jsdom 回歸多半不載 theme.js，後備只轉小寫，不要在頁面裡再抄一份正規式（知識庫 §4.99-2）。
-   收藏頁引擎、命令面板、市場頁各有自己的 foldDots（先於這支存在），規則相同。 */
-window.SGT_fold = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/[·・‧•]/g, '・'); };
+   頁面寫法 `function fold(s) { return window.SGT_fold(s); }`，不要在頁面裡再抄一份正規式（知識庫 §4.99-2）。
+   打簡體字也要找得到：使用者點進輸入框之後，下面會載 zh-fold.js，讓這支多做一步「簡體字對回繁體」。
+   所以**每次要比對時才呼叫**，不要在載入時把它存成別的變數（`var fold = window.SGT_fold` 會拿到舊的那支）。 */
+(function () {
+  // 官方名偶爾用的異體字（甲胄／甲冑），兩邊一律摺成後面那個。由 scripts/build-zh-fold.mjs 核對，不要手改
+  var V = '万萬么麼乱亂会會体體僵殭党黨内內凛凜刹剎医醫却卻参參双雙号號呐吶国國堕墮壮壯声聲奥奧学學宝寶寿壽将將属屬当當怜憐悦悅惨慘愈癒担擔据據数數断斷旧舊来來楼樓横橫残殘没沒温溫潜潛灯燈炉爐点點状狀独獨猪豬猫貓画畫盗盜礼禮称稱税稅筑築胄冑胆膽脚腳脱脫虚虛虫蟲蛮蠻装裝触觸雇僱静靜麦麥黄黃', m = {}, one = '', i;
+  for (i = 0; i < V.length; i += 2) { m[V[i]] = V[i + 1]; one += V[i]; }
+  var re = new RegExp('[·・‧•' + one + ']', 'g');
+  window.SGT_fold = function (s) { return String(s == null ? '' : s).toLowerCase().replace(re, function (c) { return m[c] || '・'; }); };
+})();
+
+/* 搜尋比對：兩個參數都要先過 SGT_fold。中間有空白就拆成幾個詞，每個詞都要有——打「女王 長劍」找得到「女王騎士長劍」。
+   各頁的搜尋都用這支，不要自己寫 indexOf／includes（那樣中間打一個空白就 0 筆）。沒打字算符合。 */
+window.SGT_match = function (hay, q) {
+  if (!q || hay.indexOf(q) >= 0) return true;
+  var w = q.split(/\s+/), i;
+  if (w.length < 2) return false;
+  for (i = 0; i < w.length; i++) if (hay.indexOf(w[i]) < 0) return false;
+  return true;
+};
 
 /* 複製文字（2026-12-26）。回傳 Promise<有沒有成功>；瀏覽器不給寫剪貼簿時先退回 execCommand，
    還是不行就開一個可以自己按 Ctrl+C 的視窗——之前有 10 處複製鈕失敗時什麼反應都沒有，按的人只會以為壞了。
@@ -68,7 +84,98 @@ window.SGT_query = function (o) {
   var s = p.toString();
   try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (e) { /* file:// 或沙盒：網址不更新而已 */ }
 };
+/* 重新整理、從別頁回來，選過的條件還在：SGT_keep({ 網址參數: 元素 id })（2026-12-30）。
+   選單的選項長好、事件也接好之後呼叫一次；之後換選項或打字就記進網址，其他參數不動，等於一開始的值就不寫。 */
+window.SGT_keep = function (map) {
+  var p = new URLSearchParams(location.search);
+  Object.keys(map).forEach(function (k) {
+    var el = document.getElementById(map[k]);
+    if (!el) return;
+    var first = el.value, v = p.get(k), save = function () {
+      var q = new URLSearchParams(location.search);
+      if (el.value === first) q.delete(k); else q.set(k, el.value);
+      window.SGT_query(q);
+    };
+    if (v != null && v !== first) {
+      el.value = v;
+      if (el.value !== v) el.value = first;          // 這個選項已經不在了
+      else ['input', 'change'].forEach(function (t) { el.dispatchEvent(new Event(t, { bubbles: true })); });
+    }
+    el.addEventListener('input', save); el.addEventListener('change', save);
+  });
+};
 /* kit:end */
+
+/* ── 載入失敗（2026-12-30）──────────────────────────────────────
+   之前各頁自己處理：約 20 頁把「Unexpected token '<'…」這種程式錯誤印給使用者看，有幾頁整頁空白、什麼都不講。
+   統一在這裡：站上的資料檔載不到先自己再試一次，還是不行就跳一則「重新載入」，丟給頁面的錯誤也換成看得懂的字。
+   404 不算（分片查不到＝沒有這筆，各頁自己處理）；別的網站（查價）不管。 */
+(function () {
+  var raw = window.fetch, told = false;
+  function tell() {
+    if (told) return; told = true;
+    function go() { if (window.Toast && window.Toast.action) window.Toast.action('有資料沒載到，畫面可能不完整。', { label: '↻ 重新載入', key: 'sgt-load-fail', onClick: function () { location.reload(); } }); }
+    if (window.Toast) go(); else if (document.readyState !== 'complete') window.addEventListener('load', go); else setTimeout(go, 1500);
+  }
+  if (raw) window.fetch = function (u, o) {
+    var url = typeof u === 'string' ? u : String((u && (u.url || u.href)) || '');
+    if (!/(^|\/)data\/[^?#]*\.json([?#]|$)/.test(url)) return raw.apply(window, arguments);
+    function once() { return raw.call(window, u, o).then(function (r) { if (r.status >= 500) throw new Error('HTTP ' + r.status); return r; }); }
+    function mine(e) { return e && e.name === 'AbortError'; }          // 頁面自己取消的，不是失敗
+    return once().catch(function (e) {
+      if (mine(e)) throw e;
+      return new Promise(function (r) { setTimeout(r, 800); }).then(once);
+    }).catch(function (e) {
+      if (mine(e)) throw e;
+      tell();
+      throw new Error('網路不穩，或網站正在更新');
+    });
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || !t.tagName) return;
+    if (t.tagName === 'SCRIPT' && t.src && t.src.indexOf(location.origin) === 0) return tell();   // 用 <script> 載資料的頁（幻化圖鑑）
+    /* 遊戲圖示：舊的圖庫（xivapi.com/i）已經停止更新，哪天關掉全站圖示會一起變成破圖。
+       載不到就換新的那個網址再試一次；還是沒有就藏起來，不留破圖的框。 */
+    if (t.tagName !== 'IMG') return;
+    var m = /^https:\/\/xivapi\.com\/i\/(\d+\/\d+(?:_hr1)?)\.png/.exec(t.src);
+    if (m) { e.stopImmediatePropagation(); t.src = 'https://v2.xivapi.com/api/asset?path=ui/icon/' + m[1] + '.tex&format=webp'; }
+    else if (/^https:\/\/v2\.xivapi\.com\/api\/asset\?path=ui\/icon/.test(t.src)) t.style.visibility = 'hidden';
+    /* 地圖底圖：站上那張載不到（或舊手機不認得 AVIF）就用遊戲資料站的原圖 */
+    m = /\/assets\/maps\/(\w+)_(\d+)\.avif$/.exec(t.src);
+    if (m) { e.stopImmediatePropagation(); t.src = 'https://v2.xivapi.com/api/asset/map/' + m[1] + '/' + m[2]; }
+  }, true);
+})();
+
+/* 用 role="button" 做的可點文字（排序表頭、點了複製的名稱）：Enter、空白鍵也要能按 */
+window.addEventListener('keydown', function (e) {      // 掛在 window：頁面自己有處理（而且 preventDefault）的先走，這裡就不重複按
+  var t = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('role') === 'button' && t.tagName !== 'BUTTON' && !e.defaultPrevented) { e.preventDefault(); t.click(); }
+});
+
+/* ── 輸入框（2026-12-30）────────────────────────────────────────
+   ① iPhone 點進字小於 16px 的輸入框會自動把整頁放大，而且不會自己縮回來（全站 68 頁有這種輸入框）。
+      加 maximum-scale=1 就不會；iOS 的雙指放大不受它影響。其他裝置會照字面擋掉雙指放大，所以只在 iOS 加。
+   ② 點進輸入框才載簡體對照表，沒搜尋的人不必下載。 */
+(function () {
+  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp && vp.content.indexOf('maximum-scale') < 0) vp.content += ', maximum-scale=1';
+  }
+  document.addEventListener('focusin', function load(e) {
+    var t = e.target;
+    if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName) || /^(checkbox|radio|range|number|file|date|time|datetime-local|color|button)$/.test(t.type)) return;
+    document.removeEventListener('focusin', load);
+    var s = document.createElement('script'), before = window.SGT_fold;
+    s.src = (window.__SGT_ROOT__ || '') + 'assets/js/zh-fold.js';
+    s.onload = function () {                     // 載好之前就打了簡體字：再比對一次
+      var a = document.activeElement, v = a && a.tagName === 'INPUT' && a.value;
+      if (v && window.SGT_fold(v) !== before(v)) a.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    document.head.appendChild(s);
+  });
+})();
 
 (function () {
   'use strict';

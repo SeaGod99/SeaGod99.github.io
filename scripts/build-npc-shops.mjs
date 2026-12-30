@@ -184,7 +184,7 @@ async function main() {
     schema: "npc-shops-index",
     updated: new Date().toISOString().slice(0, 10),
     source: "Teamcraft shops.json（經 scripts/lib/shops.mjs）＋ data/npcs.json ＋ data/maps.json ＋ Teamcraft npcs.json 的 festival（活動圖層）；店名為台服客戶端 SpecialShop／GilShop（tw-locales 後備），客戶端沒有店名的不寫",
-    note: "檔名 <mapId>.json。品項只存 id 與數量，名字由前端查 items-market.json。金幣（id 1）在 items.json 裡名為 \"Gil\"，是刻意豁免的，前端顯示「金幣」。客戶端沒有店名的店不寫 n，改帶 p（代價依筆數排序的前 2 種 itemId）與 pn（共幾種），前端標成「無店名・付 ○○」。",
+    note: "檔名 <mapId>.json。品項只存 id 與數量，名字在同一個檔的 nm（itemId → 名稱）。金幣（id 1）在 items.json 裡名為 \"Gil\"，是刻意豁免的，前端顯示「金幣」。客戶端沒有店名的店不寫 n，改帶 p（代價依筆數排序的前 2 種 itemId）與 pn（共幾種），前端標成「無店名・付 ○○」。",
     count: out.length,
     maps: out.map((m) => ({ mapId: m.mapId, map: m.map, npcCount: m.npcCount, shopCount: m.shopCount })),
   };
@@ -208,8 +208,13 @@ async function main() {
     if (Object.keys(own).length) { m.own = own; m.sk = sk; m.lb = lb; collStat.maps++; }
   }
 
+  // 名稱跟著每張圖走（nm）：頁面一次只看一張圖，不值得為了它載整份物品表（509KB）
   const files = out.map((m) => {
-    const j = JSON.stringify({ schema: "npc-shops", mapId: m.mapId, map: m.map, npcs: m.npcs, ...(m.own ? { sk: m.sk, lb: m.lb, own: m.own } : {}) });
+    const ids = new Set();
+    for (const npc of m.npcs) for (const sh of npc.s) { for (const t of sh.tr) for (const [iid] of [...t.g, ...t.c]) ids.add(iid); for (const iid of sh.p || []) ids.add(iid); }
+    ids.delete(GIL);
+    const nm = Object.fromEntries([...ids].sort((a, b) => a - b).map((iid) => [iid, byId.get(iid)?.name]).filter((x) => x[1]));
+    const j = JSON.stringify({ schema: "npc-shops", mapId: m.mapId, map: m.map, npcs: m.npcs, nm, ...(m.own ? { sk: m.sk, lb: m.lb, own: m.own } : {}) });
     return { name: `${m.mapId}.json`, json: j, gz: gzipSync(j).length, map: m.map };
   });
   const totalGz = files.reduce((a, f) => a + f.gz, 0);

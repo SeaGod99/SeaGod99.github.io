@@ -20,7 +20,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function toast(t, k) { if (window.Toast) window.Toast.show(t, k); }
 
   // ── 裝備 ───────────────────────────────────────────
@@ -95,7 +95,7 @@
     if (!q && !want) return '';
     if (!q) return '<p>打' + NAME[want] + '的名稱</p>';
     var s = want === 'ring2' ? 'ring' : want;
-    l = ALL.filter(function (x) { return (!s || x.slot === s) && (x.f || (x.f = fold(x.name))).indexOf(q) >= 0; }).sort(function (a, b) {
+    l = ALL.filter(function (x) { return (!s || x.slot === s) && window.SGT_match(x.f || (x.f = fold(x.name)), q); }).sort(function (a, b) {
       return (b.f === q) - (a.f === q) || (/^過期/.test(a.name) - /^過期/.test(b.name)) || (b.f.indexOf(q) === 0) - (a.f.indexOf(q) === 0) || b.lv - a.lv || a.id - b.id;
     });
     if (!l.length) return '<p>' + (want ? NAME[want] : '') + '沒有名稱含「' + esc($('q').value.trim()) + '」的</p>';

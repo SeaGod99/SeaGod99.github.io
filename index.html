@@ -1103,7 +1103,7 @@
   var statusEl = document.getElementById('hubStatus');
   var results = document.getElementById('hubCards');
   var moreBtn = document.getElementById('hubMore');
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
 
   /* 數量由實際卡片數算，不寫死在 HTML（寫死的數字會飄，曾經三個分類全錯） */
   groups.forEach(function (g) { g.querySelector('.section-count').textContent = g.querySelectorAll('.tool-card').length + ' 個'; });

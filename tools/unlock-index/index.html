@@ -84,7 +84,7 @@
     .u-btn.copied { border-color: var(--green); color: var(--green); }
     /* 依據：資料是怎麼認定的，平常收著不礙眼，想查證時展得開 */
     .u-basis { font-size: 0.7rem; color: var(--text-muted); }
-    .u-basis summary { cursor: pointer; list-style: none; opacity: 0.75; }
+    .u-basis summary { cursor: pointer; list-style: none; }
     .u-basis summary::-webkit-details-marker { display: none; }
     .u-basis summary::before { content: '▸ '; }
     .u-basis[open] summary::before { content: '▾ '; }
@@ -126,12 +126,12 @@
     <button id="tabSys" class="active">&#x2699;&#xFE0F; 系統與工具</button>
     <button id="tabJob">&#x2694;&#xFE0F; 職業與行會</button>
   </div>
-  <select class="sel" id="filterSel"></select>
-  <input class="search" id="searchInput" type="search" placeholder="搜尋系統、職業、任務或 NPC…" autocomplete="off">
+  <select class="sel" id="filterSel" aria-label="只看哪一類"></select>
+  <input class="search" id="searchInput" aria-label="搜尋系統、職業、任務或 NPC" type="search" placeholder="搜尋系統、職業、任務或 NPC…" autocomplete="off">
 </div>
 
 <div class="status" id="statusLine"></div>
-<div class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
+<div role="main" class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
   <b>系統與工具</b>：哪個任務會開哪個系統是人工整理的，理由寫在每張卡的「依據」裡。有些系統不是靠一個任務開的（樂譜要有房屋、風脈泉每區各自解鎖、市場板隨主線開放），這裡不列，<b>查不到不代表沒有</b>。<br>
@@ -143,7 +143,7 @@
 </footer>
 
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
   var ICON_CDN = 'https://xivapi.com';
   var DB = { data: [], jobs: [] };
@@ -257,7 +257,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   function visibleSys() {
     return DB.data.filter(function (s) {
       if (filter === '__tool__' && !s.tool) return false;
-      return !q || hay(s).indexOf(q) >= 0;
+      return !q || window.SGT_match(hay(s), q);
     });
   }
   function visibleJobs() {
@@ -265,7 +265,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
       if (filter === 'class' && j.kind !== 'class') return false;
       if (filter === 'job' && j.kind !== 'job') return false;
       if (filter.indexOf('role:') === 0 && (!j.role || j.role.name !== filter.slice(5))) return false;
-      return !q || hay(j).indexOf(q) >= 0;
+      return !q || window.SGT_match(hay(j), q);
     });
   }
 

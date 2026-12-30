@@ -24,7 +24,7 @@ for (const m of db.data) {
   if (sameNum && sameDir) continue;
   const was = `${m.image.key} ${m.sizeFactor}/${m.offsetX}/${m.offsetY}`;
   Object.assign(m, num);
-  m.image = { ...m.image, key, local: `/assets/maps/${key.replace("/", "_")}.jpg`, url: `https://v2.xivapi.com/api/asset/map/${key}` };
+  m.image = { ...m.image, key, local: `/assets/maps/${key.replace("/", "_")}.avif`, url: `https://v2.xivapi.com/api/asset/map/${key}` };
   changed.push(m.id); console.log(`${m.id} ${m.name}：${was} → ${key} ${num.sizeFactor}/${num.offsetX}/${num.offsetY}`);
 }
 console.log(changed.length ? `共 ${changed.length} 張：${changed.join(",")}` : "底圖與台服客戶端一致。");

@@ -73,7 +73,8 @@
      會自動跟著這三個走。 */
   --text-primary:   #16181d;
   --text-secondary: #545b67;
-  --text-muted:     #6c675c;
+  --text-muted:     #666155;
+  --on-gold:        #ffffff;
 
   /* ※ 這裡曾有一組 `--accent:#2f6fb0; --accent-dim:…`，註解寫「weather 專用」，
      但 :root[data-theme="light"] 是全域選擇器——它把 13 個頁面各自的識別色

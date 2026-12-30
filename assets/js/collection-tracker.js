@@ -93,9 +93,6 @@
 
   function esc(s) { return window.SGT_esc(s); }
   function pv(p) { return parseFloat(p) || 0; }
-  /* 中點摺疊：台服 7.25 把物品名的「·」（U+00B7）改成了「・」（U+30FB），站上各資料來源兩種都有，
-     使用者打字時又常是注音輸入的「‧」。搜尋比對前一律換成同一個字，不然打「雅·修朵拉」搜不到「雅・修朵拉」。 */
-  function foldDots(s) { return String(s).replace(/[·・‧•]/g, '・'); }
 
   function CollectionTracker(cfg) {
     var self = this;
@@ -199,14 +196,14 @@
       '</div>' +
       '<div class="toolbar">' +
         '<div class="search-wrap"><span class="search-icon">🔍</span>' +
-          '<input class="search-input" id="ct-search" type="text" autocomplete="off" placeholder="' +
+          '<input class="search-input" id="ct-search" type="text" autocomplete="off" aria-label="搜尋' + esc(this.noun) + '" placeholder="' +
             esc(this.cfg.searchPlaceholder || ('搜尋' + this.noun + '名稱…')) + '"></div>' +
         '<div class="own-toggle" id="ct-own">' +
           '<button class="own-btn active" data-own="all">全部</button>' +
           '<button class="own-btn" data-own="owned">' + ownLabel + '</button>' +
           '<button class="own-btn" data-own="missing">' + missLabel + '</button>' +
         '</div>' +
-        '<select class="sort-select" id="ct-sort" title="排序方式"></select>' +
+        '<select class="sort-select" id="ct-sort" title="排序方式" aria-label="排序方式"></select>' +
         // 這兩顆只有手機看得到（common.css）：篩選和下面五顆鈕全攤開要滑過一整個畫面才看得到第一張卡片
         '<div class="ct-folds">' +
         '<button type="button" class="icon-btn ct-fold" id="ct-foldFilters" aria-expanded="false" aria-controls="ct-filters">篩選</button>' +
@@ -314,6 +311,7 @@
         // 這裡不重畫整個篩選區——下拉本身就顯示著目前值，重畫只會害使用者失去焦點。
         var sel = document.createElement('select');
         sel.className = 'sort-select filter-select';
+        sel.setAttribute('aria-label', f.label);
         var html = '<option value="">' + esc(f.allLabel || '全部') + '</option>';
         opts.forEach(function (o) {
           html += '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>';
@@ -440,7 +438,7 @@
   };
 
   CollectionTracker.prototype.filtered = function () {
-    var self = this;
+    var self = this, q = window.SGT_fold(this.searchQ);
     return this.LIST.filter(function (e) {
       var own = self.isOwned(e);
       if (self.filterOwn === 'owned' && !own) return false;
@@ -449,9 +447,7 @@
         var f = self.filters[i], v = self.filterState[f.id];
         if (v != null && !f.match(e, v)) return false;
       }
-      if (self.searchQ) {
-        if (foldDots(self.searchText(e)).indexOf(foldDots(self.searchQ)) < 0) return false;
-      }
+      if (q && !window.SGT_match(window.SGT_fold(self.searchText(e)), q)) return false;
       return true;
     });
   };

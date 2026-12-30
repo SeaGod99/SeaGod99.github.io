@@ -26,7 +26,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const SRC = join(__dirname, "..", "data", "items.json");
+const DATA_DIR = join(__dirname, "..", "data");
+const SRC = join(DATA_DIR, "items.json");
 const OUT = join(__dirname, "..", "data", "items-lite.json");
 const GATHER_SRC = join(__dirname, "..", "data", "gathering.json");
 const GATHER_OUT = join(__dirname, "..", "data", "items-gathering.json");
@@ -69,8 +70,25 @@ const outGather = {
 };
 writeFileSync(GATHER_OUT, JSON.stringify(outGather) + "\n");
 
+/* ── 製作模擬器專用子集：成品＋會影響品質的材料（重建配方後也要重跑） ── */
+const cr = JSON.parse(readFileSync(join(DATA_DIR, "craft-recipes.json"), "utf8"));
+const cItem = cr.columns.indexOf("itemId"), cHq = cr.columns.indexOf("hqIngredients");
+const craftIds = new Set(cr.data.flatMap((r) => [r[cItem], ...(r[cHq] || []).map((g) => g[0])]));
+const craftRows = rows.filter(([id]) => craftIds.has(id));
+const CRAFT_OUT = join(DATA_DIR, "items-craft.json");
+writeFileSync(CRAFT_OUT, JSON.stringify({
+  schema: "items-craft",
+  patch: src.patch,
+  updated: new Date().toISOString().slice(0, 10),
+  source: "data/items.json ∩ data/craft-recipes.json 的成品與 HQ 材料（scripts/build-items-lite.mjs）",
+  note: "製作模擬器專用子集。查不到 id 代表台服未開放或不是配方會用到的東西——全站查名請用 items-lite.json",
+  count: craftRows.length,
+  data: craftRows,
+}) + "\n");
+
 const kb = (n) => (n / 1024).toFixed(0) + " KB";
 console.log(`items.json       ${src.data.length} 筆 / ${kb(readFileSync(SRC).length)}`);
 console.log(`items-lite       ${rows.length} 筆 / ${kb(readFileSync(OUT).length)}（略過無名 ${noName} 筆）`);
 console.log(`items-gathering  ${gatherRows.length} 筆 / ${kb(readFileSync(GATHER_OUT).length)}（採集產物 ${wanted.size} 個 id，其中 ${wanted.size - gatherRows.length} 個無繁中名）`);
-console.log("✅ 已寫入 data/items-lite.json、data/items-gathering.json");
+console.log(`items-craft      ${craftRows.length} 筆 / ${kb(readFileSync(CRAFT_OUT).length)}（配方用到 ${craftIds.size} 個 id，其中 ${craftIds.size - craftRows.length} 個無繁中名）`);
+console.log("✅ 已寫入 data/items-lite.json、data/items-gathering.json、data/items-craft.json");

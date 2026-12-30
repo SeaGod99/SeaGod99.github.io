@@ -4,7 +4,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   var KIND = { S: '討伐', N: '頭目', G: '收集', D: '防衛', E: '護送', X: '其他' }, ORDER = 'SNGDEX', LS = 'ffxiv_fates_lv';
   var LV = window.MyJobs.follow({ input: $('lvIn'), box: $('jobBox'), own: LS, change: function (lv) { st.lv = lv; if (DB) { draw(); sync(); } } });     // 沒手填就跟著職業的等級
   var DB = null, MAPS = new Map(), LIST = [], st = { m: 0, id: 0, lv: 0, q: '', k: '' };
@@ -101,8 +101,8 @@
     var q = fold(st.q).trim();
     if (q) {
       var snap = window.CollectionOwned ? window.CollectionOwned.snapshot() : null;
-      var hit = LIST.filter(function (r) { return fold([r[1]].concat(r[8].map(function (i) { return DB.items[i][0]; })).join(' ')).indexOf(q) >= 0; });
-      var mp = mapIds().filter(function (m) { return fold(mapName(m)).indexOf(q) >= 0 || (DB.mapItems[m] || []).some(function (i) { return fold(DB.items[i][0]).indexOf(q) >= 0; }); });
+      var hit = LIST.filter(function (r) { return window.SGT_match(fold([r[1]].concat(r[8].map(function (i) { return DB.items[i][0]; })).join(' ')), q); });
+      var mp = mapIds().filter(function (m) { return window.SGT_match(fold(mapName(m)), q) || (DB.mapItems[m] || []).some(function (i) { return window.SGT_match(fold(DB.items[i][0]), q); }); });
       $('main').innerHTML = (mp.length ? '<div class="tiles">' + mp.map(tile).join('') + '</div>' : '') +
         (hit.length ? '<h3>' + hit.length + ' 個 FATE</h3><ul class="fts all">' + hit.slice(0, 80).map(function (r) { return row(r, 0, snap, true); }).join('') + '</ul>' + (hit.length > 80 ? '<p class="empty">還有 ' + (hit.length - 80) + ' 個，請把名稱打完整一點。</p>' : '')
           : mp.length ? '' : '<p class="empty">沒有叫「' + esc(st.q) + '」的 FATE、獎勵或地圖。</p>');

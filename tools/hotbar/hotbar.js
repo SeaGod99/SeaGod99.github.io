@@ -22,7 +22,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function toast(t, k) { if (window.Toast) window.Toast.show(t, k); }
   function jobName(j) { return window.OfficialTerms.jobName(j); }
   function copyOf(o) { return JSON.parse(JSON.stringify(o)); }
@@ -153,7 +153,7 @@
   function palHtml() {
     var q = fold($('q').value.trim()), only = $('left').checked, at = {};
     each(S.mode).forEach(function (c) { (at[c.tok] = at[c.tok] || []).push(short(c.bar, c.slot)); });
-    var hit = function (names) { return !q || names.some(function (n) { return fold(n).indexOf(q) >= 0; }); };
+    var hit = function (names) { return !q || names.some(function (n) { return window.SGT_match(fold(n), q); }); };
     var item = function (tok, x) {
       var u = at[tok]; if (only && u) return '';
       return '<li><button type="button" class="ac' + (u ? ' used' : '') + '" data-tok="' + tok + '" draggable="true">' + (x.icon ? img(x.icon) : '') + '<span>' + esc(x.name) + '<small>' + (u ? '已放 ' + u.join('、') : x.lv ? 'Lv' + x.lv : '') + '</small></span></button></li>';

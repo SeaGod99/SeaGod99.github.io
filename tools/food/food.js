@@ -23,7 +23,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
 
   function readVals() {
@@ -75,7 +75,7 @@
   }
   /** 這個名字在哪幾種用途找得到 → [[用途, 說法, 幾樣]]，名稱完全相同的優先 */
   function usesOf(name) {
-    var q = fold(name.trim()), l = ITEMS.filter(function (x) { return x.k === S.k && fold(x.name).indexOf(q) >= 0; }), same = l.filter(function (x) { return fold(x.name) === q; });
+    var q = fold(name.trim()), l = ITEMS.filter(function (x) { return x.k === S.k && window.SGT_match(fold(x.name), q); }), same = l.filter(function (x) { return fold(x.name) === q; });
     if (same.length) l = same;
     return USES.map(function (u) {
       return [u[0], u[1], l.filter(function (x) { return u[0] === 'exp' ? x.x && !x.b.length : x.b.some(function (b) { return STAT[b[0]].u === u[0]; }); }).length];
@@ -90,7 +90,7 @@
       if (x.k !== S.k) return false;
       if (S.u === 'exp' ? !x.x : !x.b.some(function (b) { return STAT[b[0]].u === S.u; })) return false;
       if (S.u !== 'exp' && !S.s.every(function (p) { return bonusOf(x, p); })) return false;
-      return !q || fold(x.name).indexOf(q) >= 0;
+      return !q || window.SGT_match(fold(x.name), q);
     });
     var byBonus = function (a, b) {
       for (var i = 0; i < S.s.length; i++) { var d = gain(b, S.s[i]) - gain(a, S.s[i]); if (d) return d; }

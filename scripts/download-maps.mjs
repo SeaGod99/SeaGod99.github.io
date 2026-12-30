@@ -1,5 +1,6 @@
 // 地圖底圖下載腳本
-// 用途：讀 /data/maps.json，把每張地圖底圖從 XIVAPI 抓下來存進 /assets/maps/
+// 用途：讀 /data/maps.json，把每張地圖底圖從 XIVAPI 抓下來、轉成 AVIF 存進 /assets/maps/
+//（2026-12-30 起存 AVIF：原圖是 2048×2048 的 JPG、一張 500KB 上下，AVIF q50 大約一半，頁面上最大只顯示 1024 寬，看不出差別）
 // 為什麼要本機跑：Cowork 沙箱擋外部網站，無法在那邊下載；在你自己電腦跑沒這限制。
 //
 // 執行方式（在 repo 根目錄）：
@@ -16,6 +17,7 @@
 
 import { readFile, mkdir, writeFile, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { dirname, join } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -56,7 +58,7 @@ async function main() {
     try {
       const res = await fetch(m.image.url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = Buffer.from(await res.arrayBuffer());
+      const buf = await sharp(Buffer.from(await res.arrayBuffer())).avif({ quality: 50, effort: 5 }).toBuffer();
       await writeFile(dest, buf);
       ok++;
       console.log(`  ✓ [${m.id}] ${m.name} → ${fname} (${(buf.length / 1024).toFixed(0)} KB)`);

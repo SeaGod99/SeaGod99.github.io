@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="FF14 幻化配裝圖鑑 — 精選配裝、玩家投稿與官方套裝，每件裝備的來源與染色都查得到">
 <title>幻化配裝圖鑑 | 水神的工具箱</title>
 <link rel="stylesheet" href="../../assets/css/tokens.css">
 <link rel="stylesheet" href="../../assets/css/theme.css">
@@ -551,7 +552,7 @@ a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:va
   </div>
   </details>
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <input class="form-control form-control-sm search-input" type="text" placeholder="🔍 搜尋名稱、裝備或使用者…" id="search-input"
+    <input class="form-control form-control-sm search-input" type="text" aria-label="搜尋名稱、裝備或使用者" placeholder="🔍 搜尋名稱、裝備或使用者…" id="search-input"
            data-zh-placeholder="🔍 搜尋名稱、裝備或使用者…" data-en-placeholder="🔍 Search name, item or user…">
     <button class="btn btn-sm btn-outline-secondary filter-btn fav-filter" id="fav-filter-btn" title="只顯示已加星號的套裝"
             data-zh="⭐ 我的收藏" data-en="⭐ Favorites">⭐ 我的收藏</button>
@@ -563,7 +564,7 @@ a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:va
     <!-- 「這套官方套裝有哪些玩家配法」的結果狀態，只有生效時才出現 -->
     <button class="btn btn-sm filter-btn item-filter-chip d-none" id="item-filter-chip"
             title="點一下清除這個條件"></button>
-    <select class="form-select form-select-sm sort-select" id="sort-select">
+    <select class="form-select form-select-sm sort-select" id="sort-select" aria-label="排序方式">
       <option value="new">排序：投稿新 → 舊</option>
       <option value="old">排序：投稿舊 → 新</option>
       <option value="default">排序：⭐ 精選優先</option>
@@ -653,7 +654,7 @@ a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:va
 
 <script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 // ════════════════════════════════════════════════════════
 // CONSTANTS
 // ════════════════════════════════════════════════════════
@@ -1437,7 +1438,7 @@ function renderSrcPickBtn() {
 function renderSrcPickList() {
   const list = document.getElementById("src-detail-list");
   const kw = sgtFold(document.getElementById("src-detail-q").value.trim());
-  const hits = kw ? SRC_OPTIONS.filter(o => sgtFold(o.key).indexOf(kw) >= 0) : SRC_OPTIONS;
+  const hits = kw ? SRC_OPTIONS.filter(o => window.SGT_match(sgtFold(o.key), kw)) : SRC_OPTIONS;
   const shown = hits.slice(0, SRC_PICK_LIMIT);
   let html = `<button type="button" class="srcpick-opt" role="option" data-key=""
     aria-selected="${srcDetail ? "false" : "true"}">${currentLang === "en" ? "All sources" : "全部取得方式"}</button>`;
@@ -1706,7 +1707,7 @@ function hayMatch(e, qLow) {
     e._haySrc = sgtFold(entrySrcKeys(e).join(" "));
     e._haySrcGen = SK_GEN;
   }
-  return e._hay.indexOf(qLow) >= 0 || e._haySrc.indexOf(qLow) >= 0;
+  return window.SGT_match(e._hay, qLow) || window.SGT_match(e._haySrc, qLow);
 }
 
 function applyFilters() {

@@ -47,7 +47,7 @@
     }
     .grade-chip:hover { border-color:var(--border-hover); color:var(--text-primary); }
     .grade-chip.active { background:var(--gold-dim); border-color:rgba(200,169,110,0.5); color:var(--gold-light); }
-    .grade-chip .alias { font-size:11px; font-weight:500; opacity:0.7; }
+    .grade-chip .alias { font-size:11px; font-weight:500; }
     .grade-chip .party { font-size:11px; }
 
     /* ── summary bar ── */
@@ -171,7 +171,7 @@
 <script src="../../assets/js/unlock-banner.js"></script>
 </head>
 <body>
-<div class="container">
+<div role="main" class="container">
 
   <div class="tool-header">
     <h1 class="tool-title">🗺️ 藏寶圖採集點查詢</h1>
@@ -340,7 +340,7 @@ function renderZoneDetail(g, z, showBack) {
     return `<div class="map-dot${selectedSite === key ? ' sel' : ''}" data-site="${key}" style="left:${fx}%;top:${fy}%" title="#${i + 1} X:${l.x} Y:${l.y}">${i + 1}</div>`;
   }).join('');
   const canvas = (m && m.image && m.image.local)
-    ? `<img src="../..${m.image.local}" alt="${m.name}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=&quot;map-empty&quot;>底圖尚未下載</div>'">${dots}`
+    ? `<img src="../..${m.image.local}" alt="${m.name}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=&quot;map-empty&quot;>地圖載不到，請照座標前往</div>'">${dots}`
     : `<div class="map-empty">此地區無底圖</div>`;
   const gradeFrags = FRAGS[g.id] || {};
   const hasFrags = Object.keys(gradeFrags).length > 0;

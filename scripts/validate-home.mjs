@@ -9,7 +9,7 @@ import { JSDOM, VirtualConsole } from "./lib/jsdom.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => readFileSync(join(ROOT, f), "utf8");
-const HTML = read("index.html"), NAV = read("assets/js/nav.js"), THEME = read("assets/js/theme.js");
+const HTML = read("index.html"), NAV = read("assets/js/nav.js");
 let fail = 0, n = 0;
 const push = (name, ok, detail = "") => { n++; if (!ok) fail++; console.log(`${ok ? "✓" : "✗"} ${name}${!ok && detail ? "　→ " + detail : ""}`); };
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +24,6 @@ async function open(hash = "", { nav = true, ls = {} } = {}) {
       for (const [k, v] of Object.entries(ls)) w.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
       w.Element.prototype.scrollIntoView = function () { w.__scrolled = this.id; };
       w.fetch = () => Promise.reject(new Error("offline"));
-      w.eval(THEME.match(/window\.SGT_fold = function[^\n]*/)[0]);
       w.__SGT_ROOT__ = "./";
     },
   });

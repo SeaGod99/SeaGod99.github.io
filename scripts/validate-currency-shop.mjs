@@ -227,7 +227,7 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
 // ── 頁面（jsdom）─────────────────────────────────────────
 const HTML = read("tools/gc-exchange/index.html");
 push("頁面不再用原生 <select> 選貨幣（放不了圖示）", !/id="curSel"/.test(HTML));
-push("搜尋摺疊走全站共用的 SGT_fold，不自己抄正規式", /function sgtFold\(s\) \{ return window\.SGT_fold \? window\.SGT_fold\(s\)/.test(HTML));
+push("搜尋走全站共用的 SGT_fold 與 SGT_match，不自己抄正規式", /window\.SGT_fold\(/.test(HTML) && /window\.SGT_match\(/.test(HTML));
 /* 表頭蓋住第 1 名（2026-11-22 修）：.table-wrap 有 overflow-x: auto 時它就是 sticky 的參考框，
    表頭的 top: 46px 會讓表頭永遠往下壓一列、蓋住變現值最高的那一列。jsdom 量不了版面，所以驗原始碼：
    預設 top: 0；只有在拿掉橫向捲動的那個斷點裡才可以是 46px。 */

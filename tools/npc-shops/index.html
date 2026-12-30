@@ -126,8 +126,8 @@
 </div>
 
 <div class="controls" data-fill style="--fill:154px;--fill-t:70px;--fill-d:63px">
-  <select class="sel" id="mapSel"></select>
-  <input class="search" id="searchInput" type="search" placeholder="搜尋 NPC、店名或商品…" autocomplete="off">
+  <select class="sel" id="mapSel" aria-label="地圖"></select>
+  <input class="search" id="searchInput" aria-label="搜尋 NPC、店名或商品" type="search" placeholder="搜尋 NPC、店名或商品…" autocomplete="off">
   <select class="sel" id="collSel" aria-label="依收藏品篩選">
     <option value="">收藏品：不限</option>
     <option value="has">只看賣收藏品的店</option>
@@ -138,7 +138,7 @@
 
 <nav class="xl" id="xl" data-xl="map" data-here="shops" data-fill style="--fill:86px;--fill-t:58px;--fill-d:46px"></nav>
 <div class="status" id="statusLine" data-fill style="--fill:45px;--fill-t:26px;--fill-d:26px"></div>
-<div class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
+<div role="main" class="body-wrap" id="bodyWrap" data-fill><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
   只收有繁中名、也有座標的 NPC，<b>沒列到不代表遊戲裡沒有</b>。價錢是遊戲裡的固定價，不含市場板。<br>
@@ -152,12 +152,11 @@
 </footer>
 
 <script>
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 (function () {
   var GIL = 1;                 // items.json 裡它叫 "Gil"，畫面上一律顯示「金幣」
   var PER_SHOP = 12;           // 一間店先顯示幾筆，其餘按「顯示全部」才展開
   var IDX = null;              // _index.json
-  var NAMES = null;            // itemId → 名稱（items-market.json，延遲載）
   var cache = {};              // mapId → Promise<資料>
   var curMap = null;
   var q = '';
@@ -170,7 +169,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
   function num(n) { return Number(n || 0).toLocaleString('en-US'); }
   function nameOf(id) {
     if (id === GIL) return '金幣';
-    var n = NAMES && NAMES[id];
+    var n = DATA && DATA.nm && DATA.nm[id];
     return n || ('#' + id);
   }
 
@@ -181,17 +180,6 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
         .catch(function () { delete cache[mid]; return null; });
     }
     return cache[mid];
-  }
-
-  /* 物品名用市場頁那份（45,548 筆 id→名）。它是陣列形式 [id, name, …]，
-     這裡只取前兩欄建 map——不另外做一份名稱檔，多一份就會有兩份會漂的資料。 */
-  function loadNames() {
-    if (NAMES) return Promise.resolve(NAMES);
-    return fetch('../../data/items-market.json').then(function (r) { return r.json(); }).then(function (j) {
-      NAMES = {};
-      (j.data || j).forEach(function (row) { NAMES[row[0]] = row[1]; });
-      return NAMES;
-    }).catch(function () { NAMES = {}; return NAMES; });
   }
 
   /* 收藏品：這張圖的檔帶 own＝{ itemId: [收藏頁路徑, 那一格的鍵] }、sk＝{ 路徑: 存進度的 localStorage key }、lb＝{ 路徑: 圖鑑名 }，
@@ -238,10 +226,10 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
 
   function matches(npc, shop, trades) {
     if (!q) return true;
-    if (sgtFold(npc.n).indexOf(q) >= 0) return true;
-    if (sgtFold(shop.n || '').indexOf(q) >= 0) return true;
+    if (window.SGT_match(sgtFold(npc.n), q)) return true;
+    if (window.SGT_match(sgtFold(shop.n || ''), q)) return true;
     return trades.some(function (t) {
-      return t.g.concat(t.c).some(function (p) { return sgtFold(nameOf(p[0])).indexOf(q) >= 0; });
+      return t.g.concat(t.c).some(function (p) { return window.SGT_match(sgtFold(nameOf(p[0])), q); });
     });
   }
 
@@ -311,7 +299,7 @@ function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == 
     curMap = mid;
     document.getElementById('xl').setAttribute('data-id', mid);
     document.getElementById('bodyWrap').innerHTML = '<div class="loading">載入這張地圖…</div>';
-    Promise.all([loadMap(mid), loadNames()]).then(function (r) { render(r[0]); syncURL(); });
+    loadMap(mid).then(function (d) { render(d); syncURL(); });
   }
 
   // 網址狀態：?m=<mapId>&q=<搜尋>（見 docs/deep-links.md）

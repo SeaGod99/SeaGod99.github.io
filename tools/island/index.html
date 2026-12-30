@@ -284,7 +284,7 @@
     }
 
     .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-      background: var(--gold); color: #14161c; border-radius: 8px; padding: 9px 22px;
+      background: var(--gold); color: var(--on-gold); border-radius: 8px; padding: 9px 22px;
       font-size: 15px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 60; }
     .toast.show { opacity: 1; }
   </style>
@@ -295,7 +295,7 @@
 </head>
 <body>
 
-<div class="container">
+<div role="main" class="container">
 
   <div class="tool-header">
     <h1 class="tool-title">🏝️ 無人島開拓查詢</h1>
@@ -319,14 +319,15 @@
     </div>
     <div class="toolbar">
       <div class="search-wrap"><span class="search-icon">🔍</span>
-        <input class="search-input" id="cwSearch" type="text" autocomplete="off" placeholder="搜尋成品或素材名稱…"></div>
-      <select class="sort-select" id="cwSort" title="排序方式">
+        <input class="search-input" id="cwSearch" aria-label="搜尋成品或素材名稱" type="text" autocomplete="off" placeholder="搜尋成品或素材名稱…"></div>
+      <select class="sort-select" id="cwSort" aria-label="排序方式" title="排序方式">
         <option value="value-desc">價值高→低</option>
         <option value="eff-desc">每小時價值高→低</option>
         <option value="time-asc">時數短→長</option>
         <option value="name">依名稱</option>
       </select>
     </div>
+    <div class="filter-set">
     <div class="filter-section">
       <div class="filter-label">製作時數</div>
       <div class="filter-tags" id="cwTime"></div>
@@ -334,6 +335,7 @@
     <div class="filter-section">
       <div class="filter-label">製作類型</div>
       <div class="filter-tags" id="cwTheme"></div>
+    </div>
     </div>
     <div class="result-meta" id="cwMeta"></div>
     <div class="cw-grid" id="cwGrid" data-fill></div>
@@ -388,24 +390,26 @@
     <div class="an-now" id="anNow"></div>
     <div class="toolbar">
       <div class="search-wrap"><span class="search-icon">🔍</span>
-        <input class="search-input" id="anSearch" type="text" autocomplete="off" placeholder="搜尋動物或產出素材…"></div>
-      <select class="sort-select" id="anSort" title="排序方式">
+        <input class="search-input" id="anSearch" aria-label="搜尋動物或產出素材" type="text" autocomplete="off" placeholder="搜尋動物或產出素材…"></div>
+      <select class="sort-select" id="anSort" aria-label="排序方式" title="排序方式">
         <option value="time">依出現時間</option>
         <option value="size">依體型</option>
         <option value="name">依名稱</option>
       </select>
     </div>
+    <div class="filter-set">
     <div class="filter-section">
       <div class="filter-label">狀態</div>
       <div class="filter-tags" id="anState"></div>
     </div>
     <div class="filter-section">
-      <div class="filter-label">體型 <span style="color:var(--text-muted);font-weight:400">— 小＝捕獸網／中＝捕獸繩／大＝捕獸用睡眠球</span></div>
+      <div class="filter-label">體型</div>
       <div class="filter-tags" id="anSize"></div>
     </div>
     <div class="filter-section">
       <div class="filter-label">產出素材</div>
       <div class="filter-tags" id="anDrop"></div>
+    </div>
     </div>
     <div class="an-track" id="anTrack" hidden>
       <span class="t-head" id="anTrackHead"></span>
@@ -458,7 +462,7 @@
 </footer>
 
 <script type="module">
-function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
+function sgtFold(s) { return window.SGT_fold(s); }   // 搜尋正規化：小寫＋中點摺疊（定義在 theme.js，§4.99-2）
 import { initMapModal, openMapModal } from '../../assets/js/map-modal.js';
 import { initWeatherTables, getWeatherAt, wi, weatherKeyOfName, fmtET, fmtRT, fmtCountdown }
   from '../../assets/js/eorzea-weather.js';
@@ -579,6 +583,7 @@ function syncURL() {
     if (timeFilter) p.set('h', String(timeFilter));
     if (themeFilter) p.set('theme', String(themeFilter));
     if (cwSort !== 'value-desc') p.set('sort', cwSort);
+    if ($('cwSearch').value.trim()) p.set('q', $('cwSearch').value.trim());
   }
   if (tab === 'an') {
     if (anStateFilter === 'now') p.set('now', '1');
@@ -640,8 +645,8 @@ function renderCw() {
     if (timeFilter && c.craftingTime !== timeFilter) return false;
     if (themeFilter && !c.themes.some((t) => t.id === themeFilter)) return false;
     if (!q) return true;
-    if (sgtFold(c.name).includes(q)) return true;
-    return c.materials.some((g) => sgtFold(g.name || '').includes(q));
+    if (window.SGT_match(sgtFold(c.name), q)) return true;
+    return c.materials.some((g) => window.SGT_match(sgtFold(g.name || ''), q));
   });
   const eff = (c) => (c.craftingTime ? c.value / c.craftingTime : 0);
   list = list.slice().sort((a, b) =>
@@ -671,7 +676,7 @@ function renderCw() {
       </div>
     </div>`).join('');
 }
-$('cwSearch').addEventListener('input', renderCw);
+$('cwSearch').addEventListener('input', () => { renderCw(); urlMode = 'replaceState'; syncURL(); urlMode = 'pushState'; });
 $('cwSort').addEventListener('change', (e) => { cwSort = e.target.value; syncURL(); renderCw(); });
 $('cwGrid').addEventListener('click', (e) => {
   const th = e.target.closest('[data-theme]');
@@ -685,7 +690,7 @@ function renderMatList() {
   const q = sgtFold($('matSearch').value.trim());
   const groups = new Map(GROUP_ORDER.map((g) => [g, []]));
   for (const m of MATS) {
-    if (q && !sgtFold(m.name).includes(q)) continue;
+    if (q && !window.SGT_match(sgtFold(m.name), q)) continue;
     groups.get(groupOf(m)).push(m);
   }
   let html = '';
@@ -963,7 +968,7 @@ buildChips('anState', ['now', 'star'], () => anStateFilter,
   (v) => (anStateFilter = v), (v) => (v === 'now' ? '現在可捕獲' : '⭐ 只看追蹤'), () => renderAn());
 // 體型：值＝size 數字，label 顯示「小型／中型／大型」
 buildChips('anSize', [1, 2, 3], () => anSizeFilter, (v) => (anSizeFilter = v),
-  (v) => ({ 1: '小', 2: '中', 3: '大' }[v]) + '型', () => renderAn());
+  (v) => ({ 1: '小型（捕獸網）', 2: '中型（捕獸繩）', 3: '大型（捕獸用睡眠球）' }[v]), () => renderAn());
 buildChips('anDrop', DROP_KINDS, () => anDropFilter, (v) => (anDropFilter = v), shortDrop, () => renderAn());
 
 // ET 現在時刻拆成 時:分（大）＋ 秒（小），做成一個真的在走的時鐘
@@ -1003,8 +1008,8 @@ function anFiltered() {
     if (anDropFilter && !a.rewards.some((r) => r.name === anDropFilter)) return false;
     if (!q) return true;
     // aliases＝改用台服官方名之前的社群站名（12-13；綿羊→迷途羔羊…），舊名照樣搜得到
-    return sgtFold(a.name).includes(q) || (a.aliases || []).some((n) => sgtFold(n).includes(q)) ||
-      a.rewards.some((r) => sgtFold(r.name).includes(q));
+    return window.SGT_match(sgtFold(a.name), q) || (a.aliases || []).some((n) => window.SGT_match(sgtFold(n), q)) ||
+      a.rewards.some((r) => window.SGT_match(sgtFold(r.name), q));
   });
 }
 
@@ -1252,7 +1257,7 @@ $('rkNote').innerHTML = `
 function renderRk() {
   const q = sgtFold(rkQuery.trim());
   const list = RANKS.filter((r) => !q ||
-    String(r.level) === q || (r.unlocks || []).some((u) => sgtFold(u).includes(q)));
+    String(r.level) === q || (r.unlocks || []).some((u) => window.SGT_match(sgtFold(u), q)));
   $('rkMeta').innerHTML = `顯示 <em>${list.length}</em> / ${RANKS.length} 級`;
   $('rkEmpty').style.display = list.length ? 'none' : '';
   $('rkList').style.display = list.length ? '' : 'none';
@@ -1333,8 +1338,10 @@ function applyURL() {
   const tf = p.get('tool');
   toolFilter = TOOLS.some((t) => String(t.id) === tf) ? tf : '';
   $('mapTool').value = toolFilter;
-  rkQuery = p.get('q') || '';
+  const onRk = p.get('t') === 'rk';                          // q 是目前那個分頁的搜尋字
+  rkQuery = (onRk && p.get('q')) || '';
   $('rkSearch').value = rkQuery;
+  $('cwSearch').value = (!onRk && p.get('q')) || '';
   const m = Number(p.get('m'));
   if (m && matById.has(m)) {
     selMat = m;

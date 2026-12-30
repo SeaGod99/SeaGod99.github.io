@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 仙人微彩計算機 — 輸入翻開的數字，算出下一格翻哪裡、最後選哪一條線的期望值最高">
   <title>仙人微彩計算機 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
@@ -317,7 +318,7 @@
 </head>
 <body>
 
-<div class="container">
+<div role="main" class="container">
   <div class="tool-header">
     <h1 class="tool-title">🎰 仙人微彩計算機</h1>
     <p class="tool-subtitle">期望值分析，建議最佳翻牌與選線策略</p>
@@ -421,6 +422,7 @@ function initMiniBoard() {
     input.inputMode = 'numeric';
     input.maxLength = 1;
     input.placeholder = '?';
+    input.setAttribute('aria-label', '第 ' + (Math.floor(i / 3) + 1) + ' 列第 ' + (i % 3 + 1) + ' 格');
     input.dataset.idx = i;
 
     // 直接鍵盤輸入

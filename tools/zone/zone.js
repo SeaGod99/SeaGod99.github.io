@@ -35,7 +35,7 @@ export function mountZone(host, o) {
   const base = o.base || '../../';
   const now = o.now || Date.now;
   const Owned = win.CollectionOwned;
-  const fold = (s) => (win.SGT_fold ? win.SGT_fold(s) : String(s == null ? '' : s).toLowerCase());
+  const fold = (s) => win.SGT_fold(s);
 
   const { zones, unplaced } = buildZones(o.data);
   const byId = new Map(zones.map((z) => [z.map.id, z]));
@@ -128,7 +128,7 @@ export function mountZone(host, o) {
     const q = fold(query.trim());
     const groups = new Map();
     for (const z of zones) {
-      if (q && ![z.map.name, z.map.region, z.map.nameEn].some((s) => s && fold(s).indexOf(q) >= 0)) continue;
+      if (q && ![z.map.name, z.map.region, z.map.nameEn].some((s) => s && window.SGT_match(fold(s), q))) continue;
       const h = tileHtml(z);
       if (!h) continue;
       const g = groupOf(z.map);

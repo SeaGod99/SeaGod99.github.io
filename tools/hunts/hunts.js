@@ -16,7 +16,7 @@ const esc = function (s) { return window.SGT_esc(s); };
 /** @param o { db: hunts.json, maps: maps.json 的 data, win, base = '../../', openMap({mapId,x,y,title}) } */
 export function mountHunts(host, o) {
   const win = o.win || window, doc = host.ownerDocument, base = o.base || '../../', db = o.db;
-  const fold = (s) => (win.SGT_fold ? win.SGT_fold(s) : String(s == null ? '' : s).toLowerCase());
+  const fold = (s) => win.SGT_fold(s);
   const maps = new Map(o.maps.map((m) => [m.id, m]));
   const zones = db.data.filter((z) => maps.has(z.m)).sort((a, b) => a.m - b.m);
   const byMap = new Map(zones.map((z) => [z.m, z]));
@@ -76,14 +76,14 @@ export function mountHunts(host, o) {
     const groups = new Map();
     for (const z of zones) {
       const m = maps.get(z.m);
-      const hits = q ? z.marks.filter((k) => fold(k[0]).indexOf(q) >= 0) : [];
-      const ssHit = q && z.ss && fold(z.ss).indexOf(q) >= 0;
-      if (q && !hits.length && !ssHit && ![m.name, m.region].some((s) => s && fold(s).indexOf(q) >= 0)) continue;
+      const hits = q ? z.marks.filter((k) => window.SGT_match(fold(k[0]), q)) : [];
+      const ssHit = q && z.ss && window.SGT_match(fold(z.ss), q);
+      if (q && !hits.length && !ssHit && ![m.name, m.region].some((s) => s && window.SGT_match(fold(s), q))) continue;
       const r = hits.length && hits.every((k) => k[1] === hits[0][1]) ? hits[0][1] : '';
       const g = expOf(m);
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push('<a class="h-tile" href="?m=' + z.m + (r ? '&amp;r=' + r : '') + '" data-m="' + z.m + '" data-r="' + r + '"><span class="h-tname">' + esc(m.name) + '</span>' +
-        RANKS.map((k) => '<span class="h-tm"><b class="h-rk ' + k + '">' + k + '</b> ' + marksText(z, k).map((n) => (q && fold(n).indexOf(q) >= 0 ? '<mark>' + esc(n) + '</mark>' : esc(n))).join('、') + '</span>').join('') +
+        RANKS.map((k) => '<span class="h-tm"><b class="h-rk ' + k + '">' + k + '</b> ' + marksText(z, k).map((n) => (q && window.SGT_match(fold(n), q) ? '<mark>' + esc(n) + '</mark>' : esc(n))).join('、') + '</span>').join('') +
         (ssHit ? '<span class="h-tm"><b class="h-rk SS">SS</b> <mark>' + esc(z.ss) + '</mark></span>' : '') + '</a>');
     }
     let box = main.querySelector('.h-list');
@@ -212,8 +212,11 @@ export function mountHunts(host, o) {
     cur = byMap.get(+p.get('m')) || null;
     rank = cur && RANKS.indexOf(p.get('r')) >= 0 ? p.get('r') : '';
     tab = !cur && p.get('t') === 'bill' ? 'bill' : 'mark';
+    if (!cur) { if (tab === 'bill') { qBill = p.get('q') || ''; type = p.get('k') ? +p.get('k') : null; } else qMark = p.get('q') || ''; }
   }
-  const url = () => (tab === 'bill' ? '?t=bill' : cur ? '?m=' + cur.m + (rank ? '&r=' + rank : '') : win.location.pathname);
+  const qs = (k, v) => (v ? '&' + k + '=' + encodeURIComponent(v) : '');
+  const url = () => (tab === 'bill' ? '?t=bill' + qs('q', qBill.trim()) + (type == null ? '' : '&k=' + type) : cur ? '?m=' + cur.m + (rank ? '&r=' + rank : '') : win.location.pathname + qs('q', qMark.trim()).replace('&', '?'));
+  const keep = () => { try { win.history.replaceState(null, '', url()); } catch (e) {} };   // 打的字、選的種類，重新整理還在
   function go(next, how) {
     const last = cur && cur.m;
     ({ tab = 'mark', cur = null, rank = '' } = next);
@@ -255,11 +258,11 @@ export function mountHunts(host, o) {
     const t = e.target;
     if (t.matches('.h-pt input')) toggleSeen(t.dataset.pt);
     else if (t.matches('[data-done]')) { if (t.checked) done.add(t.dataset.done); else done.delete(t.dataset.done); save(); paintPicks(); }
-    else if (t.matches('[data-type]')) { type = t.value === '' ? null : +t.value; drawHits(); }
+    else if (t.matches('[data-type]')) { type = t.value === '' ? null : +t.value; keep(); drawHits(); }
   });
   host.addEventListener('input', (e) => {
-    if (e.target.dataset.q === 'mark') { qMark = e.target.value; drawList(); }
-    else if (e.target.dataset.q === 'bill') { qBill = e.target.value; drawHits(); }
+    if (e.target.dataset.q === 'mark') { qMark = e.target.value; keep(); drawList(); }
+    else if (e.target.dataset.q === 'bill') { qBill = e.target.value; keep(); drawHits(); }
   });
   host.addEventListener('keydown', (e) => {
     if (!e.target.closest('[role="tab"]') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;

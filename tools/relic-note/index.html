@@ -44,7 +44,7 @@
     }
     .book:hover { border-color: var(--border-hover); color: var(--text); }
     .book[aria-pressed="true"] { border-color: var(--gold); color: var(--gold-light); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); }
-    .book .n { font-size: 0.72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .book .n { font-size: 0.72rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
     .book.full .n { color: var(--green); }
     .book.full::before { content: "✓"; color: var(--green); font-weight: 700; }
 
@@ -78,7 +78,7 @@
     .r-where { font-size: 0.74rem; color: var(--text-muted); line-height: 1.7; }
     .r-where a { color: var(--blue); text-decoration: none; }
     .r-where a:hover { text-decoration: underline; }
-    .r-where .alt { color: var(--text-muted); opacity: 0.8; }
+    .r-where .alt { color: var(--text-muted); }
 
     /* 座標鈕：獨立的小圖示鈕，這裡直接給足 44px（不用透明擴張層，它旁邊就是可點的列） */
     .coord {
@@ -115,7 +115,7 @@
   <p class="tool-subtitle">做 50 級光武要填的九本文書，每本 19 個目標在哪裡，一個一個打勾</p>
 </div>
 
-<div class="wrap">
+<div role="main" class="wrap">
   <div class="total">
     <span class="total-n" id="totalN">0 / 0</span>
     <span class="total-bar"><i id="totalBar" style="width:0%"></i></span>

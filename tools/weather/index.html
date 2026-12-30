@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="FF14 天氣預報 — 艾歐澤亞各地圖即時天氣與之後的天氣，搜尋目標天氣下次什麼時候出現">
 <title>天氣預報 — 水神的工具箱</title>
 <link rel="stylesheet" href="../../assets/css/tokens.css">
 <link rel="stylesheet" href="../../assets/css/theme.css">
@@ -203,7 +204,7 @@
       <button class="grp-btn" id="grp-ew"        onclick="setGroup('ew')">6.x 曉月之終途</button>
       <button class="grp-btn" id="grp-dt"        onclick="setGroup('dt')">7.x 黃金遺產</button>
       <button class="grp-btn" id="grp-eureka"    onclick="setGroup('eureka')">優雷卡</button>
-      <select id="zone-sel" style="min-width:min(100%,240px)" onchange="onZoneChange()"></select>
+      <select id="zone-sel" aria-label="地圖" style="min-width:min(100%,240px)" onchange="onZoneChange()"></select>
     </div>
     <div id="unverified-notice" style="display:none;background:rgba(248,190,0,0.12);border:1px solid rgba(248,190,0,0.4);border-radius:7px;padding:9px 14px;font-size:13px;color:#f8be00;margin-bottom:14px;">
       ⚠️ 優雷卡天氣表為社群推測值（maps.json 無官方資料），可能不完全準確。如發現錯誤歡迎回報。

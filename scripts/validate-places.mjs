@@ -31,7 +31,7 @@ const DB = J("places.json"), GP = J("_meta.json").gamePatch, all = Object.entrie
   push("版本與 _meta 相同（漏跑會紅）", DB.patch === GP, DB.patch);
   push("每張圖都有名稱、種類、比例，座標在圖內", DB.order.every((id) => { const i = DB.info[id]; const max = 41 / (i[3] / 100) + 1.05; return i[0] && DB.types[i[2]] && DB.maps[id].every((x) => x[2] >= 1 && x[3] >= 1 && x[2] <= max && x[3] <= max && DB.kinds[x[1]]); }), DB.order.length + " 張");
   push("  城市和野外不會有兩張分不出來的", new Set(DB.order.filter((i) => DB.info[i][2] < 3).map((i) => DB.info[i][0] + DB.info[i][1])).size === DB.order.filter((i) => DB.info[i][2] < 3).length);
-  push("  標了站上有底圖的，檔案真的在", DB.order.every((i) => !DB.info[i][5] || existsSync(join(ROOT, "assets/maps", DB.info[i][4].replace("/", "_") + ".jpg"))));
+  push("  標了站上有底圖的，檔案真的在", DB.order.every((i) => !DB.info[i][5] || existsSync(join(ROOT, "assets/maps", DB.info[i][4].replace("/", "_") + ".avif"))));
   const ks = (id) => DB.maps[id].filter((x) => x[1] === 1).map((x) => x[0]);
   push("  遊末邦的傳送點在樹梢層（maps.json 沒收的那一層）", DB.info[555]?.[1] === "樹梢層" && ks(555).length === 1, ks(555).join());
 }

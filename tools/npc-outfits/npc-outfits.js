@@ -10,7 +10,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function pv(p) { var m = /^(\d+)\.(\d+)/.exec(p || ''); return m ? +(m[1] + '.' + (m[2] + '0').slice(0, 2)) : 0; }
 
@@ -102,11 +102,11 @@
   function fits(n) { return (!S.m || n.maps[S.m]) && (!S.full || n.full); }
   function searchHtml() {
     var q = fold(S.q.trim());
-    var list = NPCS.filter(function (n) { return fits(n) && (n.f || (n.f = fold(n.name + ' ' + n.title))).indexOf(q) >= 0; }).sort(function (a, b) {
+    var list = NPCS.filter(function (n) { return fits(n) && window.SGT_match(n.f || (n.f = fold(n.name + ' ' + n.title)), q); }).sort(function (a, b) {
       return (fold(b.name) === q) - (fold(a.name) === q) || (b.f.indexOf(q) === 0) - (a.f.indexOf(q) === 0) || b.fits.length - a.fits.length;
     });
     var gear = [];
-    index().forEach(function (l, look) { look.forEach(function (x) { if ((x.f || (x.f = fold(x.name))).indexOf(q) >= 0) gear.push([x, l]); }); });
+    index().forEach(function (l, look) { look.forEach(function (x) { if (window.SGT_match(x.f || (x.f = fold(x.name)), q)) gear.push([x, l]); }); });
     gear.sort(function (a, b) { return (b[0].f === q) - (a[0].f === q) || b[1].length - a[1].length || a[0].id - b[0].id; });
     var out = '';
     if (list.length || !gear.length) out += '<h2>NPC <span>' + num(list.length) + ' 個</span></h2>' + listHtml(list, '沒有名稱含「' + esc(S.q.trim()) + '」的 NPC' + (S.m || S.full ? '，拿掉上面的條件再試試' : '，也沒有 NPC 穿這個名稱的裝備'));

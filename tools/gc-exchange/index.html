@@ -239,7 +239,7 @@
     </div>
   </div>
   <select class="sel" id="jobSel" style="display:none"></select>
-  <select class="sel" id="scopeSel"></select>
+  <select class="sel" id="scopeSel" aria-label="哪個伺服器的價格"></select>
   <label class="chk"><input type="checkbox" id="hideNoPrice" checked> 隱藏查無市價</label>
   <button class="refresh-btn" id="refreshBtn">🔄 重新查價</button>
 </div>
@@ -254,7 +254,7 @@
 <div class="status" id="statusLine"></div>
 <div class="expert-note" id="expertNote" style="display:none"></div>
 <div class="vh" id="copyLive" role="status"></div>
-<div class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
+<div role="main" class="table-wrap" id="tableWrap"><div class="loading">載入資料中…</div></div>
 
 <p class="info-note">
   <b>變現值</b>＝參考價 ×（兌換數量 ÷ 成本）× 0.95（扣 5% 交易稅）。參考價先看近期成交均價，沒有成交就用目前最低價；查價範圍先用你在市場頁設定的伺服器。軍票這種一次要幾百的，算每 100 值多少，一次只花幾點的算每 1。<br>
@@ -289,7 +289,7 @@
 
   var ICON_CDN = 'https://xivapi.com';   // 與金碟頁同一個圖示 CDN；c.icon 是 items.json 的「/i/065000/065096.png」
   function esc(s) { return window.SGT_esc(s); }
-  function sgtFold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function sgtFold(s) { return window.SGT_fold(s); }
   // 圖示是輔助辨識、旁邊一定有名字，所以 alt 留空；載入失敗只隱藏（寬高已寫死，版面不跳）
   function icoTag(c, cls, size) {
     if (!c || !c.icon) return '';
@@ -582,7 +582,7 @@
   function renderPickList() {
     var raw = pickSearch.value.trim();
     var q = sgtFold(raw);
-    var hit = function (c) { return !q || c._key.indexOf(q) !== -1; };
+    var hit = function (c) { return window.SGT_match(c._key, q); };
     // 分組與舊選單相同：常態貨幣／季節活動（後者現在拿不到，但手上有存貨的人仍用得到）
     var groups = [
       ['貨幣', CURRENCIES.filter(function (c) { return !c.event && hit(c); })],

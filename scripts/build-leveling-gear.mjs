@@ -76,6 +76,7 @@ async function main() {
       slots.get(e.slot).push({
         id: it.id, name: it.name, ilvl: it.ilvl || 0,
         lv: e.level || 1, marketable: !!it.marketable, patch: it.patch || null,
+        ic: +(/(\d+)\.png$/.exec(it.icon || "")?.[1] || 0),   // 圖示編號：少了它，頁面得為了幾十張圖載整份物品表（509KB）
       });
     }
   }

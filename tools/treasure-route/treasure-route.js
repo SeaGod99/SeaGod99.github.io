@@ -11,7 +11,7 @@
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return window.SGT_esc(s); }
-  function fold(s) { return window.SGT_fold ? window.SGT_fold(s) : String(s == null ? '' : s).toLowerCase(); }
+  function fold(s) { return window.SGT_fold(s); }
   function toast(t, k) { if (window.Toast) window.Toast.show(t, k); }
   function label(g) { return g.grade + (g.aliases ? '／' + g.aliases.map(function (a) { return a.grade; }).join('／') : ''); }
   function xy(p) { return 'X ' + p.x.toFixed(1) + '　Y ' + p.y.toFixed(1); }

@@ -15,6 +15,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { KIT } from "./lib/jsdom.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => readFileSync(join(ROOT, f), "utf8");
@@ -172,24 +173,29 @@ function stripComments(src) {
   push("前端程式碼（不含註解與別名表）沒有寫死舊職業名／舊資料片名／舊天氣名", hits.length === 0, hits.slice(0, 8).join("、") + (hits.length > 8 ? `…共 ${hits.length}` : ""));
 }
 
-// ── ⑤ 搜尋把中點摺成一種（資料照客戶端是「・」，使用者手打常是「·」或注音「‧」）────────
+// ── ⑤ 搜尋比對：中點、異體字、簡體字、中間打空白（2026-12-30 起比對也只有一份）────────
 {
-  const theme = read("assets/js/theme.js");
-  const m = theme.match(/window\.SGT_fold = (function \(s\) \{[^\n]*\});/);
-  let ok = false;
-  if (m) {
-    const fold = new Function(`return (${m[1]});`)();
-    ok = fold("雅·修朵拉") === fold("雅・修朵拉") && fold("雅‧修朵拉") === fold("雅・修朵拉") && fold("ABC") === "abc";
-  }
-  push("theme.js 定義全站共用的 SGT_fold（小寫＋·・‧• 摺成一種），實測摺得起來", ok, m ? "" : "找不到 window.SGT_fold");
-  const PAGES = ["tools/gathering/index.html", "tools/island/index.html", "tools/npc-shops/index.html", "tools/unlock-index/index.html",
-    "tools/fashion-report/index.html", "tools/gold-saucer/index.html", "tools/msq/index.html", "tools/duty-codex/index.html",
-    "tools/quest-finder/index.html", "tools/seasonal-shop/index.html", "tools/squadron/index.html", "tools/action-codex/index.html",
-    "tools/gardening/gardening.js", "tools/glamour/index.html"];
-  const miss = PAGES.filter((p) => { const s = read(p); return !/function sgtFold\(s\) \{ return window\.SGT_fold \?/.test(s) || (s.match(/sgtFold\(/g) || []).length < 3; });
-  push("  14 頁自帶的搜尋框都走 SGT_fold（不在頁面裡再抄一份正規式）", miss.length === 0, miss.join("、"));
-  const copies = PAGES.filter((p) => /\[·・‧•\]/.test(read(p)));
-  push("  頁面裡沒有自己的中點正規式副本", copies.length === 0, copies.join("、"));
+  const win = {}, load = (js) => new Function("window", "navigator", "document", "history", "location", "URLSearchParams", js)(win, {}, {}, {}, {}, URLSearchParams);
+  load(KIT);
+  const same = (a, b) => win.SGT_fold(a) === win.SGT_fold(b), find = (hay, q) => win.SGT_match(win.SGT_fold(hay), win.SGT_fold(q));
+  push("SGT_fold：小寫、·・‧• 摺成一種、官方名的異體字（甲胄／甲冑）摺成一種", same("雅·修朵拉", "雅・修朵拉") && same("雅‧修朵拉", "雅・修朵拉") && same("ABC", "abc") && same("甲胄", "甲冑"));
+  push("SGT_match：連在一起、中間打空白、順序顛倒都找得到；少一個詞就不算；沒打字算符合",
+    find("女王騎士長劍", "騎士") && find("女王騎士長劍", "女王 長劍") && find("女王騎士長劍", "長劍　女王") && !find("女王騎士長劍", "女王 長槍") && find("隨便", ""));
+  const names = JSON.parse(read("data/items-lite.json")).data.map((x) => x[1]), before = names.map(win.SGT_fold);
+  load(read("assets/js/zh-fold.js"));
+  push("載了簡體對照表之後，打簡體字找得到", find("女王騎士長劍", "女王骑士长剑") && find("戰鬥精英", "战斗精英") && find("髮型樣式：馬尾辮", "马尾辫") && find("皇后的項鍊", "皇后的项链"));
+  const moved = names.filter((n, i) => win.SGT_fold(n) !== before[i]);
+  push("  台服名的摺法不變（載入時就先摺好存起來的頁面才對得上）", moved.length === 0, `${names.length} 個物品名${moved.length ? "，變了：" + moved.slice(0, 5).join("、") : ""}`);
+  push("  打繁體字的人不受影響：北斗不會變成北鬥、天后不會變成天後", win.SGT_fold("北斗") === "北斗" && win.SGT_fold("天后") === "天后" && win.SGT_fold("斗篷") === "斗篷");
+
+  const front = [];
+  const scan = (d) => { for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) { const p = d + "/" + e.name; if (e.isDirectory()) { if (!/^(data|scripts|配裝圖片|node_modules)$/.test(e.name)) scan(p); } else if (/\.(js|html)$/.test(e.name) && !/^mirapri|_db\.js$|^official_sets|^item_sources/.test(e.name)) front.push(p); } };
+  ["tools", "collections", "minions", "assets/js"].forEach(scan); front.push("index.html");
+  const code = front.filter((p) => !/assets\/js\/(theme|zh-fold)\.js$/.test(p)).map((p) => [p, read(p)]);
+  const copies = code.filter(([, s]) => /\[·・‧•\]/.test(s)).map(([p]) => p);
+  push("前端沒有第二份中點正規式", copies.length === 0, copies.join("、") || `${code.length} 個檔`);
+  const own = code.filter(([, s]) => /(?:[fF]old\([^\n]*?\)|\.f|hay)\)?\.(?:indexOf\((?:q|needle|kw)\) (?:>= 0|< 0)|includes\((?:q|needle|kw)\))/.test(s.replace(/\? \d : [^\n]*/g, ""))).map(([p]) => p);
+  push("各頁的搜尋都走 SGT_match（自己寫 indexOf 的話，中間打一個空白就 0 筆）", own.length === 0, own.join("、"));
 }
 
 let fail = 0;
