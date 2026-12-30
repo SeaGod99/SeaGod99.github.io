@@ -16,6 +16,7 @@
 //   ③ 幻卡商店前面的英文 NPC 名拿掉：「Sul Lad，40 個雙色寶石」→「40 個雙色寶石」、「Enie（築天之所）」→「築天之所」
 //   ④ 「NPC: 幣 xN, at 地名」→「NPC：幣 ×N（地名）」；Gil 照 §4.67 寫成「N 金幣」
 //   ⑤ 「Companion App」→「官方手機 App」（描述，不是宣稱官方名）
+//   ⑥ 類型名用了民間說法的換成台服官方（TYPE_RENAME；2026-12-31）
 //   條目自己的台服名就含拉丁字母的（SDS芬里爾、加隆德GL-IS、莫古XII世…）不算英文。
 //
 // 執行（repo 根目錄）：
@@ -34,6 +35,9 @@ const FILES = ["mounts", "minions", "orchestrion", "barding", "emotes", "triple-
 
 // 畫面上可以出現的拉丁字串（遊戲內台服也這樣顯示，或是本站自己的 UI 標籤）
 export const LATIN_OK = new Set(["Lv", "HQ", "NQ", "NPC", "PvP", "MGP", "FATE", "App", "UI"]);
+
+// ⑥ 取得方式的「類型」：民間說法 → 台服客戶端的說法（製作筆記分類與任務分類都寫「重建伊修加爾德」）
+export const TYPE_RENAME = { "伊修加德重建": "重建伊修加爾德" };
 
 const fmt = (n) => Number(n).toLocaleString("en-US");
 
@@ -80,6 +84,11 @@ function main() {
     let changed = 0;
     for (const e of db.data) {
       for (const s of e.sources || []) {
+        if (TYPE_RENAME[s.type]) {
+          (stat["⑥"] ||= []).push(`${f}｜${e.name}：${s.type} → ${TYPE_RENAME[s.type]}`);
+          s.type = TYPE_RENAME[s.type];
+          changed++;
+        }
         const [v, rule] = normalize(s.detail);
         if (rule) {
           (stat[rule] ||= []).push(`${f}｜${s.detail} → ${v ?? "（清空）"}`);

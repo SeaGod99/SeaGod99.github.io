@@ -35,7 +35,7 @@ const TYPE_TW = {
   Purchase: "商店", "Gold Saucer": "金碟", PvP: "PvP", Hunts: "狩獵",
   "Treasure Hunt": "藏寶圖", FATE: "危命任務", Event: "節慶活動",
   Premium: "商城", Voyages: "探索航行", Tribal: "部族任務", Venture: "雇員探險",
-  "Island Sanctuary": "無人島", Skybuilders: "伊修加德重建", Bozja: "博茲雅",
+  "Island Sanctuary": "無人島", Skybuilders: "重建伊修加爾德", Bozja: "博茲雅",
   Eureka: "尤雷卡", "Deep Dungeon": "深層迷宮", Dungeon: "副本掉落",
   Trial: "高難度副本", Raid: "副本掉落", "Chaotic Raid": "副本掉落",
   "V&C Dungeon": "異聞副本", "Wondrous Tails": "天書奇談",

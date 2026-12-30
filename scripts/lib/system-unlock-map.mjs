@@ -139,7 +139,7 @@ export const SYSTEMS = [
     basis: "死者宮殿開放任務",
   },
   {
-    key: "ishgard-restoration", name: "伊修加德重建", tool: null,
+    key: "ishgard-restoration", name: "重建伊修加爾德", aliases: ["伊修加德重建"], tool: null,
     questEn: "Litany of Peace",
     basis: "蒼天街開放任務",
   },

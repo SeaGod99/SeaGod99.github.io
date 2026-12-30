@@ -98,7 +98,7 @@ const ITEMS = JSON.parse(readFileSync(join(ROOT, 'data/items.json'), 'utf8')).da
   /* 把頁面的分類規則抄出來跑一遍（`stOfKey` 的三段規則），
      確認「🗓️ 活動」不再是 0 筆。**這一條才是真正的驗收**——
      前兩段只證明程式碼長得對。 */
-  const KW = [['寶圖', 'other'], ['伊修加德重建', 'special'], ['無人島', 'special'],
+  const KW = [['寶圖', 'other'], ['重建伊修加爾德', 'special'], ['無人島', 'special'],
     ['宇宙探索', 'special'], ['友好部族', 'special'], ['友好部落', 'special'], ['成就', 'other'],
     ['橙票', 'scrip'], ['紫票', 'scrip'], ['白票', 'scrip'], ['黃票', 'scrip'], ['綠票', 'scrip'],
     ['幻化套裝箱', 'other']];

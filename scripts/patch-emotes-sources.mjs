@@ -56,7 +56,7 @@ function mapTcType(tcType, name) {
 const FXC_TYPE = {
   Premium: "商城", Purchase: "商店", Quest: "任務", Event: "節慶活動",
   PvP: "PvP", "Gold Saucer": "金碟", "Treasure Hunt": "藏寶圖",
-  Skybuilders: "伊修加德重建", "Cosmic Exploration": "宇宙探索",
+  Skybuilders: "重建伊修加爾德", "Cosmic Exploration": "宇宙探索",
   "Deep Dungeon": "深層迷宮", "V&C Dungeon": "異聞副本",
   "Occult Crescent": "新月島", Eureka: "尤雷卡", Bozja: "博茲雅",
   Tribal: "部族任務", Achievement: "成就", Raid: "高難度副本",

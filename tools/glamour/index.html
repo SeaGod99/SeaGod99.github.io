@@ -502,7 +502,7 @@ a.chip-go:hover,a.chip-go:focus-visible{ border-color:var(--gold); background:va
     <button class="btn btn-sm btn-outline-secondary filter-btn" data-filter="event"   data-group="src" data-zh="🗓️ 活動"     data-en="🗓️ Events">🗓️ 活動</button>
     <button class="btn btn-sm btn-outline-secondary filter-btn" data-filter="gs"      data-group="src" data-zh="🎲 金碟"     data-en="🎲 Gold Saucer">🎲 金碟</button>
     <button class="btn btn-sm btn-outline-secondary filter-btn" data-filter="special" data-group="src" data-zh="🏝️ 特殊玩法" data-en="🏝️ Side Content"
-            title="伊修加德重建、無人島開拓、宇宙探索、友好部族">🏝️ 特殊玩法</button>
+            title="重建伊修加爾德、無人島開拓、宇宙探索、友好部族">🏝️ 特殊玩法</button>
     <button class="btn btn-sm btn-outline-secondary filter-btn" data-filter="other"   data-group="src" data-zh="🎁 其他"     data-en="🎁 Other"
             title="成就獎勵、寶圖，以及來源尚未確認的套裝">🎁 其他</button>
     <!-- 取得方式細項：828 個選項的原生 <select> 在手機上等於不能用（只能一路捲），
@@ -1317,7 +1317,7 @@ function entrySrcKeys(e) {
 // 來源鍵 → st 分類（與 build_site.py 的 ST_KEYWORDS／EMOJI_ST 同一套規則，改這裡要同步後端）
 // 關鍵字優先於 emoji，順序即優先序——「寶圖」必須排第一（箱名會帶別的玩法字眼）
 const KEY_ST_KEYWORDS = [["寶圖","other"],
-  ["伊修加德重建","special"],["無人島","special"],["宇宙探索","special"],
+  ["重建伊修加爾德","special"],["無人島","special"],["宇宙探索","special"],
   ["友好部族","special"],["友好部落","special"],
   ["成就","other"],
   ["橙票","scrip"],["紫票","scrip"],["白票","scrip"],["黃票","scrip"],["綠票","scrip"],
@@ -2027,7 +2027,7 @@ function applyURLState() {
     srcTags = new Set((u.get("src") || "").split(",").filter(Boolean));
     jobTags = new Set((u.get("job") || "").split(",").filter(Boolean));
     dyeTags = new Set((u.get("dye") || "").split(",").filter(Boolean));
-    srcDetail = u.get("d") || "";
+    srcDetail = (u.get("d") || "").replace("伊修加德重建", "重建伊修加爾德");   // 改名前分享出去的網址還要篩得到
     // ?set= 的套裝要等 official_sets.js 載完才查得到件；載完由 restorePage() 補上
     const setId = u.get("set") || "";
     itemFilter = null;

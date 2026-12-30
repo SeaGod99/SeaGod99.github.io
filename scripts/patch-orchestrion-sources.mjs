@@ -71,7 +71,7 @@ const FXC_TYPE = {
   Event: "節慶活動", "Gold Saucer": "金碟", Tribal: "部族任務",
   "Deep Dungeon": "深層迷宮", "Occult Crescent": "新月島", "Wondrous Tails": "天書奇談",
   Crafting: "製作", FATE: "危命任務", Hunts: "狩獵", Purchase: "商店",
-  "Island Sanctuary": "無人島", Skybuilders: "伊修加德重建", PvP: "PvP",
+  "Island Sanctuary": "無人島", Skybuilders: "重建伊修加爾德", PvP: "PvP",
   Bozja: "博茲雅", Gathering: "採集", Eureka: "尤雷卡", Other: "其他",
 };
 

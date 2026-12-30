@@ -64,7 +64,7 @@ export function typeOfDesc(d, dutyNames) {
   if (/^宇宙探索的各個據點交換$/.test(d)) return "宇宙探索";
   if (/^用博茲雅晶簇交換$|^「(南方博茲雅戰線|扎杜諾爾高原|天佑女王)」的/.test(d)) return "博茲雅";
   if (/^「禁地優雷卡[^」]*」的/.test(d)) return "尤雷卡";
-  if (/^蒼天街的「咕波好運道」獲得$/.test(d)) return "伊修加德重建";
+  if (/^蒼天街的「咕波好運道」獲得$/.test(d)) return "重建伊修加爾德";
   if (/^[^「」]+(交換|出售)$/.test(d)) return "商店";
   const m = d.match(/^「([^」]+)」獲得$/);
   if (m) {

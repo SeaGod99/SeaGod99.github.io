@@ -60,7 +60,7 @@ ST_KEYWORDS = [
     # 讓後面的 special 規則先咬到就會誤判——來源是寶圖，不是無人島玩法。
     ("寶圖", "other"),
     # 🛒 底下的「特殊玩法」——不是站著不動的商人，而是各自成一套的長期玩法
-    ("伊修加德重建", "special"), ("無人島", "special"),
+    ("重建伊修加爾德", "special"), ("無人島", "special"),
     ("宇宙探索", "special"), ("友好部族", "special"), ("友好部落", "special"),
     # 🪙 底下不是「代幣兌換」的幾種
     ("成就", "other"),          # 🪙成就獎勵
@@ -430,7 +430,7 @@ WIKI_STYPE_LABEL = {
     "PvP":            "⚔️PvP",
     "PvP (Ranked)":   "⚔️PvP 排位",
     "Gold Saucer":    "🎲金碟遊樂園",
-    "Ishgardian Restoration": "🛒伊修加德重建",
+    "Ishgardian Restoration": "🛒重建伊修加爾德",
     "Island Sanctuary": "🛒無人島開拓",
     "Cosmic Exploration": "🛒宇宙探索",
     "Allied Societies": "🛒友好部族",
