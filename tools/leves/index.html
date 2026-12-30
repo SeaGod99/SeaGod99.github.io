@@ -142,7 +142,7 @@
       </div>
     </div>
     <div id="mine" hidden></div>
-    <p class="hint" id="bonusHint">經驗加成：交一張，看實得經驗比表上多幾成就填多少（HQ 交付、料理、部隊特效都算在內）。</p>
+    <p class="hint" id="bonusHint">經驗加成：交一張，看實得經驗比表上多幾成就填多少（HQ 交付會比較多）。</p>
   </div>
 
   <section class="panel plan"><div id="planSum" aria-live="polite"></div><div id="planList" data-fill></div></section>
@@ -177,6 +177,8 @@
     <tbody id="tbody"></tbody>
   </table></div>
 
+  <nav class="xl" id="jobLinks" data-xl="job" data-id="" data-here="leves" style="margin-top:1.2rem"></nav>
+
   <p class="note">
     張數以「每張都交滿」計算。<b>HQ 交付多給多少查不到</b>，所以沒有列；把看到的加成填進「經驗加成」就會算進張數。<br>
     <b>可交 N 次</b>的理符，一張可以交 N 份，經驗與金幣每交一次給一次，配額只扣一次。等級高於理符不會打折；例外是 Lv90 以後交 Lv90 以下的理符，只給 1,000 經驗。<br>
@@ -191,6 +193,7 @@
   </div>
 </footer>
 
+<script src="../../assets/js/cross-links.js"></script>
 <script>
 (function () {
   'use strict';
@@ -307,6 +310,7 @@
     if (!toTouched) $('toIn').value = q.to;
     $('xpIn').max = Math.max(0, q.need - 1);
     renderPlan(q);
+    var jl = $('jobLinks'); jl.setAttribute('data-name', q.job); jl.setAttribute('data-lv', q.lv); jl.setAttribute('data-id', abbr(q.job));
     if (MJ) MJ.note($('mine'), abbr(q.job), parseInt($('lvIn').value, 10) || 0, function (v) { setLv(v); render(); });
     var next = q.need ? '到 Lv' + (q.lv + 1) : '';
     $('cntHead').textContent = next || '已滿級';

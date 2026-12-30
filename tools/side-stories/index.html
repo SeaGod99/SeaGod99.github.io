@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 支線故事清單 — 把主線以外的任務接成 147 條故事，每條在講什麼、幾集、幾級開始、從哪裡接、會拿到什麼收藏，做完打勾">
+  <title>支線故事清單 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在下面那個 <style> 之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    #msq { font-size: 0.88rem; color: var(--text-dim); line-height: 1.7; margin-bottom: 0.9rem; }
+    #msq strong { color: var(--text); }
+    .tabs { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .tab, .chip { min-height: 42px; padding: 0 0.9rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+    .tab { background: var(--bg-card); }
+    .tab b { font-variant-numeric: tabular-nums; margin-left: 0.2rem; }
+    .chip { min-height: 38px; font-size: 0.8rem; padding: 0 0.8rem; }
+    .tab:hover, .chip:hover { border-color: var(--border-hover); color: var(--text); }
+    .tab[aria-pressed="true"], .chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); font-weight: 600; }
+    .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; }
+    .bar input, .bar select { min-height: 42px; padding: 0.4rem 0.7rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .bar input { flex: 1 1 14rem; min-width: 0; }
+    .bar .chip { min-height: 42px; }
+
+    .hd { font-size: 0.95rem; padding: 1.3rem 0 0.5rem; border-bottom: 1px solid var(--border); }
+    .s { border-bottom: 1px solid var(--border); padding: 0.9rem 0.2rem; display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: 0 1.5rem; align-items: start; content-visibility: auto; contain-intrinsic-height: auto 130px; }
+    .s h3 { font-size: 1rem; line-height: 1.5; }
+    .meta { font-size: 0.78rem; color: var(--text-muted); line-height: 1.7; font-variant-numeric: tabular-nums; }
+    .meta b { color: var(--text-dim); font-weight: 600; }
+    .it { font-size: 0.88rem; line-height: 1.75; margin-top: 0.25rem; max-width: 46rem; }
+    .won { font-size: 0.78rem; line-height: 1.8; margin-top: 0.3rem; color: var(--text-muted); }
+    .won a { display: inline-block; margin-right: 0.7rem; }
+    .won .has { color: var(--green); text-decoration: none; }
+    .cond { font-size: 0.78rem; line-height: 1.8; margin-top: 0.2rem; color: var(--orange); }
+    .cond.dim { color: var(--text-muted); }
+    .side { display: flex; flex-direction: column; gap: 0.5rem; align-items: stretch; }
+    .side .n { font-size: 0.78rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .side .n.ok { color: var(--green); }
+    .meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--gold); }
+    .btn { min-height: 40px; padding: 0 0.8rem; background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+    .btn:hover { border-color: var(--border-hover); color: var(--text); }
+
+    .eps { grid-column: 1 / -1; list-style: none; margin-top: 0.7rem; border-top: 1px solid var(--border); }
+    .e { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.2fr) auto; gap: 0 1rem; align-items: center; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .e:hover { background: var(--bg-card-hover); }
+    .e label { display: flex; align-items: center; gap: 0.6rem; min-height: 46px; padding: 0.2rem; cursor: pointer; }
+    .e input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .no { min-width: 1.7em; text-align: right; color: var(--text-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; flex: none; }
+    .nm { font-weight: 600; }
+    .e.on .nm { color: var(--text-dim); font-weight: 400; }
+    .e.next .no { color: var(--gold); font-weight: 700; }
+    .e .pl, .e .mid { font-size: 0.78rem; line-height: 1.6; color: var(--text-muted); padding: 0.3rem 0; }
+    .e .pl b { font-weight: 400; color: var(--text-dim); }
+    .e .cd { color: var(--orange); }
+    .go { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.4rem; font-size: 0.78rem; color: var(--text-muted); }
+    .xy { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.6rem; padding-top: 0.8rem; }
+    .more { display: block; width: 100%; min-height: 46px; margin-top: 0.8rem; background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+    .more:hover { border-color: var(--border-hover); color: var(--text); }
+    .empty { padding: 1.4rem 0; color: var(--text-muted); font-size: 0.88rem; }
+    .empty .chip { margin-left: 0.6rem; }
+    .note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.8; margin-top: 1.6rem; }
+
+    @media (max-width: 1000px) {
+      .e { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 0.35rem; }
+      .e label { grid-column: 1; }
+      .e .go { grid-area: 1 / 2; }
+      .e .mid, .e .pl { grid-column: 1 / -1; }
+      .e .pl, .e .mid { padding: 0 0 0.1rem calc(20px + 1.7em + 1.5rem); }
+      .e .mid:empty { display: none; }
+    }
+    @media (max-width: 760px) {
+      .wrap { padding: 0.6rem 1rem 2rem; }
+      .s { grid-template-columns: minmax(0, 1fr); contain-intrinsic-height: auto 235px; }
+      .side { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: 0.6rem; }
+      .side .n { flex: 1 1 auto; }
+      .side .meter { flex: 1 1 100%; order: 3; }
+    }
+    @media (pointer: coarse) { .chip, .btn { min-height: 44px; } .won a, .cond a, .mid a { display: inline-flex; align-items: center; min-height: 32px; } .go { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F4D6; 支線故事清單</h1>
+  <p class="tool-subtitle">今晚要看哪條故事：在講什麼、幾集、從哪裡開始、會拿到什麼</p>
+</div>
+
+<div role="main" class="wrap">
+  <p id="msq" data-fill style="--fill:52px;--fill-t:26px;--fill-d:26px"></p>
+  <div class="tabs" id="states" role="group" aria-label="狀態" data-fill style="--fill:144px;--fill-t:42px;--fill-d:42px"></div>
+  <div class="tabs" id="kinds" role="group" aria-label="故事的種類" data-fill style="--fill:150px;--fill-t:97px;--fill-d:38px"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="搜尋故事、任務、人名、地點" aria-label="搜尋故事、任務、人名、地點">
+    <select id="sort" aria-label="排序"><option value="">照種類排</option><option value="lv">等級低的在前</option><option value="long">集數多的在前</option><option value="short">集數少的在前</option></select>
+    <button type="button" class="chip" id="miss" aria-pressed="false">有我還沒拿到的收藏</button>
+    <button type="button" class="chip" id="pick">&#x1F3B2; 隨便挑一條</button>
+  </div>
+  <div id="out" data-fill><p class="empty">載入中…</p></div>
+  <p class="note">不含主線、季節活動、職業任務。各地支線只收接得起來、四集以上的。<br>
+    勾一集，前面的會一起算看過。做過的任務和<a href="../blue-quests/">藍色任務清單</a>共用，在那邊勾過的這裡也會勾好。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體，介紹由本站撰寫</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/collection-owned.js"></script>
+<script src="side-stories.js"></script>
+</body>
+</html>

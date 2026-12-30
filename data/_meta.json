@@ -904,6 +904,22 @@
       "updated": "2026-12-26",
       "desc": "快速鍵規劃：每個職業放得上快速鍵的技能、練到幾級會被哪個技能取代、共通技能",
       "source": "台服客戶端 Action／CraftAction／AozAction／ReplaceAction／Trait／GeneralAction"
+    },
+    {
+      "name": "crafter-leveling",
+      "file": "crafter-leveling.json",
+      "count": 248,
+      "updated": "2026-12-30",
+      "desc": "製作職練級路線：重建伊修加爾德與收藏品交易交得到經驗的東西（收藏價值門檻、經驗、配方材料）、每日軍需品調達的經驗、製作理符用得到的材料、交納的人與解鎖任務",
+      "source": "台服客戶端 HWDCrafterSupply／CollectablesShopItem／GCSupplyDuty／ParamGrow＋recipes／craft-leves"
+    },
+    {
+      "name": "side-stories",
+      "file": "side-stories.json",
+      "count": 147,
+      "updated": "2026-12-30",
+      "desc": "支線故事清單：編年史、系列故事、各地支線、友好部族、武器強化、特殊內容、製作採集共 147 條，每一集的任務、接取點、前置、會拿到的收藏品與一句介紹",
+      "source": "台服客戶端 Quest／JournalGenre 的分章與前置；名稱、接取點、報酬 data/quests；介紹由本站撰寫"
     }
   ],
   "twClient": {

@@ -103,9 +103,11 @@
 | 文字指令 `/tools/text-commands/` | `q`、`c`＝分類序號（`p`＝代名詞）、`id`＝指令 id（展開那一個） | |
 | 快速鍵規劃 `/tools/hotbar/` | `job`＝職業縮寫、`m=x`＝手把；`#h=<職業>.<k／x>.<等級>.<內容>`（分享用） | 「這個職業」連 `?job=`。分享的內容打開先看，按「存成我的」才寫進存檔 |
 | 挖寶排路線 `/tools/treasure-route/` | `g`＝寶圖種類（`G17`，或特殊寶圖的代號）；`#r=<寶圖 id>.<第幾個地點>~<名字>_…`（分享用） | 藏寶圖頁連 `?g=`。分享的路線打開先看，按「存成我的」才寫進存檔 |
+| 製作職練級路線 `/tools/crafter-leveling/` | `job`＝職業縮寫、`lv`、`xp`＝這一級已有經驗、`to`＝目標等級、`q`＝收藏價值到哪一段（`0`／`1`，不帶＝最高）、`by`＝`item` 最少件／`gil` 最省錢、`h=0`／`c=0`＝不交重建／收藏品、`l`＝理符（`any`／`no`）、`a`＝最多用幾點配額 | 沒給 `job`／`lv` 就用記錄的 |
 | 製作筆記 `/tools/crafting-log/` | `job`＝職業 id（8–15）、`page`＝頁 id、`left=1`＝只看沒做過的、`q` | 不認得的退回第一頁。進度存 `ffxiv_crafting_log` |
 | FATE `/tools/fates/` | `m`＝地圖 mapId、`id`＝FATE id（攤開那張圖並標出來）、`lv`＝等級、`q`、`k`＝種類（`S` 討伐・`N` 頭目・`G` 收集・`D` 防衛・`E` 護送・`X` 其他，可連寫） | `id` 優先於 `m`。`lv` 只有手填的才寫進網址，跟著職業的不寫。同一隻頭目有好幾個出現點時只有第一個 id 認得 |
 | 藍色任務 `/tools/blue-quests/` | `st`＝狀態（`now` 現在能接／`chain` 差前置／`msq` 差主線／`done` 做完／`all`）、`k`＝解鎖種類、`s`＝分組（`lv` 等級／`place` 地區）、`q` | 做完的任務存 `ffxiv_blue_quests` |
+| 支線故事 `/tools/side-stories/` | `id`＝故事裡任何一集的任務 id（展開那一條並捲過去）、`st`＝狀態（`now` 可以開始／`ing` 看到一半／`later` 還不能看／`done`／`all`）、`k`＝種類、`s`＝排序（`lv`／`long`／`short`）、`miss=1`、`q` | 看過的集和藍色任務清單共用 `ffxiv_blue_quests`；任務查詢與任務小卡用 `id` 連過來 |
 | 採集點加成 `/tools/gathering-bonus/` | `lv`＝等級段上限（100…50，`0`＝全部）、`j`＝0 採掘師／1 園藝師、`t`＝`n` 常駐／`l` 限時、`q` | 沒給 `lv` 就照記錄的採掘師／園藝師等級挑。數值存 `ffxiv_gather_stats`＝`{g,p,gp}`，配裝計算頁也會寫（另帶 `raw`＝沒吃料理的） |
 | 配裝計算 `/tools/gear-calc/` | `j`＝職業序（0 木工師…10 漁師）、`s`＝整套配裝的一行字（格式在 `engine.js` 的 `encode()`）、`add`＝裝備 id（放進自己存的那一套，先不存） | 開分享連結不會動到自己的存檔 `ffxiv_gearcalc`，改了才存 |
 | 箱子內容 `/tools/containers/` | `k`＝種類（`map`／`triad`／`maze`／`field`／`gift`／`gear`）、`q`、`m=1`＝只看還有缺的收藏、`id`＝箱子的物品 id（展開） | |

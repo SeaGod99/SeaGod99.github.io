@@ -177,6 +177,7 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
     ["tools/containers/index.html", "tools/containers/containers.js"],
     ["tools/patch-contents/index.html", "tools/patch-contents/patch-contents.js"],
     ["tools/group-farm/index.html", "tools/group-farm/group-farm.js"],
+    ["tools/side-stories/index.html", "tools/side-stories/side-stories.js"],
   ];
   const bad = [];
   for (const [page, code] of CONSUMERS) {

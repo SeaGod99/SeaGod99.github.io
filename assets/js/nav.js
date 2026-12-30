@@ -31,6 +31,7 @@
     // 主線・任務（c:'quest'）
     { e: '🗺️', n: '主線進度', p: 'tools/msq/', c: 'quest', k: 'msq main scenario 主線 劇情 進度 還剩幾個 章節' },
     { e: '🔵', n: '藍色任務清單', p: 'tools/blue-quests/', c: 'quest', k: 'blue quest unlock 藍色任務 藍任 驚嘆號 解鎖 支線 前置 副本 風脈泉 部族 職能任務' },
+    { e: '📖', n: '支線故事清單', p: 'tools/side-stories/', c: 'quest', k: 'side story quest 支線 支線任務 黃色驚嘆號 劇情 故事 編年史 希爾迪布蘭德 伊甸 尼爾 天佑女王 部族 看劇情 幾集 補支線' },
     { e: '⚔️', n: '戰鬥職業任務', p: 'tools/job-quests/', c: 'quest', k: 'job quest role quest 職業任務 職能任務 技能 沒學到 騎士 白魔道士 青魔道士 行會 等級' },
     { e: '🗝️', n: '系統解鎖索引', p: 'tools/unlock-index/', c: 'quest', k: 'unlock 解鎖 開放 前置 任務 行會 職業 轉職 靈魂水晶 quest guild job class 怎麼開 開不了' },
     { e: '📜', n: '任務查詢', p: 'tools/quest-finder/', c: 'quest', k: 'quest 任務 支線 接取 在哪接 npc 座標 前置 報酬 find' },
@@ -91,6 +92,7 @@
     { e: '🔨', n: '製作模擬器', p: 'tools/crafting-sim/', c: 'craft', k: 'crafting sim 製作 模擬 巨集 macro 循環 rotation 手法 hq' },
     { e: '📓', n: '製作筆記追蹤', p: 'tools/crafting-log/', c: 'craft', k: 'crafting log 製作筆記 配方 秘笈 專研 成就 木工 鍛造 甲冑 金工 皮革 裁縫 鍊金 烹調 沒做過' },
     { e: '🛠️', n: '製作採集配裝計算', p: 'tools/gear-calc/', c: 'craft', k: 'gear materia 配裝 裝備 魔晶石 禁忌鑲嵌 作業精度 加工精度 獲得力 鑑別力 CP GP 料理 上限' },
+    { e: '🧵', n: '製作職練級路線', p: 'tools/crafter-leveling/', c: 'craft', k: 'crafter leveling 製作 練級 升級 經驗 重建 伊修加德 伊修加爾德 蒼天街 收藏品 理符 軍需品 木工師 鍛造師 甲冑師 金工師 皮革師 裁縫師 鍊金術師 烹調師 路線' },
     { e: '📜', n: '製作理符試算', p: 'tools/leves/', c: 'craft', k: 'leve levequest 理符 製作理符 委託 配額 經驗 練級' },
     { e: '🏗️', n: '部隊工房建造材料', p: 'tools/fc-workshop/', c: 'craft', k: 'fc workshop company craft 部隊 工房 建造 材料 素材 外牆 房頂 房門 窗戶 院牆 門牌 乙太轉輪 轉輪台 潛水艇 飛空艇 部件 階段' },
     // 賺錢・買東西（c:'money'）

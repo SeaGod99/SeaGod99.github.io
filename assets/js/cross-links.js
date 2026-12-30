@@ -59,6 +59,7 @@
     ['calc', '🛠️', '配裝計算', hand(0, 11, function (i) { return 'tools/gear-calc/?j=' + i; })],
     ['quests', '⚔️', '職業任務', fight(function (a) { return 'tools/job-quests/?j=' + a; })],
     ['clog', '📓', '製作筆記', hand(0, 8, function (i) { return 'tools/crafting-log/?job=' + (i + 8); })],
+    ['climb', '🧵', '練級路線', hand(0, 8, function (i, n, lv) { return lv && lv >= 100 ? '' : 'tools/crafter-leveling/?job=' + HAND[i] + (lv ? '&lv=' + lv : ''); })],
     ['leves', '📜', '製作理符', hand(0, 8, function (i, n, lv) { return 'tools/leves/?job=' + e(n) + (lv ? '&lv=' + lv : ''); })],
     ['bonus', '⛏️', '採集點加成', hand(8, 10, function (i, n, lv) { return 'tools/gathering-bonus/?j=' + (i - 8) + (lv ? '&lv=' + Math.max(50, Math.ceil(lv / 10) * 10) : ''); })],     // 那一頁每 10 級一段
     ['codex', '📘', '技能', function (a, n) { return a !== 'ADV' && n ? 'tools/action-codex/?job=' + e(n) : ''; }],
@@ -91,6 +92,7 @@
     if (kind === 'quest') {
       var out = [];
       if (v.b && skip.indexOf('blue') < 0) out.push(['📘', '藍色任務清單', 'tools/blue-quests/?st=all&q=' + e(name)]);
+      if (v.s && skip.indexOf('story') < 0) out.push(['📖', '在哪條支線故事裡', 'tools/side-stories/?id=' + id]);
       if (v.j && skip.indexOf('job') < 0) out.push(['🛡️', '職業任務進度', 'tools/job-quests/?j=' + v.j]);
       if (v.u && skip.indexOf('unlock') < 0) out.push(['🗝️', '解鎖了什麼', 'tools/unlock-index/?id=' + e(v.u)]);
       return out;

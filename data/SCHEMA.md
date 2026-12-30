@@ -1500,6 +1500,22 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - 用途一條＝`['log', 筆記, 階, 隻數, baseId]`｜`['note', 文書]`｜`['bill']`｜`['blue', 青魔法 id, 名稱]`，最後多一個陣列時＝只有那幾張圖的才算。
 - `<mapId>.json`：`{ 名稱: [平常的點, FATE 的點] }`，每個點兩格 x、y，×10 取整數。
 
+### 2.58 crafter-leveling（製作職練級路線）
+
+`node scripts/build-crafter-leveling.mjs --apply`（**recipes／items／craft-leves／npcs 重建後要重跑**）。前端：`/tools/crafter-leveling/`，另外讀 `craft-leves.json`、`vendor-prices.json`。
+
+- `turnIn[]`：一種交得到經驗的東西一列，欄位見 `columns`。`kind` 0＝重建伊修加爾德、1＝收藏品交易；`lv`–`to`＝哪些等級交才給這麼多；`rate*`＝三段收藏價值門檻、`exp*`＝三段經驗、`money`＋`low/mid/high`＝另外給的票據 id 與張數。
+- `supply[等級]`＝`[經驗, 各職業的 [物品, 數量, …]]`：每日軍需品調達。索引就是等級，職業序同 `jobs`。
+- `mats{物品}`＝`[一次做出幾個, 材料 id, 數量, …]`：交納品與製作理符要交的東西各自的配方。
+- `npc`／`unlock`：在哪交、先做完哪個任務。
+
+### 2.59 side-stories（支線故事清單）
+
+`node scripts/build-side-stories.mjs --apply`（`--list` 印出每一條；**quests／blue-quests／msq／beast-tribes／dungeons／emotes 與各收藏庫重建後要重跑**）。介紹寫在 `scripts/lib/side-story-intros.mjs`，鍵是第一集的任務 id。前端：`/tools/side-stories/`。
+
+- 故事：`id`＝第一集的任務 id、`k`＝種類（`chron` 編年史／`series` 系列故事／`zone` 各地支線／`tribe` 友好部族／`relic` 武器強化／`content` 特殊內容／`craft` 製作採集）、`n`＝名稱、`z`＝經過哪些地區、`lv`＝幾級看得到、`c`＝限定職業（`cats` 的序）、`w`＝會拿到的收藏品 `[cols 序, 收藏鍵, 名稱]`、`it`＝介紹。
+- 集 `e[]`：`i`＝任務 id（三個軍隊各一個的是陣列）、`np`＝接取人、`at`＝`[places 序, x, y]`、`p`＝同一條裡的前置（**沒寫＝接在上一集後面**，空陣列＝沒有）、`any`＝前置任一個就好、`a`＝`[別條故事 id, 看到第幾集]`、`r`＝不在任何故事裡的前置任務、`m`＝要做到的主線任務（只在比前面的集更後面時寫）、`tr`＝友好度、`d`＝要先通關的副本、`u`＝開啟什麼（同 blue-quests）。
+
 ## 3. 前端載入慣例
 
 ```js
