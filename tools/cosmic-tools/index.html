@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 宇宙工具還要做幾個任務 — 選製作採集職業和手上這把宇宙工具，算出升到下一階、做到太空工具還要幾個宇宙任務，任務板上哪幾個最划算，11 把照什麼順序做最省">
+  <title>宇宙工具還要做幾個任務 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在本頁的樣式之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 109.375%; }
+    body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+    a { color: var(--blue); } ol, ul { list-style: none; } img { flex: none; border-radius: 6px; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .warn { margin-bottom: 0.8rem; padding: 0.6rem 0.9rem; font-size: 0.84rem; border: 1px solid var(--gold); border-radius: 8px; }
+
+    .jobs { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0.35rem; }
+    .jobs button { min-height: 52px; padding: 0.3rem 0.2rem; font: inherit; font-size: 0.82rem; line-height: 1.4; color: var(--text-dim); background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+    .jobs button small { display: block; font-size: 0.72rem; color: var(--text-muted); } .jobs button:hover { border-color: var(--border-hover); color: var(--text); }
+    .jobs [aria-pressed="true"] small { color: var(--text-dim); } .jobs [aria-pressed="true"] { color: var(--text); font-weight: 600; border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--bg-card)); }
+
+    .panel { margin-top: 0.8rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.9rem 1rem; }
+    .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.7rem; } #top, #have { align-items: flex-start; } #star { margin-top: 0.9rem; }
+    .f { display: grid; gap: 0.25rem; font-size: 0.76rem; color: var(--text-muted); } .f small { font-size: 0.72rem; font-variant-numeric: tabular-nums; min-height: 1.1em; }
+    .in { min-height: 42px; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.86rem; color: var(--text); background: var(--bg-base); border: 1px solid var(--border); border-radius: 6px; } .num { width: 7rem; text-align: right; font-variant-numeric: tabular-nums; } #lv { width: 5rem; }
+    .chk { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 42px; font-size: 0.84rem; cursor: pointer; } .chk input { width: 18px; height: 18px; accent-color: var(--gold); }
+    #mine { margin: 0.6rem 0 0; } #mine[hidden] { display: flex !important; visibility: hidden; min-height: 32px; }   /* 晚一步才有內容，先留位置（知識庫 §3.22） */
+    .btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.8rem; font: inherit; font-size: 0.82rem; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; } .btn:hover { border-color: var(--gold); }
+
+    h2 { font-size: 1.05rem; } .sec { margin-top: 1.9rem; } .sub { font-size: 0.8rem; line-height: 1.8; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .tt { display: flex; align-items: center; gap: 0.6rem; } .tt a { color: var(--text); text-decoration: none; } .tt a:hover { text-decoration: underline; }
+    .big { margin-top: 0.3rem; font-size: 1.9rem; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; } .big small { margin-left: 0.5rem; font-size: 0.88rem; font-weight: 400; color: var(--text-dim); }
+    .line { font-size: 0.88rem; line-height: 1.9; color: var(--text-dim); font-variant-numeric: tabular-nums; } .line b { color: var(--text); }
+    #take { margin: 0.7rem 0; } #take li { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) auto; gap: 0.2rem 0.9rem; align-items: baseline; padding: 0.55rem 0; border-top: 1px solid var(--border); } #take li:last-child { border-bottom: 1px solid var(--border); }
+    #take .x { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; } .nm { font-size: 0.92rem; line-height: 1.6; } .nm small { display: block; font-size: 0.77rem; color: var(--text-muted); }
+    .g { font-size: 0.84rem; white-space: nowrap; font-variant-numeric: tabular-nums; } .g span { margin-left: 0.7rem; color: var(--text-muted); } .g .on { color: var(--text); } .g i { font-style: normal; font-size: 0.74rem; color: var(--text-muted); margin-right: 0.2rem; }
+    .tag { display: inline-block; margin-right: 0.45rem; padding: 0.05rem 0.4rem; font-size: 0.7rem; color: var(--text-dim); border: 1px solid var(--border); border-radius: 4px; white-space: nowrap; }
+
+    table { width: 100%; margin: 0.6rem 0; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 0.5rem 0.55rem; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; } th { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; padding-left: 0; } #rank .g span:first-child { margin-left: 0; } #all .in { min-height: 38px; padding: 0.2rem 0.5rem; } #all .chk { min-height: 32px; } #all tr.off .n { color: var(--text-muted); } .ok { color: var(--green); }
+    .order { margin: 0.5rem 0 1.2rem; } .order p { margin-top: 0.5rem; }
+    .note { margin-top: 1.8rem; font-size: 0.78rem; line-height: 1.9; color: var(--text-muted); } .at { padding: 0; font: inherit; color: var(--blue); background: none; border: 0; cursor: pointer; min-height: 24px; } .at:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) { .jobs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .wrap { padding: 0.6rem 1rem 2rem; } .jobs { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fields .f { flex: 1 1 28%; } .fields .in, #lv { width: 100%; min-width: 0; } .fields .w { flex-basis: 55%; } #have { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+      .big small { display: block; margin: 0; } #take li { grid-template-columns: 2.6rem minmax(0, 1fr); } #take .g { grid-column: 2; } #take .g span:first-child { margin-left: 0; } #all td.sel { text-align: left; } }
+    @media (pointer: coarse) { .in, .btn, .chk { min-height: 44px !important; } .at { min-height: 44px; } .tt a { display: inline-flex; align-items: center; min-height: 32px; } #mine[hidden] { min-height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+  <script src="../../assets/js/toast.js"></script>
+  <script src="../../assets/js/official-terms.js"></script>
+  <script src="../../assets/js/my-jobs.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F6F0;&#xFE0F; 宇宙工具還要做幾個任務</h1>
+  <p class="tool-subtitle">選職業和手上這把，算還要幾個宇宙任務、任務板上先接哪幾個</p>
+</div>
+
+<div role="main" class="wrap">
+  <p class="warn" id="bad" hidden>存過的紀錄讀不出來。這次改的不會存起來，免得蓋掉原本的。</p>
+  <div class="jobs" id="jobs" role="group" aria-label="職業" data-fill style="--fill:168px;--fill-t:110px;--fill-d:52px"></div>
+  <div class="panel">
+    <div class="fields" id="top">
+      <label class="f w">手上這把<select class="in" id="at"></select></label>
+      <label class="f">職業等級<input class="in num" id="lv" type="number" inputmode="numeric" min="1" max="100" placeholder="滿級"></label>
+      <div class="fields" id="have" data-fill style="--fill:92px;--fill-t:92px;--fill-d:90px"></div>
+    </div>
+    <div class="fields" id="star" role="group" aria-label="會做的任務難度"></div>
+    <div class="fields" style="margin-top:0.7rem"><label class="f">星球<select class="in" id="planet"></select></label><label class="chk"><input type="checkbox" id="when">限時段、限天氣的也算</label></div>
+    <div id="mine" hidden></div>
+  </div>
+
+  <section class="sec" id="next" aria-live="polite" data-fill style="--fill:510px;--fill-t:358px;--fill-d:345px"></section>
+  <section class="sec" id="rank" data-fill style="--fill:1260px;--fill-t:954px;--fill-d:946px"></section>
+  <section class="sec" id="all" data-fill style="--fill:1711px;--fill-t:968px;--fill-d:877px"></section>
+  <nav class="xl" id="jobLinks" data-xl="job" data-id="" data-here="cosmic" style="margin-top:1.6rem"></nav>
+
+  <div class="note">
+    <p>「還要幾個」是每次都接得到最划算那幾個的時候。任務板是隨機的，所以也寫了不挑任務的平均。接了再放棄可以重抽。</p>
+    <p>連續任務要把前面的做到金星才會出現，這裡整串一起算。緊急任務要等它發生，沒有算進去，遇到就是多賺的。</p>
+    <p id="npc"></p>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 任務與需要量來自遊戲本體，星級倍率與加成參考 <a href="https://ffxiv.consolegameswiki.com/wiki/Cosmic_Tools" target="_blank" rel="noopener">Console Games Wiki</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script type="module" src="cosmic-tools.js"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@ let bad = 0, n = 0;
 const push = (t, ok, d) => { n++; if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t + (d ? "　" + d : "")); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const PAGES = ["leveling-gear", "leves", "gear-finder", "action-codex", "gear-calc", "crafting-sim", "fates", "roulettes", "gathering-bonus", "food", "crafting-log", "tome-plan", "solo-duties", "hotbar", "crafter-leveling"];
+const PAGES = ["leveling-gear", "leves", "gear-finder", "action-codex", "gear-calc", "crafting-sim", "fates", "roulettes", "gathering-bonus", "food", "crafting-log", "tome-plan", "solo-duties", "hotbar", "crafter-leveling", "cosmic-tools"];
 const SKIP = /theme\.js|cross-links\.js|toast\.js|map-modal/;       // 跟這裡無關、或 jsdom 沒有的東西
 async function visit(page, qs = "", ls = {}) {
   const html = R(`tools/${page}/index.html`), errs = [], toasts = [], vc = new VirtualConsole();

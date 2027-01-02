@@ -66,7 +66,7 @@ push("  還沒選職業時收起來", host.firstElementChild.hidden);
     "tools/leveling-gear/": (p) => names.has(p.get("job")), "tools/gear-finder/": ((s) => (p) => s.has(p.get("j")))(pick("tools/gear-finder/gear-finder.js")),
     "tools/tome-plan/": ((s) => (p) => s.has(p.get("j")))(pick("tools/tome-plan/tome-plan.js")), "tools/job-quests/": ((s) => (p) => s.has(p.get("j")))(new Set(J("job-quests.json").jobs.map((j) => j.a))),
     "tools/action-codex/": (p) => codex.has(p.get("job")), "tools/crafting-log/": ((s) => (p) => s.has(+p.get("job")))(new Set(J("crafting-log/_index.json").jobs.map((j) => +(j.id ?? j[0])))),
-    "tools/leves/": ((s) => (p) => s.has(p.get("job")))(new Set(J("craft-leves.json").data.map((l) => l.job))), "tools/crafter-leveling/": (p) => /^(CRP|BSM|ARM|GSM|LTW|WVR|ALC|CUL)$/.test(p.get("job")) && +p.get("lv") > 0, "tools/gathering-bonus/": (p) => /^[01]$/.test(p.get("j")) && /^(50|60|70|80|90|100)$/.test(p.get("lv")), "tools/gear-calc/": (p) => +p.get("j") >= 0 && +p.get("j") <= 10,
+    "tools/leves/": ((s) => (p) => s.has(p.get("job")))(new Set(J("craft-leves.json").data.map((l) => l.job))), "tools/crafter-leveling/": (p) => /^(CRP|BSM|ARM|GSM|LTW|WVR|ALC|CUL)$/.test(p.get("job")) && +p.get("lv") > 0, "tools/cosmic-tools/": ((s) => (p) => s.has(p.get("job")))(new Set(J("cosmic-tools.json").jobs.map((j) => j[0]))), "tools/gathering-bonus/": (p) => /^[01]$/.test(p.get("j")) && /^(50|60|70|80|90|100)$/.test(p.get("lv")), "tools/gear-calc/": (p) => +p.get("j") >= 0 && +p.get("j") <= 10,
     "tools/hotbar/": ((s) => (p) => s.has(p.get("job")))(new Set(Object.keys(J("hotbar.json").jobs))),
   };
   const wrong = [], count = {};

@@ -96,6 +96,7 @@
     { e: '📓', n: '製作筆記追蹤', p: 'tools/crafting-log/', c: 'craft', k: 'crafting log 製作筆記 配方 秘笈 專研 成就 木工 鍛造 甲冑 金工 皮革 裁縫 鍊金 烹調 沒做過' },
     { e: '🛠️', n: '製作採集配裝計算', p: 'tools/gear-calc/', c: 'craft', k: 'gear materia 配裝 裝備 魔晶石 禁忌鑲嵌 作業精度 加工精度 獲得力 鑑別力 CP GP 料理 上限' },
     { e: '🧵', n: '製作職練級路線', p: 'tools/crafter-leveling/', c: 'craft', k: 'crafter leveling 製作 練級 升級 經驗 重建 伊修加德 伊修加爾德 蒼天街 收藏品 理符 軍需品 木工師 鍛造師 甲冑師 金工師 皮革師 裁縫師 鍊金術師 烹調師 路線' },
+    { e: '🛰️', n: '宇宙工具還要做幾個任務', p: 'tools/cosmic-tools/', c: 'craft', k: 'cosmic exploration tool relic 宇宙探索 宇宙工具 太空 原型宇宙 研究資料 宇宙資料 渴望灣 行星法恩娜 研究威 分析效率 金星 生產 採集 主工具' },
     { e: '📜', n: '製作理符試算', p: 'tools/leves/', c: 'craft', k: 'leve levequest 理符 製作理符 委託 配額 經驗 練級' },
     { e: '🏗️', n: '部隊工房建造材料', p: 'tools/fc-workshop/', c: 'craft', k: 'fc workshop company craft 部隊 工房 建造 材料 素材 外牆 房頂 房門 窗戶 院牆 門牌 乙太轉輪 轉輪台 潛水艇 飛空艇 部件 階段' },
     // 賺錢・買東西（c:'money'）

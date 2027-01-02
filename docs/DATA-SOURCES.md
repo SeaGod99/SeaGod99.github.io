@@ -31,6 +31,7 @@
 | **Garland Tools** | `garlandtools.org/db/doc/browse/en/2/mob.json`、`/db/doc/mob/en/2/<id>.json` | 怪物座標：黑衣森林中央林區、東部林區、拉諾西亞外地（Teamcraft 這三張圖一個點都沒有） | 清單的 `i` 除以 10¹⁰ 的餘數＝BNpcName row id。只收有座標的，每隻一個點。[`scripts/lib/mob-positions.mjs`](../scripts/lib/mob-positions.mjs)，快取 `out_data/cache/garland-mobs.json`；頁尾要標出處 |
 | **HuntHelper** | `raw.githubusercontent.com/imaginary-png/HuntHelper`（`SpawnPointData` 的 JSON） | 47 張野外圖的狩獵精英出現點與各點會出現的階級 | **MIT，授權全文放在 `tools/hunts/LICENSE-HuntHelper.txt`、頁尾要標出處**。玩家收集、非官方；收之前用 Teamcraft 玩家回報座標驗過（知識庫 §4.112）。建 `hunts.json`，腳本 `scripts/build-hunts.mjs` |
 | **EurekaTrackerAutoPopper** | `raw.githubusercontent.com/Infiziert90/EurekaTrackerAutoPopper` 的 `OccultChests.cs`、`BunnyChests.cs` | 新月島的寶箱、撒嬌甕財寶、幸運胡蘿蔔，優雷卡幸福兔寶箱的位置 | **MIT，授權全文放在 `tools/crescent-treasure/LICENSE-EurekaTrackerAutoPopper.txt`、頁尾要標出處**。那份是程式碼，只當文字解析、不執行。建 `crescent.json`，腳本 `scripts/build-crescent.mjs`（知識庫 §4.163） |
+| **ffxiv.consolegameswiki.com** | `Cosmic_Tools` 與各宇宙任務頁 | 宇宙工具的星級倍率（銀 4、金 5）、分析效率加成（1／3／5 把 +50／100／150%），客戶端沒有這兩樣 | 需要量與每個任務給的點數以客戶端為準，wiki 只拿來核對（973 個逐筆相同）。寫在 [`scripts/build-cosmic-tools.mjs`](../scripts/build-cosmic-tools.mjs) 的 `STAR`／`BONUS`，知識庫 §4.164 |
 
 README 的「資料來源」表為總覽；本表為這幾次回填實際用到的細節。
 

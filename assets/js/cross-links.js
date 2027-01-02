@@ -46,7 +46,8 @@
     ['photo', '🗡️', '看拿在手上的照片', function (id) { return 'tools/weapon-gallery/?id=' + id; }, '看照片'],
     ['house', '🏡', '看擺出來的照片', function (id) { return 'tools/house-gallery/?id=' + id; }, '看照片'],
     ['mobs', '🐺', '哪些怪會掉', function (id) { return 'tools/bestiary/?i=' + id; }, '哪些怪會掉'],
-    ['moon', '🌙', '新月島打幾場換得到', function (id) { return 'tools/crescent-plan/?id=' + id; }, '打幾場換得到']
+    ['moon', '🌙', '新月島打幾場換得到', function (id) { return 'tools/crescent-plan/?id=' + id; }, '打幾場換得到'],
+    ['space', '🛰️', '升下一階還要幾個任務', function (id) { return 'tools/cosmic-tools/?id=' + id; }, '還要幾個任務']
   ];
   // 職業不用對照表：哪一頁收哪些職業是固定的。網址拿到 (縮寫, 名稱, 等級)，等級可能是空的
   var FIGHT = 'PLD WAR DRK GNB WHM SCH AST SGE MNK DRG NIN SAM RPR VPR BRD MCH DNC BLM SMN RDM PCT BLU'.split(' ');
@@ -63,6 +64,7 @@
     ['clog', '📓', '製作筆記', hand(0, 8, function (i) { return 'tools/crafting-log/?job=' + (i + 8); })],
     ['climb', '🧵', '練級路線', hand(0, 8, function (i, n, lv) { return lv && lv >= 100 ? '' : 'tools/crafter-leveling/?job=' + HAND[i] + (lv ? '&lv=' + lv : ''); })],
     ['leves', '📜', '製作理符', hand(0, 8, function (i, n, lv) { return 'tools/leves/?job=' + e(n) + (lv ? '&lv=' + lv : ''); })],
+    ['cosmic', '🛰️', '宇宙工具', hand(0, 11, function (i) { return 'tools/cosmic-tools/?job=' + HAND[i]; })],
     ['bonus', '⛏️', '採集點加成', hand(8, 10, function (i, n, lv) { return 'tools/gathering-bonus/?j=' + (i - 8) + (lv ? '&lv=' + Math.max(50, Math.ceil(lv / 10) * 10) : ''); })],     // 那一頁每 10 級一段
     ['codex', '📘', '技能', function (a, n) { return a !== 'ADV' && n ? 'tools/action-codex/?job=' + e(n) : ''; }],
     ['bar', '⌨️', '排快速鍵', function (a) { a = BASE[a] || a; return FIGHT.concat(HAND).indexOf(a) >= 0 ? 'tools/hotbar/?job=' + a : ''; }]
