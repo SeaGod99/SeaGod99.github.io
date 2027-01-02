@@ -1521,6 +1521,7 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 `node scripts/build-crescent.mjs --apply`（台服客戶端＋EurekaTrackerAutoPopper 的位置；**npc-shops／places／fates／items 與各收藏庫重建後要重跑**）。前端：`/tools/crescent-treasure/`、`/tools/crescent-timer/`、`/tools/crescent-plan/`。
 
 - 座標都是遊戲地圖座標，一格 50 碼。`tp[]`＝`[傳送點, x, y]`；`chests[]`＝`[x, y, 1＝銀箱]`；`pots`＝北甕 `n`／南甕 `s`／第二處財寶 `x` 會出現的地方；`potAt` 是甕本身的位置；`carrots[]` 幸運胡蘿蔔。
+- `bunny{優雷卡 mapId}`＝`[F.A.T.E. 名稱, 元素等級, x, y, [藏寶的地方 [x, y]…]]`，一隻幸福兔一列，等級低的（南邊）在前；恆冰、湧火各兩隻，豐水一隻。豐水的 y 已經加上地圖的位移。
 - `ce[]`＝`[遭遇戰 id, 名稱, x, y, 觸發的怪 [名稱, 知見等級, x, y]]`，最後一格 `null`＝時間到自己出現。
 - `jobs[]`＝`[輔助職業 id, 名稱, [每升一級要的經驗…], 拿法]`；拿法 `['quest']`｜`['ce', 遭遇戰 id]`｜`['buy', 貨幣, 價錢, 道具]`。
 - `sets[]`＝`[套名, 職業名, 職業縮寫, [[本體, +1, +2] × 5 件]]`；`step[]`＝三段各要什麼；`price{材料}`＝`[貨幣, 價錢]`，**沒有列在這裡的材料買不到**。

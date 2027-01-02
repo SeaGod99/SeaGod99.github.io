@@ -25,7 +25,7 @@
     ['shops', '🏪', 'NPC 商店', function (id) { return 'tools/npc-shops/?m=' + id; }],
     ['weather', '🌦️', '天氣', function (id) { return 'tools/weather/?zone=' + id; }],
     ['mobs', '🐺', '怪物', function (id) { return 'tools/bestiary/?m=' + id; }],
-    ['moon', '🏺', '找寶與計時板', function () { return 'tools/crescent-treasure/?m=pot'; }]
+    ['moon', '🏺', '找寶', function (id) { return 'tools/crescent-treasure/?m=' + (+id === 967 ? 'pot' : id); }]
   ];
   var tome = function (t) { return function (id, n) { return 'tools/tome-plan/?t=' + t + '&j=&q=' + e(n); }; };
   var ITEM = [

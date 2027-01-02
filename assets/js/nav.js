@@ -44,7 +44,7 @@
     { e: '🎯', n: '狩獵目標', p: 'tools/hunts/', c: 'battle', k: 'hunt 狩獵 怪物狩獵 精英 S級 A級 B級 SS 出現點 刷新點 怪物通緝令 通緝令 危險標的 mob hunt mark bill 座標' },
     { e: '🐺', n: '怪物查詢', p: 'tools/bestiary/', c: 'battle', k: 'monster mob bestiary drop 怪物 怪 魔物 打怪 座標 在哪裡 等級 掉落 掉什麼 材料 粗皮 討伐筆記 練級' },
     { e: '☄️', n: 'FATE 查詢', p: 'tools/fates/', c: 'battle', k: 'fate 危命任務 F.A.T.E. 練級 魂晶 優雷卡 博茲雅 新月島 惡名 頭目 座標' },
-    { e: '🏺', n: '新月島找寶', p: 'tools/crescent-treasure/', c: 'battle', k: 'occult crescent 新月島 撒嬌甕 魔法甕 財寶 寶箱 銅箱 銀箱 金箱 胡蘿蔔 幸福兔 聖靈藥 路線 南部 pot' },
+    { e: '🏺', n: '新月島與優雷卡找寶', p: 'tools/crescent-treasure/', c: 'battle', k: 'occult crescent eureka 新月島找寶 優雷卡 恆冰 湧火 豐水 兔子 撒嬌甕 魔法甕 財寶 寶箱 銅箱 銀箱 金箱 胡蘿蔔 幸福兔 聖靈藥 路線 南部 pot' },
     { e: '⏱️', n: '新月島計時板', p: 'tools/crescent-timer/', c: 'battle', k: 'occult crescent 新月島 緊急遭遇戰 遭遇戰 CE 撒嬌甕 魔法甕 幾分 計時 倒數 知見水晶 增益 180分鐘 南部' },
     { e: '🌙', n: '新月島還要打幾場', p: 'tools/crescent-plan/', c: 'battle', k: 'occult crescent 新月島 十二城邦銀幣 十二城邦金幣 力之魔石 輔助職業 經驗 月航員 裝備 強化 +1 +2 坐騎 試算' },
     { e: '📘', n: '技能辭典', p: 'tools/action-codex/', c: 'battle', k: 'action codex 技能 辭典 特性 狀態 說明 威力 buff debuff' },

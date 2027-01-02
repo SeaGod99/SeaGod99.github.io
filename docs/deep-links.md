@@ -108,7 +108,7 @@
 | FATE `/tools/fates/` | `m`＝地圖 mapId、`id`＝FATE id（攤開那張圖並標出來）、`lv`＝等級、`q`、`k`＝種類（`S` 討伐・`N` 頭目・`G` 收集・`D` 防衛・`E` 護送・`X` 其他，可連寫） | `id` 優先於 `m`。`lv` 只有手填的才寫進網址，跟著職業的不寫。同一隻頭目有好幾個出現點時只有第一個 id 認得 |
 | 藍色任務 `/tools/blue-quests/` | `st`＝狀態（`now` 現在能接／`chain` 差前置／`msq` 差主線／`done` 做完／`all`）、`k`＝解鎖種類、`s`＝分組（`lv` 等級／`place` 地區）、`q` | 做完的任務存 `ffxiv_blue_quests` |
 | 支線故事 `/tools/side-stories/` | `id`＝故事裡任何一集的任務 id（展開那一條並捲過去）、`st`＝狀態（`now` 可以開始／`ing` 看到一半／`later` 還不能看／`done`／`all`）、`k`＝種類、`s`＝排序（`lv`／`long`／`short`）、`miss=1`、`q` | 看過的集和藍色任務清單共用 `ffxiv_blue_quests`；任務查詢與任務小卡用 `id` 連過來 |
-| 新月島找寶 `/tools/crescent-treasure/` | `m`＝`pot` 跟著撒嬌甕／`route` 巡寶箱路線（不帶＝上次停的那個） | 地圖的互連帶 `?m=pot`。進度存 `ffxiv_crescent_hunt` |
+| 新月島與優雷卡找寶 `/tools/crescent-treasure/` | `m`＝`pot` 跟著撒嬌甕／`route` 巡寶箱路線，或地圖 mapId（`967` 新月島、`467`／`484`／`515` 優雷卡恆冰・湧火・豐水）；不帶＝上次停的那個 | 地圖的互連帶這個。進度存 `ffxiv_crescent_hunt` |
 | 新月島還要打幾場 `/tools/crescent-plan/` | `id`＝物品 id（捲到那一套裝備或那件兌換品並標出來，不替人挑） | 物品小卡帶 `?id=`。進度存 `ffxiv_crescent_plan`；計時板沒有網址參數，存 `ffxiv_crescent_trip` |
 | 採集點加成 `/tools/gathering-bonus/` | `lv`＝等級段上限（100…50，`0`＝全部）、`j`＝0 採掘師／1 園藝師、`t`＝`n` 常駐／`l` 限時、`q` | 沒給 `lv` 就照記錄的採掘師／園藝師等級挑。數值存 `ffxiv_gather_stats`＝`{g,p,gp}`，配裝計算頁也會寫（另帶 `raw`＝沒吃料理的） |
 | 配裝計算 `/tools/gear-calc/` | `j`＝職業序（0 木工師…10 漁師）、`s`＝整套配裝的一行字（格式在 `engine.js` 的 `encode()`）、`add`＝裝備 id（放進自己存的那一套，先不存） | 開分享連結不會動到自己的存檔 `ffxiv_gearcalc`，改了才存 |

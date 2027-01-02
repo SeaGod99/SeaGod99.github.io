@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FF14 新月島找寶 — 撒嬌甕說財寶在哪個方向、多遠，點一下就剩下幾個地方；也能把 68 個寶箱和胡蘿蔔排成一條路線">
-  <title>新月島找寶 | 水神的工具箱</title>
+  <meta name="description" content="FF14 新月島撒嬌甕、優雷卡幸福兔找寶 — 聊天視窗說財寶在哪個方向、多遠，點一下就剩下幾個地方；新月島的寶箱和胡蘿蔔也能排成一條路線">
+  <title>新月島與優雷卡找寶 | 水神的工具箱</title>
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/theme.css">
   <!-- common.css 必須排在本頁的樣式之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
@@ -28,7 +28,7 @@
     .cap i { position: static; margin: 0; flex: none; } .cap .pin { width: 15px; height: 15px; } .cap .me { width: 13px; height: 13px; }
 
     /* 等資料才長出來的幾塊先佔位置，打開時才不會跳 */
-    #which, #kind, #many { min-height: 44px; } #say { min-height: 1.7em; } #cap { min-height: 1.5em; } #tip { min-height: 1.7em; } #acts { min-height: 44px; }
+    #which, #kind, #many { min-height: 44px; } #who { min-height: 1.7em; margin-top: 0.45rem; } #place { align-items: center; } #place .lb { margin-left: 0.6rem; } #place + .chips { margin-top: 0.6rem; } #say { min-height: 1.7em; } #cap { min-height: 1.5em; } #tip { min-height: 1.7em; } #acts { min-height: 44px; }
     .step { margin-bottom: 1.1rem; } .step h2 { font-size: 0.9rem; margin-bottom: 0.45rem; }
     .at { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; font-size: 0.88rem; }
     .at label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-dim); } .at .in { width: 5.2rem; }
@@ -55,6 +55,7 @@
     @media (max-width: 820px) {
       .lay { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 1rem; }
       .mapbox { grid-row: auto; position: static; max-width: none; order: 2; } #ctl { order: 1; } #res { order: 3; }
+      #place { gap: 0.4rem; } #place .chip { padding: 0 0.55rem; } #place .lb { margin-left: 0.2rem; }
       .pads { gap: 0.8rem; } #dir { grid-template-columns: repeat(3, 50px); } #far { grid-template-columns: repeat(2, 1fr); flex: 1 1 110px; }
       .pin { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
     }
@@ -63,22 +64,23 @@
 </head>
 <body>
 <div class="tool-header">
-  <h1 class="tool-title">&#x1F3FA; 新月島找寶</h1>
-  <p class="tool-subtitle">撒嬌甕說在哪個方向、多遠，按下去就剩幾個地方；沒跟到甕就照路線巡寶箱</p>
+  <h1 class="tool-title">&#x1F3FA; 新月島與優雷卡找寶</h1>
+  <p class="tool-subtitle">撒嬌甕或幸福兔說在哪個方向、多遠，按下去就剩幾個地方</p>
 </div>
 
 <div role="main" class="wrap">
   <nav class="sib" aria-label="新月島的工具"><a href="./" aria-current="page">找寶</a><a href="../crescent-timer/">計時板</a><a href="../crescent-plan/">還要打幾場</a></nav>
   <p class="warn" id="bad" hidden>存過的紀錄讀不出來。這次按的不會存起來，免得蓋掉原本的。</p>
+  <div class="chips" id="place" role="group" aria-label="在哪裡"><button type="button" class="chip" data-p="o" aria-pressed="true">新月島</button><span class="lb" aria-hidden="true">優雷卡</span><button type="button" class="chip" data-p="467" aria-pressed="false" aria-label="優雷卡恆冰之地">恆冰</button><button type="button" class="chip" data-p="484" aria-pressed="false" aria-label="優雷卡湧火之地">湧火</button><button type="button" class="chip" data-p="515" aria-pressed="false" aria-label="優雷卡豐水之地">豐水</button></div>
   <div class="chips" id="mode" role="group" aria-label="要做什麼"><button type="button" class="chip" data-m="pot" aria-pressed="true">跟著撒嬌甕</button><button type="button" class="chip" data-m="route" aria-pressed="false">巡寶箱路線</button></div>
 
   <div class="lay" id="lay" data-m="pot">
     <div id="ctl">
       <div id="pot">
-        <div class="step"><h2>跟著哪一個</h2><div class="chips" id="which" role="group" aria-label="跟著哪一個"></div></div>
+        <div class="step"><h2>跟著哪一個</h2><div class="chips" id="which" role="group" aria-label="跟著哪一個"></div><p class="sub" id="who" hidden></p></div>
         <div class="step"><h2>你站在哪裡</h2>
           <div class="at"><label>X<input class="in" id="ax" type="number" inputmode="decimal" min="1" max="42" step="0.1"></label><label>Y<input class="in" id="ay" type="number" inputmode="decimal" min="1" max="42" step="0.1"></label><span class="sub">或直接點地圖</span></div></div>
-        <div class="step"><h2>用了聖靈藥，聊天視窗說什麼</h2>
+        <div class="step"><h2 id="askh">用了聖靈藥，聊天視窗說什麼</h2>
           <p class="say" id="say"></p>
           <div class="pads"><div class="pad" id="dir" role="group" aria-label="方向"></div><div class="pad" id="far" role="group" aria-label="多遠"></div></div>
           <ul class="old" id="old" aria-label="前幾次說的"></ul></div>
@@ -90,7 +92,7 @@
       </div>
     </div>
     <div class="mapbox">
-      <div class="map" id="map"><img src="../../assets/maps/o6b1_01.avif" alt="新月島南部的地圖" width="2048" height="2048"><div id="pins" aria-hidden="true"></div></div>
+      <div class="map" id="map"><img id="base" src="../../assets/maps/o6b1_01.avif" alt="新月島南部的地圖" width="2048" height="2048"><div id="pins" aria-hidden="true"></div></div>
       <div class="cap" id="cap" aria-hidden="true"></div>
     </div>
     <div id="res">
@@ -103,8 +105,9 @@
         <div id="log"></div></details>
     </div>
   </div>
-  <p class="note">距離是地圖上的直線，一格＝座標差 1，懸崖和牆要自己繞。甕跟著你 15 分鐘，倒下或離開新月島就沒了。<br>
-    寶箱路線：島上同時最多 30 個銅箱、8 個銀箱，所以每個點不一定有東西。</p>
+  <p class="note">距離是地圖上的直線，一格＝座標差 1，懸崖和牆要自己繞。<span data-only="o">甕跟著你 15 分鐘，倒下或離開新月島就沒了。<br>
+    寶箱路線：島上同時最多 30 個銅箱、8 個銀箱，所以每個點不一定有東西。</span><span data-only="e" hidden>兔子跟著你 15 分鐘，你或兔子倒下、離開優雷卡就沒了。<br>
+    不打算找的話，把「指引財寶」這個狀態點掉，不然下一隻幸福兔要等它結束才會出現。</span></p>
 </div>
 
 <footer class="page-footer">

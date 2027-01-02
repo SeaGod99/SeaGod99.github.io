@@ -48,7 +48,7 @@ if (at < 0 || wxIds.length < 60) die(`天氣頁的 GROUPS 只解析出 ${wxIds.l
 for (const id of wxIds) addMap(id, "weather");
 const mobs = J("bestiary/_index.json"); for (const m of mobs.maps) addMap(m[0], "mobs");
 
-const moon = J("crescent.json"); addMap(moon.map[0], "moon");
+const moon = J("crescent.json"); addMap(moon.map[0], "moon"); for (const m in moon.bunny) addMap(+m, "moon");
 
 // ── 物品 ────────────────────────────────────────────
 const items = new Map();

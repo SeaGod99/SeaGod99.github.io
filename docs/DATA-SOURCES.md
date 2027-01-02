@@ -30,7 +30,7 @@
 | **ffxiv.consolegameswiki.com** | 同上，讀 `Category:Housing_Galleries` 的 16 頁圖集；圖集沒有的再讀單件道具頁 | 傢俱、庭具、內外裝擺出來的照片 | [`scripts/build-house-photos.mjs`](../scripts/build-house-photos.mjs)。道具頁只收**檔名等於道具名**的圖。圖集會放錯照片（登記在腳本的 `WRONG`）。授權與出處的規矩同上一列 |
 | **Garland Tools** | `garlandtools.org/db/doc/browse/en/2/mob.json`、`/db/doc/mob/en/2/<id>.json` | 怪物座標：黑衣森林中央林區、東部林區、拉諾西亞外地（Teamcraft 這三張圖一個點都沒有） | 清單的 `i` 除以 10¹⁰ 的餘數＝BNpcName row id。只收有座標的，每隻一個點。[`scripts/lib/mob-positions.mjs`](../scripts/lib/mob-positions.mjs)，快取 `out_data/cache/garland-mobs.json`；頁尾要標出處 |
 | **HuntHelper** | `raw.githubusercontent.com/imaginary-png/HuntHelper`（`SpawnPointData` 的 JSON） | 47 張野外圖的狩獵精英出現點與各點會出現的階級 | **MIT，授權全文放在 `tools/hunts/LICENSE-HuntHelper.txt`、頁尾要標出處**。玩家收集、非官方；收之前用 Teamcraft 玩家回報座標驗過（知識庫 §4.112）。建 `hunts.json`，腳本 `scripts/build-hunts.mjs` |
-| **EurekaTrackerAutoPopper** | `raw.githubusercontent.com/Infiziert90/EurekaTrackerAutoPopper` 的 `OccultChests.cs` | 新月島的寶箱、撒嬌甕財寶、幸運胡蘿蔔的位置 | **MIT，授權全文放在 `tools/crescent-treasure/LICENSE-EurekaTrackerAutoPopper.txt`、頁尾要標出處**。那份是程式碼，只當文字解析、不執行。建 `crescent.json`，腳本 `scripts/build-crescent.mjs`（知識庫 §4.163） |
+| **EurekaTrackerAutoPopper** | `raw.githubusercontent.com/Infiziert90/EurekaTrackerAutoPopper` 的 `OccultChests.cs`、`BunnyChests.cs` | 新月島的寶箱、撒嬌甕財寶、幸運胡蘿蔔，優雷卡幸福兔寶箱的位置 | **MIT，授權全文放在 `tools/crescent-treasure/LICENSE-EurekaTrackerAutoPopper.txt`、頁尾要標出處**。那份是程式碼，只當文字解析、不執行。建 `crescent.json`，腳本 `scripts/build-crescent.mjs`（知識庫 §4.163） |
 
 README 的「資料來源」表為總覽；本表為這幾次回填實際用到的細節。
 

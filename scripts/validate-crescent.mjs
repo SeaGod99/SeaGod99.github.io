@@ -106,6 +106,52 @@ const w0 = page('tools/crescent-treasure/', HJS), H = w0.CrescentHunt, R = w0.Tr
   push('  存檔裡不認得的值丟掉；?m= 指定模式', /30 個地方/.test(c.document.querySelector('#sum').textContent) && !c.document.querySelector('#pot').hidden && !/<b>|<img>/.test(c.document.querySelector('.wrap').innerHTML.replace(/<img src/g, '')));
 }
 
+/* ④之二 優雷卡幸福兔 */
+{
+  const B = D.bunny, all = Object.entries(B).flatMap(([m, l]) => l.map((f, i) => ({ m, i, f }))), fate = J('data/fates.json').data, img = J('data/maps.json').data, src = read('tools/crescent-treasure/crescent-treasure.js'), nr = read('tools/crescent-treasure/index.html');
+  push('④之二 優雷卡：恆冰 31＋29、湧火 30＋30、豐水 30 個地方；恆冰、湧火的第一隻在南邊', all.map((x) => x.m + ':' + x.f[4].length).join() === '467:31,467:29,484:30,484:30,515:30' && [467, 484].every((m) => B[m][0][3] > B[m][1][3] && B[m][0][1] < B[m][1][1]));
+  push('  五隻兔子的名稱、元素等級、位置＝FATE 查詢那一份', all.every(({ m, f }) => { const r = fate.find((x) => x[1] === f[0] && x[5] === +m); return r && r[3] === f[1] && Math.abs(r[6][0][0] - f[2]) < 0.06 && Math.abs(r[6][0][1] - f[3]) < 0.06; }) && fate.filter((x) => B[x[5]] && /幸福兔/.test(x[1])).length === all.length);
+  push('  四張底圖：檔名＝地圖資料寫的、檔案真的在', [967, 467, 484, 515].every((m) => { const p = img.find((x) => x.id === m).image.local; return existsSync(join(ROOT, p)) && src.includes("'" + p.split('/').pop().replace('.avif', '') + "'"); }));
+  // 豐水的地圖有位移，忘了加的話每個點都會往北偏 9.5 格、一大半跑出陸地。拿同一張圖的傳送點當尺
+  const ys = B[515][0][4].map((p) => p[1]); push('  豐水有加上地圖的位移', Math.min(...ys) > 11 && Math.max(...ys) < 33, Math.min(...ys) + '～' + Math.max(...ys));
+  let wrong = 0, n = 0, one = 0, two = 0, runs = 0;
+  for (const edge of [[25, 100, 200], [50, 150, 400], [30, 120, 300], [20, 60, 120], [40, 160, 320]]) for (const { f } of all) for (const real of f[4]) {
+    const hints = []; let me = [f[2], f[3]]; runs++;
+    for (let step = 0; step < 4; step++) {
+      const d = H.gap(me, real), off = () => (rnd() - 0.5) * 0.6, e = edge.findIndex((x) => d < x); hints.push({ at: [me[0] + off(), me[1] + off()], dir: H.dirOf(me, real), far: e < 0 ? 3 : e });
+      const l = H.left(f[4], hints, me); n++; if (!l.some((r) => f[4][r[0]] === real)) wrong++; if (step === 0) one += l.length; if (step === 1) two += l.length;
+      if (d < 20) break; me = f[4][(l.find((r) => f[4][r[0]] !== me) || l[0] || [0])[0]];
+    }
+  }
+  push(`  五種界線各模擬一遍（${n} 句）：真的那一個一次都沒被刪掉；聽一次平均剩 ${(one / runs).toFixed(1)} 個、兩次 ${(two / runs).toFixed(1)} 個`, wrong === 0 && one / runs < 9 && two / runs < 4, wrong + ' 次');
+
+  const LS = 'ffxiv_crescent_hunt', w = page('tools/crescent-treasure/', HJS, { [LS]: { v: 1, m: 'route', w: 's', h: [{ at: [11.9, 32.1], dir: 1, far: 2 }], log: [[2, 90]] } }); await tick(20);
+  const d = w.document, q = (s) => d.querySelector(s), click = (s) => q(s).click(), S = () => JSON.parse(w.localStorage.getItem(LS)), rows = () => [...d.querySelectorAll('#list [data-got]')].map((b) => b.dataset.got);
+  push('  以前的存檔（沒有記場地）照舊是新月島', !q('#route').hidden && !q('#mode').hidden && q('[data-p="o"]').getAttribute('aria-pressed') === 'true');
+  click('[data-p="467"]'); const f = B[467][0];
+  push('  換到恆冰：底圖、起點、說明都換，巡寶箱路線收起來（存檔停在路線也一樣）', /z3fb_00/.test(q('#base').getAttribute('src')) && /恆冰/.test(q('#base').alt) && q('#mode').hidden && !q('#pot').hidden && q('#route').hidden && q('#ax').value === f[2].toFixed(1) && q('#sum').textContent === '31 個地方可能有' && /雪上的幸福兔/.test(q('#who').textContent) && /幸運胡蘿蔔/.test(q('#askh').textContent) && !/聖靈藥|撒嬌甕/.test(q('#pot').textContent + q('#res').textContent));
+  push('  最下面的說明跟著換', d.querySelector('[data-only="o"]').hidden && !d.querySelector('[data-only="e"]').hidden && /指引財寶/.test(d.querySelector('[data-only="e"]').textContent));
+  click('[data-w="1"]'); const g = B[467][1], real = g[4][9], at = [g[2], g[3]], far = H.farOf(H.gap(at, real));
+  push('  北邊那隻只看北邊的地方，並先提醒怪強', q('#sum').textContent === '29 個地方可能有' && /怪都很強/.test(q('#tip').textContent) && q('#ay').value === g[3].toFixed(1));
+  click(`[data-dir="${H.dirOf(at, real)}"]`); click(`[data-far="${far}"]`); push('  按完剩下的裡面有真的那個，下一步講的是胡蘿蔔', rows().includes(real.join()) && rows().length < 15 && (rows().length > 4 ? /往那邊走一段/ : /對了寶箱就會出現/).test(q('#tip').textContent) && /再用一次幸運胡蘿蔔/.test(q('#tip').textContent), rows().length + ' 個');
+  click(`[data-got="${real.join()}"]`); push('  「找到了」：回到兔子出現的地方；距離和新月島的分開記', S().h[0].at.join() === at.join() && S().log.length === 2 && S().log[1].join() === [far, Math.round(H.gap(at, real)), 1].join() && (q('#log').textContent.match(/次）/g) || []).length === 1);
+  // 只剩一個、但那個是放寬才留下來的：不可以講得很肯定
+  { const one = B[467][1]; let hit = null; for (let i = 0; i < 8 && !hit; i++) for (let j = 0; j < 4 && !hit; j++) { const l = H.left(one[4], [{ at, dir: i, far: j }], at); if (l.length === 1 && l[0][1] === 1) hit = [i, j]; }
+    if (hit) { click(`[data-dir="${hit[0]}"]`); click(`[data-far="${hit[1]}"]`); } push('  只剩一個但差一點點的，不說「就是這裡」', hit && q('#sum').textContent === '只剩這裡，但差一點點', q('#sum').textContent); }
+  click('[data-p="515"]'); push('  豐水只有一隻，不用選', q('#which').hidden && /戲水的幸福兔/.test(q('#who').textContent) && q('#sum').textContent === '30 個地方可能有');
+  click('[data-p="o"]'); push('  換回新月島：剛才的路線還在', !q('#mode').hidden && !q('#route').hidden && /o6b1_01/.test(q('#base').getAttribute('src')) && d.querySelectorAll('#list [data-see]').length === 15);
+  click('[data-a="undo"]'); push('  復原會回到上一個場地', S().a === '515' && /z3fd_01/.test(q('#base').getAttribute('src')));
+  const u = page('tools/crescent-treasure/', HJS, { [LS]: { m: 'route', a: 'constructor', w: '7' } }, '?m=484'); await tick(20);
+  push('  ?m=484 直接開湧火；存檔裡不認得的場地丟掉', /z3fc_00/.test(u.document.querySelector('#base').getAttribute('src')) && u.document.querySelector('#sum').textContent === '30 個地方可能有');
+  const x = page('tools/crescent-treasure/', HJS, { [LS]: { a: '484', w: '1', h: [{ at: [20, 20], dir: 2, far: 1 }] } }, '?m=toString'); await tick(20);
+  push('  亂寫的 ?m= 不理；上次的場地、兔子、按到一半的都還在', /z3fc_00/.test(x.document.querySelector('#base').getAttribute('src')) && x.document.querySelector('[data-w="1"]').getAttribute('aria-pressed') === 'true' && x.document.querySelector('#ax').value === '20.0');
+  const y = page('tools/crescent-treasure/', HJS, { [LS]: { a: '515' } }, '?m=pot'); await tick(20);
+  push('  ?m=pot 是新月島的撒嬌甕', /o6b1_01/.test(y.document.querySelector('#base').getAttribute('src')) && y.document.querySelector('#which').textContent.includes('北甕'));
+  const links = J('data/links-map.json'), bit = 1 << links.bits.indexOf('moon'), ids = []; for (let i = 0, id = 0; i < links.d.length; i += 2) { id += links.d[i]; if (links.d[i + 1] & bit) ids.push(id); }
+  push('  四張圖都從別頁連得過來', ids.join() === '467,484,515,967' && /\+id === 967 \? 'pot' : id/.test(read('assets/js/cross-links.js')), ids.join());
+  push('  頁面講清楚優雷卡的事：名稱、標題、狀態', /新月島與優雷卡找寶/.test(nr) && /新月島與優雷卡找寶/.test(read('assets/js/nav.js')) && /新月島與優雷卡找寶/.test(read('index.html')));
+}
+
 /* ⑤ 計時板的時間 */
 globalThis.localStorage = w0.localStorage; globalThis.window = w0;
 const T = await import('../tools/crescent-timer/trip.js'), C = await import('../tools/crescent-plan/calc.js');
