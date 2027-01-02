@@ -1516,6 +1516,16 @@ commit：`{version, sha, date}`；**解包追上之後 `build-tw-items-msgpack.m
 - 故事：`id`＝第一集的任務 id、`k`＝種類（`chron` 編年史／`series` 系列故事／`zone` 各地支線／`tribe` 友好部族／`relic` 武器強化／`content` 特殊內容／`craft` 製作採集）、`n`＝名稱、`z`＝經過哪些地區、`lv`＝幾級看得到、`c`＝限定職業（`cats` 的序）、`w`＝會拿到的收藏品 `[cols 序, 收藏鍵, 名稱]`、`it`＝介紹。
 - 集 `e[]`：`i`＝任務 id（三個軍隊各一個的是陣列）、`np`＝接取人、`at`＝`[places 序, x, y]`、`p`＝同一條裡的前置（**沒寫＝接在上一集後面**，空陣列＝沒有）、`any`＝前置任一個就好、`a`＝`[別條故事 id, 看到第幾集]`、`r`＝不在任何故事裡的前置任務、`m`＝要做到的主線任務（只在比前面的集更後面時寫）、`tr`＝友好度、`d`＝要先通關的副本、`u`＝開啟什麼（同 blue-quests）。
 
+### 2.60 crescent（新月島三頁）
+
+`node scripts/build-crescent.mjs --apply`（台服客戶端＋EurekaTrackerAutoPopper 的位置；**npc-shops／places／fates／items 與各收藏庫重建後要重跑**）。前端：`/tools/crescent-treasure/`、`/tools/crescent-timer/`、`/tools/crescent-plan/`。
+
+- 座標都是遊戲地圖座標，一格 50 碼。`tp[]`＝`[傳送點, x, y]`；`chests[]`＝`[x, y, 1＝銀箱]`；`pots`＝北甕 `n`／南甕 `s`／第二處財寶 `x` 會出現的地方；`potAt` 是甕本身的位置；`carrots[]` 幸運胡蘿蔔。
+- `ce[]`＝`[遭遇戰 id, 名稱, x, y, 觸發的怪 [名稱, 知見等級, x, y]]`，最後一格 `null`＝時間到自己出現。
+- `jobs[]`＝`[輔助職業 id, 名稱, [每升一級要的經驗…], 拿法]`；拿法 `['quest']`｜`['ce', 遭遇戰 id]`｜`['buy', 貨幣, 價錢, 道具]`。
+- `sets[]`＝`[套名, 職業名, 職業縮寫, [[本體, +1, +2] × 5 件]]`；`step[]`＝三段各要什麼；`price{材料}`＝`[貨幣, 價錢]`，**沒有列在這裡的材料買不到**。
+- `goods[]`＝`[貨幣, 價錢, 道具, 收藏對應?]`；`sk`／`lb`＝收藏頁的存檔鍵與名稱；`item{id}`＝`[名稱, 圖示編號]`。
+
 ## 3. 前端載入慣例
 
 ```js

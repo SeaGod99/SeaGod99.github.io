@@ -178,6 +178,7 @@ const ALL_BOOKS = [...COLLECTIONS, TRIAD];
     ["tools/patch-contents/index.html", "tools/patch-contents/patch-contents.js"],
     ["tools/group-farm/index.html", "tools/group-farm/group-farm.js"],
     ["tools/side-stories/index.html", "tools/side-stories/side-stories.js"],
+    ["tools/crescent-plan/index.html", "tools/crescent-plan/crescent-plan.js"],
   ];
   const bad = [];
   for (const [page, code] of CONSUMERS) {

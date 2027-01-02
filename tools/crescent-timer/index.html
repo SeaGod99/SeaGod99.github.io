@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 新月島計時板 — 下一個撒嬌甕在南還是北、還有幾分鐘，打過的緊急遭遇戰大約幾點再出現，知見水晶增益和 180 分鐘停留時間還剩多久">
+  <title>新月島計時板 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在本頁的樣式之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <link rel="stylesheet" href="../crescent-treasure/crescent.css">
+  <style>
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 2rem; }
+    .cards > section { display: flex; flex-direction: column; align-items: flex-start; padding-bottom: 1.2rem; }
+    .cards h2 { font-size: 0.86rem; font-weight: 600; color: var(--text-dim); margin: 0; }
+    .big { font-size: 2rem; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; } .big.off { color: var(--text-muted); font-size: 1.15rem; line-height: 2.35; font-weight: 400; } .big.hot { color: var(--orange); }
+    .cards .sub { min-height: 2.8em; margin-bottom: 0.5rem; } .cards .sub b { color: var(--text); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .cards details { width: 100%; margin-top: 0.3rem; } summary { min-height: 44px; display: flex; align-items: center; font-size: 0.82rem; color: var(--blue); cursor: pointer; }
+    .mini { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.84rem; padding-bottom: 0.5rem; } .mini .in { width: 4.6rem; } .mini select.in { width: auto; }
+    .cnt { width: 100%; } .cnt li { display: flex; align-items: center; gap: 0.3rem; font-size: 0.88rem; } .cnt span { flex: 1; } .cnt b { min-width: 2ch; text-align: center; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    .sq { width: 40px; height: 40px; font: inherit; font-size: 1rem; color: var(--text); background: transparent; border: 1px solid var(--border-hover); border-radius: 8px; cursor: pointer; } .sq:hover:not(:disabled) { border-color: var(--gold); } .sq:disabled { opacity: 0.35; cursor: default; }
+
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.8rem 0; border-block: 1px solid var(--border); }
+    .bar .in { min-height: 44px; } .bar .gap { flex: 1; } #al { display: contents; } #msg { flex-basis: 100%; font-size: 0.82rem; color: var(--orange); } #msg:empty { display: none; }
+    #bye { margin: 0 0 1rem; padding: 1rem 1.1rem; border: 1px solid var(--gold); border-radius: var(--radius-md); } #bye .row { margin-top: 0.7rem; align-items: flex-end; } #bye .in { width: 8rem; }
+
+    .lay { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 1.6rem; }
+    #ce { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.4rem; }
+    #ce li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.8rem; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--border); min-height: 86px; }
+    #ce .nm { font-size: 0.9rem; font-weight: 600; line-height: 1.5; } #ce small { display: block; font-size: 0.78rem; color: var(--text-muted); font-weight: 400; line-height: 1.6; font-variant-numeric: tabular-nums; }
+    #ce .st { font-size: 0.8rem; color: var(--text-dim); font-variant-numeric: tabular-nums; } #ce .st.up { color: var(--green); font-weight: 600; }
+    .old { margin-top: 1.6rem; border-top: 1px solid var(--border); } .old ul { font-size: 0.84rem; line-height: 2; font-variant-numeric: tabular-nums; margin-bottom: 0.6rem; }
+    @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 700px) { #ce { grid-template-columns: minmax(0, 1fr); } .cards { gap: 0 1.2rem; } .big { font-size: 1.7rem; } .big.off { line-height: 2.3; font-size: 1rem; } .cards .btn { padding: 0 0.65rem; } .bar .gap { display: none; } .cards > section:last-child { grid-column: 1 / -1; } }
+    @media (pointer: coarse) { .sq { width: 44px; height: 44px; } }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x23F1;&#xFE0F; 新月島計時板</h1>
+  <p class="tool-subtitle">看到甕、打完遭遇戰就按一下，下一次大約什麼時候會告訴你</p>
+</div>
+
+<div role="main" class="wrap">
+  <nav class="sib" aria-label="新月島的工具"><a href="../crescent-treasure/">找寶</a><a href="./" aria-current="page">計時板</a><a href="../crescent-plan/">還要打幾場</a></nav>
+  <p class="warn" id="bad" hidden>存過的紀錄讀不出來。這次按的不會存起來，免得蓋掉原本的。</p>
+
+  <div class="cards">
+    <section aria-labelledby="h1"><h2 id="h1">停留時間</h2><p class="big off" id="stT">還沒進島</p><p class="sub" id="stS">最多 180 分鐘</p>
+      <div class="row"><button type="button" class="btn pri" data-a="in">我進島了</button><button type="button" class="btn" data-a="bye" hidden>離島</button></div>
+      <details id="stFix" hidden><summary>時間不準</summary><div class="mini">遊戲顯示剩<input class="in" id="stMin" type="number" inputmode="numeric" min="1" max="180" aria-label="遊戲顯示還剩幾分鐘">分<button type="button" class="btn" data-a="fix">改</button></div></details></section>
+    <section aria-labelledby="h2"><h2 id="h2">下一個撒嬌甕</h2><p class="big off" id="poT">還不知道</p><p class="sub" id="poS"></p>
+      <div class="row"><button type="button" class="btn" data-pot="n">北甕出現了</button><button type="button" class="btn" data-pot="s">南甕出現了</button></div>
+      <details><summary>有人報了時間</summary><div class="mini"><select class="in" id="pside" aria-label="哪一個甕"><option value="n">北甕</option><option value="s">南甕</option></select>在每小時的<input class="in" id="pmin" type="number" inputmode="numeric" min="0" max="59" aria-label="第幾分">分<button type="button" class="btn" data-a="pmin">套用</button></div>
+        <p class="sub" style="min-height:0">頻道裡寫「X:15 N」就是北甕在 15 分。剛開的分線，第一個大約是 10 分鐘後的北甕。<button type="button" class="btn" data-a="fresh" style="margin-top:0.4rem">這是剛開的分線</button></p></details></section>
+    <section aria-labelledby="h3"><h2 id="h3">知見水晶的增益</h2><p class="big off" id="buT">沒有</p><p class="sub" id="buS"></p>
+      <div class="row"><button type="button" class="btn" data-a="buff">剛上好</button></div></section>
+    <section aria-labelledby="h4"><h2 id="h4">這一趟</h2><ul class="cnt" id="cnt"></ul><p class="sub" id="cntS" style="margin:0.4rem 0 0"></p></section>
+  </div>
+
+  <section id="bye" hidden aria-labelledby="h5"><h2 id="h5">結束這一趟</h2><p class="sub">離島前看一下身上有多少，「還要打幾場」會跟著更新。不想填就空著。</p>
+    <div class="row"><label class="fl">十二城邦銀幣<input class="in" id="byS" type="number" inputmode="numeric" min="0" max="9999"></label><label class="fl">十二城邦金幣<input class="in" id="byG" type="number" inputmode="numeric" min="0" max="9999"></label>
+      <button type="button" class="btn pri" data-a="save">存這一趟</button><button type="button" class="btn" data-a="drop">不存，直接清掉</button><button type="button" class="btn" data-a="nobye">還沒要走</button></div></section>
+
+  <div class="bar"><button type="button" class="chip" id="bell" data-a="bell" aria-pressed="false">提醒我</button><select class="in" id="lead" aria-label="提前多久提醒"><option value="0">時間到才說</option><option value="60">提前 1 分鐘</option><option value="180">提前 3 分鐘</option><option value="300">提前 5 分鐘</option></select><span id="al" role="group" aria-label="要提醒哪些"></span>
+    <span class="gap"></span><button type="button" class="btn" id="pop" data-a="pop" aria-pressed="false">開成浮動小窗</button><button type="button" class="btn" data-a="undo" id="undo" disabled>復原</button><p id="msg" role="status"></p></div>
+
+  <div class="lay"><section><h2>緊急遭遇戰</h2><p class="sub" style="margin-bottom:0.6rem">打完就按。同一場要隔一段時間才會再出現：時間到自己出現的大約 2 小時，要先打怪的大約 1 小時。</p>
+    <ul id="ce" data-fill style="--fill:1334px;--fill-t:705px;--fill-d:690px"></ul></section></div>
+  <details class="old" id="histBox" hidden><summary id="histT"></summary><ul id="hist"></ul><button type="button" class="btn" data-a="clearhist">清掉紀錄</button></details>
+
+  <p class="note">停留 180 分鐘、增益 30 分鐘是遊戲裡寫的。甕每 30 分鐘一次、南北輪流，和遭遇戰隔多久再出現，是國際服玩家整理的，當作大概就好。<br>
+    換了分線，甕和遭遇戰的時間就不一樣了，按「離島」重新開始。要提醒的話，這一頁要開著。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 資料來源：遊戲本體、<a href="https://ffxiv.consolegameswiki.com/wiki/The_Occult_Crescent:_South_Horn" target="_blank" rel="noopener">Console Games Wiki</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/et-alarm.js"></script>
+<script type="module" src="crescent-timer.js"></script>
+</body>
+</html>

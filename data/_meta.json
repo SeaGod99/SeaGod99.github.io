@@ -2,7 +2,7 @@
   "project": "水神的工具箱 統一資料庫",
   "schemaDoc": "/data/SCHEMA.md",
   "gamePatch": "7.3",
-  "updated": "2026-12-30",
+  "updated": "2027-01-02",
   "idConventions": {
     "mapId": "遊戲 Map sheet row id（XIVAPI v2 /sheet/Map 的 row_id），全站統一；2026-06-11 起 maps.json 主鍵即此 id",
     "territoryId": "TerritoryType row id，僅輔助欄位（fishing-spots、gathering.coords.zoneId），顯示/連結一律用 mapId"
@@ -877,7 +877,7 @@
       "file": "links-map.json",
       "family": "links-",
       "count": 184,
-      "updated": "2026-12-29",
+      "updated": "2027-01-02",
       "desc": "「這張地圖／這件物品／這個任務」在站上還有哪些頁：links-map（184 張圖）、links-item、links-quest 三份；以地圖那份代表新鮮度",
       "source": "scripts/build-cross-links.mjs（讀各頁自己的資料，不連網）"
     },
@@ -920,6 +920,14 @@
       "updated": "2026-12-30",
       "desc": "支線故事清單：編年史、系列故事、各地支線、友好部族、武器強化、特殊內容、製作採集共 147 條，每一集的任務、接取點、前置、會拿到的收藏品與一句介紹",
       "source": "台服客戶端 Quest／JournalGenre 的分章與前置；名稱、接取點、報酬 data/quests；介紹由本站撰寫"
+    },
+    {
+      "name": "crescent",
+      "file": "crescent.json",
+      "count": 68,
+      "updated": "2027-01-02",
+      "desc": "新月島：寶箱、撒嬌甕、胡蘿蔔的位置，遭遇戰、輔助職業每級經驗、月航員裝備與兌換品的價錢（找寶、計時板、還要打幾場三頁共用）",
+      "source": "EurekaTrackerAutoPopper（MIT，位置）、consolegameswiki（遭遇戰位置）、台服客戶端（名稱、經驗、價錢）"
     }
   ],
   "twClient": {

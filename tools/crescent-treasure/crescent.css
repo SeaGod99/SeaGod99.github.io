@@ -1,0 +1,35 @@
+/* crescent.css — 新月島三頁（找寶、計時板、還要打幾場）共用的版面。要排在 common.css、tool-header.css 之後 */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 109.375%; }
+body { background: var(--bg-base); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+[hidden] { display: none !important; }
+.wrap { max-width: var(--w-content); margin: 0 auto; padding: 0.6rem 1.5rem 2.5rem; }
+a { color: var(--blue); }
+ul, ol { list-style: none; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* 三頁之間 */
+.sib { display: flex; gap: 0.3rem 1.5rem; flex-wrap: wrap; margin-bottom: 1rem; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+.sib a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-dim); text-decoration: none; border-bottom: 2px solid transparent; }
+.sib a:hover { color: var(--text); }
+.sib a[aria-current] { color: var(--text); font-weight: 700; border-bottom-color: var(--gold); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { min-height: 44px; padding: 0 0.9rem; background: transparent; color: var(--text-dim); border: 1px solid var(--border-hover); border-radius: 8px; font: inherit; font-size: 0.86rem; cursor: pointer; }
+.chip:hover { border-color: var(--gold); color: var(--text); }
+.chip[aria-pressed="true"] { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 13%, var(--bg-card)); font-weight: 700; }
+.btn { min-height: 40px; padding: 0 0.9rem; font: inherit; font-size: 0.82rem; font-weight: 600; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 8px; cursor: pointer; }
+.btn:hover:not(:disabled) { border-color: var(--gold); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.pri { background: var(--gold); color: var(--bg-base); border-color: var(--gold); }
+.btn.pri:hover:not(:disabled) { background: var(--gold-light); }
+.in { min-height: 42px; padding: 0.4rem 0.6rem; font: inherit; font-size: 0.88rem; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 6px; max-width: 100%; font-variant-numeric: tabular-nums; }
+.fl { display: inline-flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--text-dim); }
+.sub { font-size: 0.8rem; color: var(--text-muted); line-height: 1.7; }
+.empty { padding: 1rem 0; color: var(--text-muted); font-size: 0.88rem; line-height: 1.7; }
+.note { font-size: 0.76rem; color: var(--text-muted); line-height: 1.8; margin-top: 2rem; }
+.warn { padding: 0.7rem 1rem; margin-bottom: 1rem; font-size: 0.86rem; line-height: 1.6; border: 1px solid var(--red); border-radius: var(--radius-md); }
+summary::-webkit-details-marker { display: none; } summary::before { content: "▸"; margin-right: 0.45rem; } details[open] > summary::before { content: "▾"; }
+h2 { font-size: 1.02rem; margin-bottom: 0.6rem; }
+@media (max-width: 600px) { .wrap { padding: 0.4rem 1rem 2rem; } .sib { gap: 0 1.1rem; } }
+@media (pointer: coarse) { .btn, .in { min-height: 44px; } }

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 新月島找寶 — 撒嬌甕說財寶在哪個方向、多遠，點一下就剩下幾個地方；也能把 68 個寶箱和胡蘿蔔排成一條路線">
+  <title>新月島找寶 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在本頁的樣式之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <link rel="stylesheet" href="crescent.css">
+  <style>
+    .lay { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1.2rem 2.2rem; align-items: start; margin-top: 1rem; }
+    .mapbox { grid-row: 1 / 3; position: sticky; top: 62px; max-width: calc(100vh - 110px); }
+    .map { position: relative; aspect-ratio: 1; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-surface); cursor: crosshair; }
+    [data-m="route"] .map { cursor: pointer; }
+    .map img, .map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .d { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; border: 1px solid rgba(0, 0, 0, 0.7); opacity: 0.75; }
+    .pin { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: #b91c1c; color: #fff; font: 700 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); }
+    .pin.maybe { background: #fff; color: #7f1d1d; border: 2px dashed #b91c1c; }
+    .pin.k1 { background: #1d4ed8; border-radius: 5px; } .pin.k2 { background: #15803d; }
+    .pin.off { background: #57606f; opacity: 0.8; }
+    .me { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #facc15; border: 3px solid #1c1917; box-shadow: 0 0 0 2px #facc15, 0 1px 6px rgba(0, 0, 0, 0.6); z-index: 2; }
+    .cap { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
+    .cap span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .cap i { position: static; margin: 0; flex: none; } .cap .pin { width: 15px; height: 15px; } .cap .me { width: 13px; height: 13px; }
+
+    /* 等資料才長出來的幾塊先佔位置，打開時才不會跳 */
+    #which, #kind, #many { min-height: 44px; } #say { min-height: 1.7em; } #cap { min-height: 1.5em; } #tip { min-height: 1.7em; } #acts { min-height: 44px; }
+    .step { margin-bottom: 1.1rem; } .step h2 { font-size: 0.9rem; margin-bottom: 0.45rem; }
+    .at { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; font-size: 0.88rem; }
+    .at label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-dim); } .at .in { width: 5.2rem; }
+    .say { font-size: 0.95rem; line-height: 1.7; margin-bottom: 0.6rem; } .say b { color: var(--gold-light); padding: 0 0.15rem; } .say b.no { color: var(--text-muted); font-weight: 400; }
+    .pads { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; }
+    .pad { display: grid; gap: 6px; } #dir { grid-template-columns: repeat(3, 54px); } #far { grid-template-columns: repeat(2, 64px); align-content: center; }
+    .pad button { min-height: 46px; padding: 0; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-hover); border-radius: 8px; font: inherit; font-size: 0.86rem; cursor: pointer; }
+    .pad button:hover { border-color: var(--gold); } .pad button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--bg-base); font-weight: 700; }
+    .old li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.82rem; color: var(--text-dim); border-top: 1px solid var(--border); }
+    .old { margin-top: 0.8rem; }
+    .x { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--text-muted); font: inherit; cursor: pointer; } .x:hover { color: var(--red); }
+
+    .rh { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0.4rem; }
+    #sum { font-size: 1rem; font-weight: 700; line-height: 1.6; } #tip { font-size: 0.82rem; color: var(--text-dim); line-height: 1.7; }
+    #list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0 0.7rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--border); content-visibility: auto; contain-intrinsic-height: auto 57px; }
+    #list .pin { position: static; margin: 0; box-shadow: none; }
+    #list .go { font-size: 0.9rem; font-variant-numeric: tabular-nums; } #list .go small { display: block; font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+    #list .ac { display: flex; gap: 0.4rem; } #list .btn { padding: 0 0.7rem; }
+    #list li.done .go { color: var(--text-muted); text-decoration: line-through; } #list li.done .go small { text-decoration: none; }
+    .opts { display: grid; gap: 0.9rem; } .opts .chips { margin-top: 0.3rem; } .lb { font-size: 0.78rem; color: var(--text-dim); }
+    details { margin-top: 1.4rem; border-top: 1px solid var(--border); } summary { min-height: 44px; display: flex; align-items: center; font-size: 0.86rem; color: var(--blue); cursor: pointer; }
+    details .sub + * { margin-top: 0.5rem; } #log { font-size: 0.86rem; line-height: 1.9; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 820px) {
+      .lay { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 1rem; }
+      .mapbox { grid-row: auto; position: static; max-width: none; order: 2; } #ctl { order: 1; } #res { order: 3; }
+      .pads { gap: 0.8rem; } #dir { grid-template-columns: repeat(3, 50px); } #far { grid-template-columns: repeat(2, 1fr); flex: 1 1 110px; }
+      .pin { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+    }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F3FA; 新月島找寶</h1>
+  <p class="tool-subtitle">撒嬌甕說在哪個方向、多遠，按下去就剩幾個地方；沒跟到甕就照路線巡寶箱</p>
+</div>
+
+<div role="main" class="wrap">
+  <nav class="sib" aria-label="新月島的工具"><a href="./" aria-current="page">找寶</a><a href="../crescent-timer/">計時板</a><a href="../crescent-plan/">還要打幾場</a></nav>
+  <p class="warn" id="bad" hidden>存過的紀錄讀不出來。這次按的不會存起來，免得蓋掉原本的。</p>
+  <div class="chips" id="mode" role="group" aria-label="要做什麼"><button type="button" class="chip" data-m="pot" aria-pressed="true">跟著撒嬌甕</button><button type="button" class="chip" data-m="route" aria-pressed="false">巡寶箱路線</button></div>
+
+  <div class="lay" id="lay" data-m="pot">
+    <div id="ctl">
+      <div id="pot">
+        <div class="step"><h2>跟著哪一個</h2><div class="chips" id="which" role="group" aria-label="跟著哪一個"></div></div>
+        <div class="step"><h2>你站在哪裡</h2>
+          <div class="at"><label>X<input class="in" id="ax" type="number" inputmode="decimal" min="1" max="42" step="0.1"></label><label>Y<input class="in" id="ay" type="number" inputmode="decimal" min="1" max="42" step="0.1"></label><span class="sub">或直接點地圖</span></div></div>
+        <div class="step"><h2>用了聖靈藥，聊天視窗說什麼</h2>
+          <p class="say" id="say"></p>
+          <div class="pads"><div class="pad" id="dir" role="group" aria-label="方向"></div><div class="pad" id="far" role="group" aria-label="多遠"></div></div>
+          <ul class="old" id="old" aria-label="前幾次說的"></ul></div>
+      </div>
+      <div id="route" class="opts" hidden>
+        <label class="fl">從哪裡開始<select class="in" id="tp"></select></label>
+        <div><span class="lb" id="lk">找什麼</span><div class="chips" id="kind" role="group" aria-labelledby="lk"></div></div>
+        <div><span class="lb" id="ln">一次排幾個</span><div class="chips" id="many" role="group" aria-labelledby="ln"></div></div>
+      </div>
+    </div>
+    <div class="mapbox">
+      <div class="map" id="map"><img src="../../assets/maps/o6b1_01.avif" alt="新月島南部的地圖" width="2048" height="2048"><div id="pins" aria-hidden="true"></div></div>
+      <div class="cap" id="cap" aria-hidden="true"></div>
+    </div>
+    <div id="res">
+      <p id="sum" role="status" tabindex="-1">載入中…</p>
+      <p id="tip"></p>
+      <div class="rh" id="acts"></div>
+      <ol id="list"></ol>
+      <details id="logbox"><summary>四級距離各是多遠</summary>
+        <p class="sub">遊戲沒有寫「不遠」「稍遠」各是幾格，這一頁先用玩家的說法，並且放寬很多，寧可多留幾個。按「找到了」就會記下那時候的距離，記多了就知道準不準。</p>
+        <div id="log"></div></details>
+    </div>
+  </div>
+  <p class="note">距離是地圖上的直線，一格＝座標差 1，懸崖和牆要自己繞。甕跟著你 15 分鐘，倒下或離開新月島就沒了。<br>
+    寶箱路線：島上同時最多 30 個銅箱、8 個銀箱，所以每個點不一定有東西。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 地點座標來自 <a href="https://github.com/Infiziert90/EurekaTrackerAutoPopper" target="_blank" rel="noopener">EurekaTrackerAutoPopper</a>（MIT 授權），名稱與地圖來自遊戲本體</p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../treasure-route/route.js"></script>
+<script src="hunt.js"></script>
+<script src="crescent-treasure.js"></script>
+</body>
+</html>

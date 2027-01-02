@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FF14 新月島還要打幾場 — 挑想練滿的輔助職業、想換的月航員裝備和坐騎樂譜，算出還差多少十二城邦銀幣、金幣、力之魔石，大約要打幾場緊急遭遇戰">
+  <title>新月島還要打幾場 | 水神的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <!-- common.css 必須排在本頁的樣式之前（它有全域規則，順序顛倒會壓掉本頁的版面） -->
+  <link rel="stylesheet" href="../../assets/css/common.css">
+  <link rel="stylesheet" href="../../assets/css/tool-header.css">
+  <link rel="stylesheet" href="../crescent-treasure/crescent.css">
+  <style>
+    .lay { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 2rem 2.4rem; align-items: start; }
+    #plan { position: sticky; top: 60px; max-height: calc(100vh - 76px); overflow-y: auto; padding: 1rem 1.2rem 1.2rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; scroll-margin-top: 110px; }
+    #pick section + section { margin-top: 2rem; } .hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; margin-bottom: 0.4rem; } .hd h2 { margin: 0; }
+    .hv { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; } .hv label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.86rem; } .hv .in { width: 5.6rem; } img { flex: none; border-radius: 6px; }
+    .ls li { display: grid; gap: 0.3rem 0.8rem; align-items: center; border-top: 1px solid var(--border); padding: 0.45rem 0; }
+    .ls li.hit { box-shadow: inset 3px 0 0 var(--gold); padding-left: 0.7rem; }
+    .ls .nm { font-size: 0.9rem; line-height: 1.5; } .ls small { display: block; font-size: 0.77rem; color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+    .ls .nm a { color: var(--text); text-decoration: none; } .ls .nm a:hover { text-decoration: underline; } .ls small a { color: var(--blue) !important; }
+    #jobs li { grid-template-columns: minmax(0, 1fr) 7.6rem 6rem; } #sets > li { grid-template-columns: minmax(0, 1fr) 8.6rem; }
+    .ls .chip { padding: 0 0.6rem; width: 100%; } .got { font-size: 0.82rem; color: var(--green); text-align: center; }
+    .five { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.4rem 1.2rem; padding: 0.2rem 0 0.5rem; } .five div { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; } .five .in { width: 5.6rem; flex: none; }
+    #goods h3 { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; margin-top: 1.1rem; padding-bottom: 0.3rem; } #goods li { grid-template-columns: 32px minmax(0, 1fr) auto 6rem; content-visibility: auto; contain-intrinsic-height: auto 60px; } #goods .in { width: 4rem; } #goods .pr { font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+    #plan h2 { font-size: 0.9rem; color: var(--text-dim); font-weight: 600; margin: 0; } #runs { font-size: 1.9rem; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; } #runs small { font-size: 0.9rem; font-weight: 400; color: var(--text-dim); margin-left: 0.3rem; }
+    #why { font-size: 0.84rem; line-height: 1.7; color: var(--text-dim); } #cur { margin-top: 0.8rem; } #cur li { padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.86rem; } #cur .t { display: flex; align-items: center; gap: 0.5rem; } #cur .t b { margin-left: auto; font-variant-numeric: tabular-nums; } #cur .ok { color: var(--green); }
+    #cur p { font-size: 0.78rem; color: var(--text-muted); line-height: 1.7; font-variant-numeric: tabular-nums; } .give { border-top: 1px solid var(--border); padding-top: 0.7rem; font-size: 0.84rem; } .give .hv { margin: 0.4rem 0; } .give .in { width: 5rem; }
+    #jump { display: none; }
+    @media (max-width: 960px) { .lay { grid-template-columns: minmax(0, 1fr); } #plan { position: static; max-height: none; }
+      #jump { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; position: sticky; top: 52px; z-index: 5; min-height: 46px; margin-bottom: 1rem; padding: 0.4rem 0.9rem; font-size: 0.86rem; color: var(--text); text-decoration: none; background: var(--bg-card); border: 1px solid var(--gold); border-radius: 8px; font-variant-numeric: tabular-nums; } #jump span { color: var(--blue); flex: none; } }
+    @media (max-width: 600px) { #jobs li { grid-template-columns: minmax(0, 1fr) 6.8rem 5.2rem; } #jobs .nm { display: contents; } #jobs .nm span { font-size: 0.9rem; } #jobs small { grid-column: 1 / -1; order: 9; } #goods li { grid-template-columns: 32px minmax(0, 1fr) 5.4rem; gap: 0 0.8rem; contain-intrinsic-height: auto 76px; } #goods li > img { grid-row: 1 / 3; } #goods li .pr { grid-column: 2; grid-row: 2; text-align: left; font-weight: 400; } #goods li .act { grid-column: 3; grid-row: 1 / 3; flex-wrap: wrap; } #goods .act .in { width: 100%; } .five { grid-template-columns: minmax(0, 1fr); } .hv { gap: 0.5rem 1rem; } .hv label { width: 100%; justify-content: space-between; } .hv label .in { margin-left: auto; } .ls .chip { min-width: 5.2rem; } }
+    .act { display: flex; align-items: center; gap: 0.4rem; } #goods .act { justify-content: flex-end; }
+  </style>
+  <script src="../../assets/js/theme.js"></script>
+</head>
+<body>
+<div class="tool-header">
+  <h1 class="tool-title">&#x1F319; 新月島還要打幾場</h1>
+  <p class="tool-subtitle">挑想要的，算還差多少、大約幾場遭遇戰</p>
+</div>
+
+<div role="main" class="wrap">
+  <nav class="sib" aria-label="新月島的工具"><a href="../crescent-treasure/">找寶</a><a href="../crescent-timer/">計時板</a><a href="./" aria-current="page">還要打幾場</a></nav>
+  <p class="warn" id="bad" hidden>存過的紀錄讀不出來。這次挑的不會存起來，免得蓋掉原本的。</p>
+  <a id="jump" href="#plan"><b id="jumpT">還沒挑</b><span>看明細 ↓</span></a>
+  <div class="lay">
+    <div id="pick">
+      <section aria-labelledby="h1"><div class="hd"><h2 id="h1">身上有多少</h2></div><div class="hv" id="have" data-fill style="--fill:148px;--fill-t:99px;--fill-d:95px"></div></section>
+      <section aria-labelledby="h2"><div class="hd"><h2 id="h2">輔助職業</h2><div class="act"><button type="button" class="btn" data-all="1">全部要練滿</button><button type="button" class="btn" data-all="0">都不要</button></div></div><ul class="ls" id="jobs" data-fill style="--fill:1219px;--fill-t:729px;--fill-d:729px"></ul></section>
+      <section aria-labelledby="h3"><div class="hd"><h2 id="h3">月航員裝備</h2></div><p class="sub">本體用銀幣換；+1、+2 是在新月島拿材料升。</p><ul class="ls" id="sets" data-fill style="--fill:526px;--fill-t:425px;--fill-d:424px"></ul><div class="hv" id="mats" hidden style="margin-top:0.8rem"></div></section>
+      <section aria-labelledby="h4"><div class="hd"><h2 id="h4">兌換品</h2><button type="button" class="btn" data-col="1">還沒收的收藏品全選</button></div><div id="goods" data-fill></div></section>
+    </div>
+    <aside id="plan" aria-labelledby="h5" tabindex="-1">
+      <h2 id="h5">大約還要打</h2><p id="runs" role="status">—</p><p id="why">挑左邊想要的就會算。</p>
+      <ul id="cur"></ul>
+      <div class="give"><b>一場遭遇戰給多少</b><div class="hv"><label>銀幣<input class="in" id="gs" type="number" inputmode="numeric" min="1" max="9999"></label><label>輔助職業經驗<input class="in" id="gx" type="number" inputmode="numeric" min="1" max="99999"></label></div>
+        <p class="sub">預設是國際服同一版的數字。打一場看到不一樣就改這裡。F.A.T.E. 一個大約銀幣 30、經驗 80，六七個抵一場。</p></div>
+    </aside>
+  </div>
+  <p class="note">經驗只會加到正在用的那個輔助職業，一次練一個，所以是加起來算。挑的東西存在這個瀏覽器裡，首頁的進度備份會一起帶走。</p>
+</div>
+
+<footer class="page-footer">
+  <div class="container">
+    <p class="footer-text"><a href="../../">水神的工具箱</a> · 價錢與每級經驗來自遊戲本體，一場給多少參考 <a href="https://ffxiv.consolegameswiki.com/wiki/The_Occult_Crescent:_South_Horn" target="_blank" rel="noopener">Console Games Wiki</a></p>
+    <p class="footer-text" style="margin-top:4px">FINAL FANTASY XIV © SQUARE ENIX　此為玩家自製非官方工具</p>
+  </div>
+</footer>
+
+<script src="../../assets/js/toast.js"></script>
+<script src="../../assets/js/collection-owned.js"></script>
+<script type="module" src="crescent-plan.js"></script>
+</body>
+</html>

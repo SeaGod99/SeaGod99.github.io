@@ -1,15 +1,13 @@
 /* overlay.js — 浮動小窗的設定頁：開窗、存設定、每秒更新
  *
- * 小窗用瀏覽器的 Document Picture-in-Picture（永遠在最上層）。沒有這個功能的瀏覽器可以改開一般的小視窗，
- * 兩種都是「主頁把內容放進另一個 document」，畫的是同一份 widgetHtml()。
- *
- * ⚠ 計時器要掛在**小窗自己的 window** 上：主分頁退到背景 5 分鐘後，瀏覽器會把它的 setInterval 降到一分鐘一次，
- *   倒數就會一跳一跳的；小窗自己一直看得見，掛在它上面的不會被降。
+ * 開窗本身（永遠在最上層、沒有這個功能時改開一般小視窗、計時器掛在小窗上）在 assets/js/pop-window.js，
+ * 主頁的預覽和小窗畫的是同一份 widgetHtml()。
  */
 import { mountEtBar } from '../../assets/js/et-bar.js';
 import { KEYS, loadTargets } from '../../assets/js/my-targets.js';
 import { getMapsData, getWeatherTable } from '../../assets/js/eorzea-weather.js';
 import { readRoutine, STORAGE_KEY as ROUTINE_KEY } from '../now/reset-clock.js';
+import { PIP, popWindow } from '../../assets/js/pop-window.js';
 import { KINDS, LEADS, ROWS, SIZES, WX_MAX, cleanCfg, kindOf, rowsOf, widgetHtml } from './widget.js';
 
 const LS = 'ffxiv_overlay';
@@ -17,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const esc = function (s) { return window.SGT_esc(s); };
 const readCfg = () => { try { return cleanCfg(JSON.parse(localStorage.getItem(LS) || 'null')); } catch (e) { return cleanCfg(null); } };
 
-let cfg = readCfg(), items = [], ready = false, failed = '', routine = readRoutine(localStorage), mapName = new Map(), pop = null;
+let cfg = readCfg(), items = [], ready = false, failed = '', routine = readRoutine(localStorage), mapName = new Map();
 const alarm = window.ETAlarm.create({ scope: 'overlay', onFire: () => null });      // 只出聲；要看的東西已經在小窗上了
 
 mountEtBar('#etBar', { metric: 'weather', link: false });
@@ -32,35 +30,20 @@ const shown = () => items.filter((it) => !cfg.off.includes(kindOf(it)));
 function paint(prime) {
   const now = Date.now(), list = shown(), rows = rowsOf(list, now);
   const html = ready ? widgetHtml({ cfg, rows, total: list.length, mapName, routine }, now) : `<p class="w-more">${failed ? '資料載入失敗：' + esc(failed) : '載入中…'}</p>`;
-  for (const el of [$('demo'), pop && pop.root]) if (el) { el.dataset.size = cfg.size; el.innerHTML = html; }
-  if (pop) pop.win.document.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
+  for (const el of [$('demo'), pop.root]) if (el) { el.dataset.size = cfg.size; el.innerHTML = html; }
+  if (pop.win) pop.win.document.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
   // 只有小窗開著才出聲。第一次登記不響，否則一打開就被本來就開著的窗吵一輪
-  if (pop && cfg.targets) alarm.check(now, rows.map((r) => ({ key: r.it.key, item: r.it, openTs: r.openTs })), !!prime);
+  if (pop.win && cfg.targets) alarm.check(now, rows.map((r) => ({ key: r.it.key, item: r.it, openTs: r.openTs })), !!prime);
 }
 
 // ── 開小窗 ──
-const PIP = 'documentPictureInPicture' in window;
-function mountIn(win, want) {
-  const d = win.document, root = d.createElement('div');
-  d.head.replaceChildren(); d.body.replaceChildren();                                // 一般小視窗可能是上次留下來的同一個
-  d.title = '浮動小窗 | 水神的工具箱';
-  d.documentElement.lang = 'zh-TW'; d.documentElement.className = 'w-doc';
-  for (const href of ['../../assets/css/tokens.css', '../../assets/css/theme.css', 'widget.css']) {
-    const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(href, import.meta.url).href; d.head.append(l);
-  }
-  root.className = 'w'; d.body.append(root);
-  pop = { win, root, got: null };
-  win.setInterval(() => paint(), 1000);
-  // 瀏覽器不一定照要求的大小開（螢幕小、邊框）。要跟「開好的樣子」比才知道有沒有被拉過——跟要求的比，小窗會一次比一次小
-  win.setTimeout(() => { if (pop && pop.win === win) pop.got = [win.innerWidth, win.innerHeight]; }, 700);
-  win.addEventListener('pagehide', () => {                                         // 自己拉過大小就記住，下次照開
-    if (!pop || pop.win !== win) return;
-    const got = pop.got, end = [win.innerWidth, win.innerHeight];
-    if (got && end.some((n, i) => Math.abs(n - got[i]) > 8)) { cfg.box = cleanCfg({ box: end.map((n, i) => n + want[i] - got[i]) }).box; save(); form(); }
-    pop = null; alarm.reset(); state();
-  });
-  alarm.reset(); paint(true); state();
-}
+const pop = popWindow({
+  name: 'sgt_overlay', title: '浮動小窗 | 水神的工具箱',
+  css: ['../../assets/css/tokens.css', '../../assets/css/theme.css', 'widget.css'].map((h) => new URL(h, import.meta.url).href),
+  tick: () => paint(),
+  opened: () => { alarm.reset(); paint(true); state(); },
+  closed: (box) => { if (box) { cfg.box = cleanCfg({ box }).box; save(); form(); } alarm.reset(); state(); },        // 自己拉過大小就記住，下次照開
+});
 function size() {
   if (cfg.box) return cfg.box;
   const w = SIZES.find((s) => s[0] === cfg.size)[3], el = $('demo');
@@ -69,23 +52,14 @@ function size() {
   el.style.width = '';
   return [w, Math.min(720, Math.max(150, h))];
 }
-async function open(plain) {
-  if (pop) { pop.win.close(); return; }
-  const [width, height] = size();
-  say('');
-  try {
-    const win = plain ? window.open('', 'sgt_overlay', `popup,width=${width},height=${height}`) : await window.documentPictureInPicture.requestWindow({ width, height });
-    if (!win) { say('小視窗被瀏覽器擋下來了，請在網址列允許這個網站開彈出視窗，再按一次。'); return; }
-    mountIn(win, [width, height]);
-  } catch (e) { say('開不起來：' + (e && e.message || e)); }
-}
+async function open() { if (!pop.win) say(''); const t = await pop.open(pop.win ? [0, 0] : size()); if (t) say(t); }
 function state() {
-  const on = !!pop;
+  const on = !!pop.win;
   $('go').textContent = on ? '關掉小窗' : PIP ? '開啟浮動小窗' : '開成一般小視窗';
   $('go').setAttribute('aria-pressed', String(on));
   $('keep').hidden = !on;
 }
-$('go').addEventListener('click', () => open(!PIP));
+$('go').addEventListener('click', open);
 $('nopip').hidden = PIP;
 
 // ── 設定 ──
@@ -139,10 +113,8 @@ async function reload() {
 fetch('../../data/_meta.json').then((r) => r.json()).then((m) => { wxOptions.gp = m.gamePatch; }).catch(() => {}).then(reload).then(() => { ready = true; form(); paint(true); })
   .catch((e) => { failed = e.message; paint(); });
 form(); state(); paint(true);
-setInterval(() => { if (!pop || !document.hidden) paint(); }, 1000);
+setInterval(() => { if (!pop.win || !document.hidden) paint(); }, 1000);
 
-// 主頁離開時小窗一起收掉（一般小視窗不會自己關，會留下一個停住的時鐘）
-window.addEventListener('pagehide', () => { if (pop) pop.win.close(); });
 // 在別的分頁標記、打勾 → 小窗跟著變
 window.addEventListener('storage', (e) => {
   if (e.key === ROUTINE_KEY || e.key === null) { routine = readRoutine(localStorage); paint(); }

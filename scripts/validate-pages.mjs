@@ -93,6 +93,7 @@ function pages() {
     list.push({ name: "武器圖鑑（一個職業）", path: "/tools/weapon-gallery/?job=PLD" }, { name: "武器圖鑑（大圖）", path: "/tools/weapon-gallery/?job=DRG&id=1885" });
     list.push({ name: "房屋實景（一個分類）", path: "/tools/house-gallery/?c=" + encodeURIComponent("外牆") }, { name: "房屋實景（大圖）", path: "/tools/house-gallery/?id=6347" }, { name: "截圖時間（有結果）", path: "/tools/photo-time/?t=1627720828&m=857" });
     list.push({ name: "怪物查詢（選了一種）", path: "/tools/bestiary/?m=15&n=" + encodeURIComponent("碼頭溝鼠") }, { name: "怪物查詢（材料反查）", path: "/tools/bestiary/?i=5291" }, { name: "怪物查詢（搜尋）", path: "/tools/bestiary/?q=" + encodeURIComponent("元精") });
+    list.push({ name: "新月島找寶（路線）", path: "/tools/crescent-treasure/?m=route" }, { name: "新月島還要打幾場（一件）", path: "/tools/crescent-plan/?id=47983" });
     if (pageFilter) list = list.filter((p) => p.path.includes(pageFilter));
     const [k, of] = (argOf("--part") || "1/1").split("/").map(Number);
     list = list.filter((_, i) => i % of === k - 1);

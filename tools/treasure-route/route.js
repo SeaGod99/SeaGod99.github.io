@@ -10,9 +10,10 @@
 
   /**
    * pts＝[[x,y]…]、starts＝[{name, at:[x,y], extra?}…]（extra＝從別張圖走進來多花的格數）
+   * from＝[x,y] 現在站的地方（選填）：第一站就可以直接走過去，不一定要先傳送（新月島找寶用）。
    * → { order:[pts 的索引…], legs:[{from: starts 的索引｜-1＝從上一站直接飛, fly}…], cost }
    */
-  function plan(pts, starts, hop) {
+  function plan(pts, starts, hop, from) {
     hop = hop == null ? HOP : hop;
     var n = pts.length; if (!n) return { order: [], legs: [], cost: 0 };
     // 到每一站最近的傳送點
@@ -21,11 +22,12 @@
       starts.forEach(function (s, i) { var d = gap(s.at, p), c = d + hop + (s.extra || 0); if (c < best.cost - 1e-9) best = { cost: c, i: i, fly: d }; });
       return best;
     });
-    if (!starts.length) tp = pts.map(function () { return { cost: 0, i: -1, fly: 0 }; });
-    var step = function (a, b) { return a < 0 ? tp[b].cost : Math.min(gap(pts[a], pts[b]), tp[b].cost); };
+    if (!starts.length) tp = pts.map(function () { return { cost: from ? Infinity : 0, i: -1, fly: 0 }; });
+    var walk = function (a, b) { return a < 0 ? from ? gap(from, pts[b]) : Infinity : gap(pts[a], pts[b]); };
+    var step = function (a, b) { return Math.min(walk(a, b), tp[b].cost); };
     var order = n <= EXACT ? exact(n, step) : rough(n, step), cost = 0;
     var legs = order.map(function (b, k) {
-      var a = k ? order[k - 1] : -1, d = a < 0 ? Infinity : gap(pts[a], pts[b]);
+      var a = k ? order[k - 1] : -1, d = walk(a, b);
       cost += step(a, b);
       return d <= tp[b].cost ? { from: -1, fly: d } : { from: tp[b].i, fly: tp[b].fly };
     });

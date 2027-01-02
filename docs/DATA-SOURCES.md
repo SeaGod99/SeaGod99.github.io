@@ -30,6 +30,7 @@
 | **ffxiv.consolegameswiki.com** | 同上，讀 `Category:Housing_Galleries` 的 16 頁圖集；圖集沒有的再讀單件道具頁 | 傢俱、庭具、內外裝擺出來的照片 | [`scripts/build-house-photos.mjs`](../scripts/build-house-photos.mjs)。道具頁只收**檔名等於道具名**的圖。圖集會放錯照片（登記在腳本的 `WRONG`）。授權與出處的規矩同上一列 |
 | **Garland Tools** | `garlandtools.org/db/doc/browse/en/2/mob.json`、`/db/doc/mob/en/2/<id>.json` | 怪物座標：黑衣森林中央林區、東部林區、拉諾西亞外地（Teamcraft 這三張圖一個點都沒有） | 清單的 `i` 除以 10¹⁰ 的餘數＝BNpcName row id。只收有座標的，每隻一個點。[`scripts/lib/mob-positions.mjs`](../scripts/lib/mob-positions.mjs)，快取 `out_data/cache/garland-mobs.json`；頁尾要標出處 |
 | **HuntHelper** | `raw.githubusercontent.com/imaginary-png/HuntHelper`（`SpawnPointData` 的 JSON） | 47 張野外圖的狩獵精英出現點與各點會出現的階級 | **MIT，授權全文放在 `tools/hunts/LICENSE-HuntHelper.txt`、頁尾要標出處**。玩家收集、非官方；收之前用 Teamcraft 玩家回報座標驗過（知識庫 §4.112）。建 `hunts.json`，腳本 `scripts/build-hunts.mjs` |
+| **EurekaTrackerAutoPopper** | `raw.githubusercontent.com/Infiziert90/EurekaTrackerAutoPopper` 的 `OccultChests.cs` | 新月島的寶箱、撒嬌甕財寶、幸運胡蘿蔔的位置 | **MIT，授權全文放在 `tools/crescent-treasure/LICENSE-EurekaTrackerAutoPopper.txt`、頁尾要標出處**。那份是程式碼，只當文字解析、不執行。建 `crescent.json`，腳本 `scripts/build-crescent.mjs`（知識庫 §4.163） |
 
 README 的「資料來源」表為總覽；本表為這幾次回填實際用到的細節。
 
@@ -37,7 +38,7 @@ README 的「資料來源」表為總覽；本表為這幾次回填實際用到�
 
 ## 2. patch（版本）欄位
 
-台服當前版本門檻寫在 [`data/_meta.json`](../data/_meta.json) 的 `gamePatch`（目前 **7.25**；資料取自哪一版客戶端記在 `twClient`）。
+台服當前版本門檻寫在 [`data/_meta.json`](../data/_meta.json) 的 `gamePatch`（目前 **7.3**；資料取自哪一版客戶端記在 `twClient`）。
 判定台服在哪一版的方法（2026-10-09 改）：官方[更新筆記索引](https://www.ffxiv.com.tw/web/special/patchnote_log/)的最高版本＋台服客戶端解包 repo 的最新 commit（訊息即客戶端版本）。~~拿 Teamcraft 台服語系檔的 id 對 `patch-content` 反推~~——Teamcraft 落後時這招不報錯、只給舊答案（2026-10 因此落後 7.25 三週）。
 前端 [`assets/js/patch-gate.js`](../assets/js/patch-gate.js)：`條目 patch > gamePatch → 台服未開放 → 隱藏`；patch 未知者不隱藏。
 **台服的小版號在全球版本表裡常常沒有**（Teamcraft 沒有 7.25，台服 7.25 的東西被標成 7.3）：升版時用台服版本清單（`scripts/lib/tw-releases.mjs` → `patch-tw-release.mjs`，兩版客戶端的差集）把它們重標回台服版，再用 `check-gate-release.mjs --to <版>` 預演閘門（知識庫 §4.5）。

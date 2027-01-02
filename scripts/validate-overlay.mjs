@@ -1,4 +1,4 @@
-// validate-overlay.mjs — 浮動小窗回歸（jsdom）。改完 tools/overlay/、assets/js/my-targets.js、et-bar.js 的連結，
+// validate-overlay.mjs — 浮動小窗回歸（jsdom）。改完 tools/overlay/、assets/js/pop-window.js、assets/js/my-targets.js、et-bar.js 的連結，
 // 或 tools/now/reset-clock.js、window-calc.js 的介面之後必跑。
 //
 // 這頁最容易安靜壞掉的地方：
@@ -180,8 +180,9 @@ const cfgOf = () => JSON.parse(LS.getItem('ffxiv_overlay'));
 
 /* ⑧ 沒有「永遠在最上層」的瀏覽器：原始碼裡有另一條路，而且講得出差別 */
 {
-  const src = read('tools/overlay/overlay.js');
-  push('⑧ 不支援時改開一般小視窗，並先講清楚', /window\.open\('', 'sgt_overlay'/.test(src) && /點到別的視窗就會被蓋住/.test(HTML) && /被瀏覽器擋下來/.test(src));
+  const src = read('tools/overlay/overlay.js'), pop = read('assets/js/pop-window.js');
+  push('⑧ 不支援時改開一般小視窗，並先講清楚', /window\.open\('', o\.name/.test(pop) && /點到別的視窗就會被蓋住/.test(HTML) && /被瀏覽器擋下來/.test(pop));
+  push('  開窗走共用的 pop-window.js，頁面沒有自己再寫一份', /from '\.\.\/\.\.\/assets\/js\/pop-window\.js'/.test(src) && !/requestWindow|window\.open\(/.test(src));
   push('  時間窗、天氣、重置都用共用的那一份', !/getUTC|175|createOscillator/.test(src + read('tools/overlay/widget.js')));
   push('  登記：nav、首頁', /tools\/overlay\//.test(read('assets/js/nav.js')) && /href="tools\/overlay\/"/.test(read('index.html')));
   push('  設定不跟著角色切換', /ffxiv_overlay:/.test(read('assets/js/profiles.js')));
